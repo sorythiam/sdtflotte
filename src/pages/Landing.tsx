@@ -165,7 +165,7 @@ export function Landing() {
       </main>
 
       <footer className="lp-foot">
-        <span>© {new Date().getFullYear()} Tabibou Business Group · Yoon Fleet · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
+        <span>© {new Date().getFullYear()} TBG · Yoon Fleet · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
         <span>Cette page mesure l’efficacité de nos publicités (Meta, LinkedIn). Aucune donnée de vos clients n’est concernée.</span>
       </footer>
     </div>
