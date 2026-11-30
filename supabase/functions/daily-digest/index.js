@@ -1,6 +1,18 @@
 // supabase/functions/daily-digest/source.ts
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
+// src/domain/currency.ts
+var CURRENCIES = {
+  XOF: { code: "XOF", label: "FCFA", name: "Franc CFA d\u2019Afrique de l\u2019Ouest (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
+  XAF: { code: "XAF", label: "FCFA", name: "Franc CFA d\u2019Afrique centrale (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
+  GNF: { code: "GNF", label: "GNF", name: "Franc guin\xE9en (GNF)", step: 1e3, saasRate: 15, saasStep: 5e3, onlinePayment: false },
+  MRU: { code: "MRU", label: "MRU", name: "Ouguiya mauritanien (MRU)", step: 10, saasRate: 0.07, saasStep: 50, onlinePayment: false }
+};
+var current = "XOF";
+function cur() {
+  return CURRENCIES[current].label;
+}
+
 // src/domain/verification.ts
 var day = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
 function age(birth, now) {
@@ -101,44 +113,55 @@ function planDue(plan, vehicle, now) {
 var DAY = 864e5;
 var isoDay = (d) => d.toISOString().slice(0, 10);
 var parse = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
-function workingDays(c, until) {
-  const end = c.endDate && c.endDate < until ? c.endDate : until;
-  const a = parse(c.startDate);
-  const b = parse(end);
-  if (b < a) return 0;
-  const total = Math.round((b - a) / DAY) + 1;
-  const rest = new Set(c.restDays);
-  if (rest.size === 0) return total;
-  const weeks = Math.floor(total / 7);
-  let n = weeks * (7 - rest.size);
-  const startDow = new Date(a).getUTCDay();
-  for (let i = weeks * 7; i < total; i++) if (!rest.has((startDow + i) % 7)) n++;
-  return n;
-}
 var isRestDay = (c, day2) => c.restDays.includes(new Date(parse(day2)).getUTCDay());
-function vtcBalance(c, payments, expenses, now) {
+var mineOf = (rows, id) => (rows ?? []).filter((r) => r.contractId === id);
+function isDueDay(c, day2, offDays) {
+  return day2 >= c.startDate && (!c.endDate || day2 <= c.endDate) && !isRestDay(c, day2) && !offDays.has(day2);
+}
+function vtcBalance(c, payments, expenses, now, adjustments = []) {
   const today = isoDay(now);
   const active = c.status === "actif" || c.status === "suspendu";
   const until = active ? today : c.endDate ?? today;
-  const expectedDays = workingDays(c, until);
+  const adj = mineOf(adjustments, c.id);
+  const offDays = new Set(adj.filter((a) => a.kind === "jour_offert").map((a) => a.day));
+  const mine = mineOf(payments, c.id).slice().sort((x, y) => x.paidOn.localeCompare(y.paidOn));
+  let expectedDays = 0;
+  let penalties = 0;
+  const fee = Math.max(0, c.lateFee ?? 0);
+  const grace = Math.max(0, c.graceDays ?? 2);
+  let k = 0;
+  let paidCum = 0;
+  const end = c.endDate && c.endDate < until ? c.endDate : until;
+  for (let t = parse(c.startDate); t <= parse(end); t += DAY) {
+    const day2 = isoDay(new Date(t));
+    const arrears = expectedDays * c.dailyAmount - paidCum;
+    while (k < mine.length && mine[k].paidOn <= day2) paidCum += mine[k++].amount;
+    if (!isDueDay(c, day2, offDays)) continue;
+    if (fee > 0 && arrears > grace * c.dailyAmount) penalties += fee;
+    expectedDays++;
+  }
+  const daysOff = [...offDays].filter((d) => d >= c.startDate && d <= end && !isRestDay(c, d)).length;
   const expected = expectedDays * c.dailyAmount;
-  const mine = payments.filter((p) => p.contractId === c.id);
   const paid = mine.reduce((s, p) => s + p.amount, 0);
   const charges = expenses.filter((e) => e.vtcContractId === c.id && e.chargedTo === "chauffeur").reduce((s, e) => s + e.amount, 0);
-  const balance = expected + charges - paid;
-  const todayDue = c.status === "actif" && today >= c.startDate && (!c.endDate || today <= c.endDate) && !isRestDay(c, today) ? c.dailyAmount : 0;
+  const sum = (kind) => adj.filter((a) => a.kind === kind).reduce((s, a) => s + a.amount, 0);
+  const advances = sum("avance");
+  const retained = sum("retenue_caution");
+  const credits = sum("remise") + retained;
+  const balance = expected + charges + penalties + advances - credits - paid;
+  const todayDue = c.status === "actif" && isDueDay(c, today, offDays) ? c.dailyAmount : 0;
   const paidToday = mine.filter((p) => p.paidOn === today).reduce((s, p) => s + p.amount, 0);
-  const dates = mine.map((p) => p.paidOn).sort();
-  const lastPaidOn = dates.length ? dates[dates.length - 1] : null;
+  const lastPaidOn = mine.length ? mine[mine.length - 1].paidOn : null;
   const from = isoDay(new Date(Math.max(parse(c.startDate), parse(today) - 29 * DAY)));
-  const windowDays = workingDays({ ...c, startDate: from }, until);
+  let windowDays = 0;
+  for (let t = parse(from); t <= parse(end); t += DAY) if (isDueDay(c, isoDay(new Date(t)), offDays)) windowDays++;
   const windowPaid = mine.filter((p) => p.paidOn >= from && p.paidOn <= today).reduce((s, p) => s + p.amount, 0);
   const regularity = windowDays ? Math.min(1, windowPaid / (windowDays * c.dailyAmount)) : 1;
   let progress = null;
   let remainingPrice = null;
   let estimatedEnd = null;
   if (c.formula === "location_vente" && c.totalPrice) {
-    const towardVehicle = Math.max(0, paid - charges);
+    const towardVehicle = Math.max(0, paid + credits - charges - penalties - advances);
     progress = Math.min(1, towardVehicle / c.totalPrice);
     remainingPrice = Math.max(0, c.totalPrice - towardVehicle);
     const perWeek = c.dailyAmount * (7 - new Set(c.restDays).size);
@@ -148,6 +171,9 @@ function vtcBalance(c, payments, expenses, now) {
     expectedDays,
     expected,
     charges,
+    penalties,
+    advances,
+    credits,
     paid,
     balance,
     daysBehind: balance > 0 ? Math.ceil(balance / c.dailyAmount) : 0,
@@ -157,7 +183,9 @@ function vtcBalance(c, payments, expenses, now) {
     regularity,
     progress,
     remainingPrice,
-    estimatedEnd
+    estimatedEnd,
+    daysOff,
+    cautionLeft: Math.max(0, c.caution - retained)
   };
 }
 
@@ -166,7 +194,7 @@ var DAY2 = 864e5;
 var OPS = ["direction", "agent"];
 var FIN = ["direction", "comptable"];
 var FLEET = ["direction", "agent", "mecanicien"];
-var fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/ | /g, " ")} FCFA`;
+var fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/ | /g, " ")} ${cur()}`;
 var COUNTRY_UTC_OFFSET = {
   SN: 0,
   CI: 0,
@@ -392,7 +420,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
   if (input.vtc) {
     for (const c of input.vtc.contracts) {
       if (c.status !== "actif") continue;
-      const b = vtcBalance(c, input.vtc.payments, input.vtc.expenses, now);
+      const b = vtcBalance(c, input.vtc.payments, input.vtc.expenses, now, input.vtc.adjustments);
       if (b.daysBehind < 2) continue;
       const name = input.vtc.drivers.find((d) => d.id === c.driverId)?.name ?? "Chauffeur";
       out.push({
@@ -417,6 +445,34 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       roles: OPS,
       title: `Demande en ligne \xE0 traiter : ${b.companyName ? `${b.companyName} (${b.name})` : b.name}`,
       detail: `${b.category} du ${dmy(b.start)} au ${dmy(b.end)}${soon ? " \xB7 d\xE9part dans moins de 48 h" : ""}`
+    });
+  }
+  for (const dr of (input.drivers ?? []).filter((x) => x.active && x.licenseExpiry)) {
+    const exp = Date.parse(dr.licenseExpiry + "T23:59:59Z");
+    const mission = input.reservations.find((r) => r.driverId === dr.id && (r.status === "reservee" || r.status === "en_cours") && Date.parse(r.end) > exp);
+    if (exp < t || mission || exp - t < 30 * DAY2) {
+      out.push({
+        id: `permis-chauffeur:${dr.id}`,
+        kind: "permis_chauffeur",
+        level: exp < t || mission ? "urgent" : "attention",
+        link: "/chauffeurs",
+        roles: OPS,
+        title: exp < t ? `Permis expir\xE9 : ${dr.name}` : mission ? `Permis de ${dr.name} expir\xE9 avant la fin d\u2019une mission` : `Permis de ${dr.name} \xE0 renouveler`,
+        detail: `${exp < t ? "Expir\xE9 le" : "Valable jusqu\u2019au"} ${dmy(dr.licenseExpiry)}${mission ? ` \xB7 contrat ${mission.number} jusqu\u2019au ${dmy(mission.end)} : changez de chauffeur` : ""}`
+      });
+    }
+  }
+  for (const d of input.declarations ?? []) {
+    const r = input.reservations.find((x) => x.id === d.reservationId);
+    if (d.status !== "declare" || !r || r.status === "annulee") continue;
+    out.push({
+      id: `acompte:${d.id}`,
+      kind: "acompte_declare",
+      level: Date.parse(r.start) - t < DAY2 ? "urgent" : "attention",
+      link: `/reservations/${r.id}`,
+      roles: ["direction", "agent", "comptable"],
+      title: `Acompte d\xE9clar\xE9 \xE0 v\xE9rifier : ${fcfa(d.amount)}`,
+      detail: `${cName(r.clientId)} \xB7 ${d.method === "wave" ? "Wave" : "Orange Money"} r\xE9f. ${d.reference} \xB7 contrat ${r.number}`
     });
   }
   return out.sort((a, b) => rank[a.level] - rank[b.level] || a.title.localeCompare(b.title, "fr"));
@@ -487,7 +543,7 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const dryRun = body.dryRun === true || !apiKey;
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
-  const appUrl = Deno.env.get("APP_URL") ?? "https://yoonfleet.vercel.app";
+  const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
   const now = /* @__PURE__ */ new Date();
   let q = sb.from("organizations").select("id, name, country");
   if (body.orgId) q = q.eq("id", body.orgId);

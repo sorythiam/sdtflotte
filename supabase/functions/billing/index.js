@@ -183,7 +183,10 @@ async function checkout(req, body) {
   if (!providerReady()) throw new HttpError(503, "Le paiement en ligne n\u2019est pas encore activ\xE9. Envoyez une demande d\u2019activation, nous vous recontactons.");
   const item = body.item === "vtc" ? "vtc" : "abonnement";
   const billing = body.billing === "mensuel" ? "mensuel" : "annuel";
-  const { data: org } = await admin.from("organizations").select("id, name, country, plan, paid_until, vtc_until, contract").eq("id", who.orgId).single();
+  const { data: org } = await admin.from("organizations").select("id, name, country, currency, plan, paid_until, vtc_until, contract").eq("id", who.orgId).single();
+  if (org && org.currency && !["XOF", "XAF"].includes(org.currency)) {
+    throw new HttpError(400, "Dans votre pays, l\u2019abonnement se r\xE8gle avec votre conseiller Yoon Fleet. Envoyez une demande d\u2019activation.");
+  }
   let plan = body.plan;
   let q;
   if (item === "vtc") {
