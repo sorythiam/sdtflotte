@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Landing } from './pages/Landing';
+import { StaffConsole } from './pages/StaffConsole';
 import { NewPassword } from './pages/NewPassword';
 import { VtcGate } from './components/VtcGate';
 import { DataProvider, useData } from './state/DataContext';
@@ -111,7 +112,7 @@ const Loading = () => <div className="page-loading" role="status" aria-label="Ch
 
 
 function App() {
-  const { session } = useData();
+  const { session, staffEmail } = useData();
   const { pathname } = useLocation();
   // Page publique de réservation : accessible sans compte.
   const pub = pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i);
@@ -121,6 +122,7 @@ function App() {
   // Espace client d'une réservation : le lien envoyé par WhatsApp suffit.
   const portal = pathname.match(/^\/c\/([a-f0-9]{64})\/?$/);
   if (portal) return <Suspense fallback={<Loading />}><ClientPortal token={portal[1]} /></Suspense>;
+  if (!session && staffEmail) return <StaffConsole />;
   if (!session) {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
     const q = new URLSearchParams(window.location.search);

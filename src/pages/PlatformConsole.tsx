@@ -14,7 +14,7 @@ type View = 'appeler' | 'essais' | 'tous';
 
 /** Console de l'équipe Yoon Fleet : qui s'est inscrit, qui appeler, où en est chacun. */
 export function PlatformConsole() {
-  const { store, session, now, toast } = useData();
+  const { store, session, staffEmail, now, toast } = useData();
   const [staff, setStaff] = useState<boolean | null>(null);
   const [rows, setRows] = useState<SignupRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export function PlatformConsole() {
   }, [store, load]);
 
   const agent = useMemo(() => {
-    const n = (session?.userEmail ?? '').split('@')[0].split(/[._-]/)[0];
+    const n = (session?.userEmail ?? staffEmail ?? '').split('@')[0].split(/[._-]/)[0];
     return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'l’équipe';
-  }, [session]);
+  }, [session, staffEmail]);
 
   if (staff === null) return <div className="page-loading" />;
   if (!staff) {

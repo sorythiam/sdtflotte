@@ -224,3 +224,22 @@ test('avis : le loueur répond en une minute, l’équipe le lit dans la console
   await expect(avis).toContainText('Très déçu');
   check();
 });
+
+test('compte de l’équipe Yoon Fleet sans entreprise : directement la console, rien d’autre', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/?connexion=1');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.locator('input[type=email]').fill('console@yoonfleet.com');
+  await page.locator('input[type=text]').fill('x');
+  await page.getByRole('button', { name: 'Se connecter' }).last().click();
+  await expect(page.getByText('Console équipe')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Avis des loueurs' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Planning' })).toHaveCount(0);
+  // Rechargée, la page reste sur la console.
+  await page.reload();
+  await expect(page.getByText('Console équipe')).toBeVisible();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.locator('input[type=email]')).toBeVisible();
+  check();
+});

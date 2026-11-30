@@ -7,7 +7,7 @@ import { ErrorBox, Logo, Wordmark } from '../components/ui';
 import { useData } from '../state/DataContext';
 
 export function Login() {
-  const { store, setSession } = useData();
+  const { store, setSession, setStaffEmail } = useData();
   const params = new URLSearchParams(window.location.search);
   const invited = params.has('invitation');
   // Arrivée depuis une publicité ou le site : on ouvre directement l'inscription.
@@ -98,6 +98,15 @@ export function Login() {
         if (tab === 'signup') trackSignup();
       }
       const s = await store.session();
+      if (!s && tab === 'login') {
+        // Compte de l'équipe Yoon Fleet sans entreprise : directement la console.
+        const staff = await store.staffSession();
+        if (staff) {
+          window.history.replaceState(null, '', '/');
+          setStaffEmail(staff);
+          return;
+        }
+      }
       if (!s) {
         await store.signOut();
         throw new Error(

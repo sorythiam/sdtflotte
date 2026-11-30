@@ -68,6 +68,8 @@ export interface Store {
   isPlatformStaff(): Promise<boolean>;
   listSignups(): Promise<SignupRow[]>;
   setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void>;
+  /** Compte de l'équipe Yoon Fleet sans entreprise : son email, sinon null. Il n'ouvre que la console. */
+  staffSession(): Promise<string | null>;
   /** Avis d'un utilisateur sur Yoon Fleet (lu seulement par l'équipe Yoon Fleet). */
   sendFeedback(f: FeedbackInput): Promise<void>;
   /** Équipe Yoon Fleet : tous les avis reçus. */

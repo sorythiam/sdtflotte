@@ -17,6 +17,7 @@ import {
 } from '../domain/booking';
 
 const KEY = 'yoonfleet-demo-v1';
+const STAFF_ONLY = 'console@yoonfleet.com';
 
 type Db = { [K in keyof Tables]: Tables[K][] };
 interface DemoState {
@@ -196,6 +197,8 @@ export class DemoStore implements Store {
 
   async session(): Promise<SessionInfo | null> {
     const s = this.state.session;
+    // Démo : console@yoonfleet.com joue le compte de l'équipe Yoon Fleet, sans entreprise.
+    if (s?.email === STAFF_ONLY) return null;
     return s ? { userId: SELF, userEmail: s.email, role: s.role, org: this.state.org, dailyDigest: s.dailyDigest ?? defaultDailyDigest(s.role) } : null;
   }
 
@@ -239,7 +242,11 @@ export class DemoStore implements Store {
 
   /** Démo : l'adresse tbg@yoonfleet.com ouvre la console de l'équipe Yoon Fleet. */
   async isPlatformStaff(): Promise<boolean> {
-    return this.state.session?.email === 'tbg@yoonfleet.com';
+    return ['tbg@yoonfleet.com', STAFF_ONLY].includes(this.state.session?.email ?? '');
+  }
+
+  async staffSession(): Promise<string | null> {
+    return this.state.session?.email === STAFF_ONLY ? STAFF_ONLY : null;
   }
 
   async listSignups(): Promise<SignupRow[]> {

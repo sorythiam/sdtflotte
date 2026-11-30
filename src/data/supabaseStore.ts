@@ -349,6 +349,12 @@ export class SupabaseStore implements Store {
     return this.signed(INSPECTION_BUCKET, paths);
   }
 
+  async staffSession(): Promise<string | null> {
+    const { data } = await this.sb.auth.getUser();
+    if (!data.user) return null;
+    return (await this.isPlatformStaff()) ? (data.user.email ?? '') : null;
+  }
+
   async isPlatformStaff(): Promise<boolean> {
     const { data, error } = await this.sb.rpc('is_platform_staff');
     return !error && data === true;

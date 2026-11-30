@@ -71,6 +71,9 @@ interface Ctx {
   now: Date;
   refresh: () => Promise<void>;
   setSession: (s: SessionInfo | null) => void;
+  /** Compte de l'équipe Yoon Fleet connecté sans entreprise : n'ouvre que la console. */
+  staffEmail: string | null;
+  setStaffEmail: (email: string | null) => void;
   can: (...roles: Role[]) => boolean;
   toast: (msg: string) => void;
   /** Pas de réseau : données de la dernière synchronisation, en lecture. */
@@ -107,6 +110,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [store],
   );
   const [booting, setBooting] = useState(true);
+  const [staffEmail, setStaffEmail] = useState<string | null>(null);
   const [data, setData] = useState<Data>(empty);
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -172,7 +176,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (!s && cached && !navigator.onLine) {
           setSessionState(cached);
           setOffline(true);
-        } else setSession(s);
+        } else {
+          setSession(s);
+          if (!s) return store.staffSession().then(setStaffEmail).catch(() => undefined);
+        }
       })
       .catch(() => {
         if (cached) {
@@ -251,7 +258,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   if (booting) return null;
 
   return (
-    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, can, toast, offline, outboxCount, syncNow }}>
+    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, staffEmail, setStaffEmail, can, toast, offline, outboxCount, syncNow }}>
       {children}
       {toastMsg && (
         <div className="toast" role="status">

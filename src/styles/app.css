@@ -647,3 +647,16 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .nps-scale button.on { background: var(--atlantique); border-color: var(--atlantique); color: #fff; }
 .nps-scale button:focus-visible { outline: 2px solid var(--atlantique); outline-offset: 2px; }
 .feedback-ask { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+/* Espace de l'équipe Yoon Fleet (compte sans entreprise) */
+.staff-shell { min-height: 100vh; background: var(--sable); }
+.staff-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 24px; background: var(--atlantique); color: #fff;
+}
+.staff-head .brand { display: flex; align-items: center; gap: 10px; }
+.staff-head .brand-word { color: #fff; font-size: 22px; }
+.staff-tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; background: rgba(255,255,255,.14); padding: 4px 8px; border-radius: 6px; }
+.staff-mail { color: var(--on-dark-muted); }
+.staff-shell .main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+@media (max-width: 640px) { .staff-head { padding: 10px 16px; } .staff-mail { display: none; } .staff-shell .main { padding: 16px; } }
