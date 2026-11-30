@@ -1,3 +1,4 @@
+import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import type { BillingSettings } from '../domain/billing';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { ContractSettings } from '../domain/contract';
@@ -67,6 +68,10 @@ export interface Store {
   isPlatformStaff(): Promise<boolean>;
   listSignups(): Promise<SignupRow[]>;
   setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void>;
+  /** Avis d'un utilisateur sur Yoon Fleet (lu seulement par l'équipe Yoon Fleet). */
+  sendFeedback(f: FeedbackInput): Promise<void>;
+  /** Équipe Yoon Fleet : tous les avis reçus. */
+  listFeedback(): Promise<FeedbackRow[]>;
   /** Équipe Yoon Fleet : abonnement réglé au conseiller (hors paiement en ligne). */
   activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void>;
   clientDocumentUrls(paths: string[]): Promise<Record<string, string>>;

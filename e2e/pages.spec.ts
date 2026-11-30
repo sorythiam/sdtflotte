@@ -202,3 +202,25 @@ test('console : l’équipe active un abonnement payé au conseiller', async ({ 
   await expect(page.locator('table.data tbody tr', { hasText: 'Conakry Auto Services' })).toContainText('Payant');
   check();
 });
+
+test('avis : le loueur répond en une minute, l’équipe le lit dans la console', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page);
+  await page.getByRole('button', { name: 'Donner mon avis' }).first().click();
+  const m = page.locator('.modal');
+  await m.getByRole('radio', { name: 'Très déçu' }).click();
+  await m.getByRole('radio', { name: '9', exact: true }).click();
+  await m.getByLabel(/Ce qui vous manque/).fill('Un rappel WhatsApp la veille du retour.');
+  await m.getByRole('button', { name: 'Envoyer mon avis' }).click();
+  await expect(page.getByText('Merci ! Votre avis est arrivé')).toBeVisible();
+  // L'équipe Yoon Fleet le voit dans la console.
+  await page.getByRole('button', { name: 'Se déconnecter' }).first().click();
+  await page.locator('input[type=email]').fill('tbg@yoonfleet.com');
+  await page.locator('input[type=text]').fill('admin');
+  await page.getByRole('button', { name: 'Se connecter' }).last().click();
+  await page.getByRole('link', { name: 'Console Yoon Fleet' }).first().click();
+  const avis = page.locator('section', { has: page.getByRole('heading', { name: 'Avis des loueurs' }) });
+  await expect(avis).toContainText('Un rappel WhatsApp la veille du retour.');
+  await expect(avis).toContainText('Très déçu');
+  check();
+});

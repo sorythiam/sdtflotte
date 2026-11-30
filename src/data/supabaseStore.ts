@@ -1,3 +1,4 @@
+import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
 import { storagePath } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
@@ -362,6 +363,20 @@ export class SupabaseStore implements Store {
   async setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void> {
     const { error } = await this.sb.rpc('platform_set_followup', { p_org: orgId, p_status: status, p_note: note, p_next_call: nextCall });
     if (error) throw friendly(error);
+  }
+
+  async sendFeedback(f: FeedbackInput): Promise<void> {
+    if (!this.orgId) throw new Error('Session expirée, reconnectez-vous.');
+    const { error } = await this.sb.from('feedback').insert({
+      org_id: this.orgId, pmf: f.pmf, nps: f.nps, message: f.message?.trim() || null, page: f.page?.slice(0, 200) ?? null,
+    });
+    if (error) throw friendly(error);
+  }
+
+  async listFeedback(): Promise<FeedbackRow[]> {
+    const { data, error } = await this.sb.rpc('platform_feedback');
+    if (error) throw friendly(error);
+    return ((data ?? []) as Record<string, unknown>[]).map((r) => rowToApp<FeedbackRow>(r));
   }
 
   async activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void> {

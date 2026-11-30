@@ -7,6 +7,7 @@ import {
 } from '../domain/platform';
 import { CURRENCIES, toCurrencyCode } from '../domain/currency';
 import { PLAN_INFO } from '../domain/pricing';
+import { npsScore, PMF_LABEL, PMF_TARGET, pmfScore, type FeedbackRow } from '../domain/feedback';
 import { useData } from '../state/DataContext';
 
 type View = 'appeler' | 'essais' | 'tous';
@@ -20,10 +21,12 @@ export function PlatformConsole() {
   const [view, setView] = useState<View>('appeler');
   const [editing, setEditing] = useState<SignupRow | null>(null);
   const [activating, setActivating] = useState<SignupRow | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
 
   const load = useCallback(async () => {
     try {
       setRows(await store.listSignups());
+      setFeedback(await store.listFeedback().catch(() => []));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -160,6 +163,8 @@ export function PlatformConsole() {
           </div>
         )}
       </section>
+
+      <FeedbackSection rows={feedback} />
 
       {activating && (
         <ActivateDialog
@@ -311,5 +316,48 @@ function ActivateDialog({ row, onClose, onSave }: {
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Ce que disent les loueurs : adéquation produit-marché, recommandation, suggestions. */
+function FeedbackSection({ rows }: { rows: FeedbackRow[] }) {
+  const p = pmfScore(rows);
+  const n = npsScore(rows);
+  return (
+    <section className="card" aria-labelledby="avis-titre">
+      <h2 id="avis-titre">Avis des loueurs</h2>
+      <div className="kpis">
+        <div className="card kpi">
+          <span className="kpi-label">« Très déçus » sans Yoon Fleet</span>
+          <strong className="kpi-value" style={{ color: p.pct !== null && p.pct >= PMF_TARGET ? 'var(--success)' : undefined }}>{p.pct === null ? '—' : `${p.pct} %`}</strong>
+          <span className="small muted">{p.answered} entreprise(s) · cap des {PMF_TARGET} % = produit adopté</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">Recommandation (NPS)</span>
+          <strong className="kpi-value">{n.score === null ? '—' : n.score > 0 ? `+${n.score}` : n.score}</strong>
+          <span className="small muted">{n.answered} entreprise(s) · de −100 à +100</span>
+        </div>
+      </div>
+      {rows.length === 0 ? (
+        <Empty>Aucun avis pour l’instant. L’invitation apparaît aux loueurs après 10 jours d’utilisation.</Empty>
+      ) : (
+        <div className="table-wrap">
+          <table className="data">
+            <thead><tr><th>Date</th><th>Entreprise</th><th>Sans Yoon Fleet</th><th className="right">Note</th><th>Suggestion</th></tr></thead>
+            <tbody>
+              {rows.slice(0, 100).map((r) => (
+                <tr key={r.id}>
+                  <td className="nowrap">{new Date(r.createdAt).toLocaleDateString('fr-FR')}</td>
+                  <td>{r.orgName}<br /><span className="small muted">{r.country}{r.email ? ` · ${r.email}` : ''}</span></td>
+                  <td>{r.pmf ? PMF_LABEL[r.pmf] : '—'}</td>
+                  <td className="right num">{r.nps ?? '—'}</td>
+                  <td style={{ whiteSpace: 'pre-wrap' }}>{r.message ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

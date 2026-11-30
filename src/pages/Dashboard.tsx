@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { FeedbackDialog, feedbackDone, markFeedbackDone } from '../components/FeedbackDialog';
+import { shouldAskFeedback } from '../domain/feedback';
 import { Link, useNavigate } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ReservationBadge } from '../components/ui';
@@ -13,6 +16,8 @@ function sameDay(a: Date, b: Date) {
 
 export function Dashboard() {
   const { data, now, session, can } = useData();
+  const [askBanner, setAskBanner] = useState(() => !!session && shouldAskFeedback(session.org.trialEndsAt, new Date(), feedbackDone(session.org.id)));
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const nav = useNavigate();
   const veh = new Map(data.vehicles.map((v) => [v.id, v]));
   const cli = new Map(data.clients.map((c) => [c.id, c]));
@@ -51,6 +56,17 @@ export function Dashboard() {
       </header>
 
       <Onboarding />
+
+      {session && askBanner && (
+        <section className="card feedback-ask" aria-label="Votre avis">
+          <span><strong>Yoon Fleet vous sert-il bien ?</strong> <span className="small muted">Trois questions, une minute : vos réponses décident des prochaines améliorations.</span></span>
+          <span className="row" style={{ gap: 8 }}>
+            <button className="btn btn-primary btn-sm" onClick={() => setFeedbackOpen(true)}>Donner mon avis</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => { markFeedbackDone(session.org.id); setAskBanner(false); }}>Non merci</button>
+          </span>
+        </section>
+      )}
+      {feedbackOpen && <FeedbackDialog onClose={() => { setFeedbackOpen(false); if (session && feedbackDone(session.org.id)) setAskBanner(false); }} />}
 
       <section className="kpis" aria-label="Indicateurs">
         <div className="card kpi">

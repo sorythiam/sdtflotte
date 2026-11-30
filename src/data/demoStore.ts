@@ -1,3 +1,4 @@
+import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry } from '../domain/currency';
 import { categoryPhotos } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
@@ -29,6 +30,7 @@ interface DemoState {
   bookingRequests?: BookingRequest[];
   audit?: AuditEntry[];
   signups?: SignupRow[];
+  feedback?: FeedbackRow[];
 }
 
 /** Démo : quelques inscriptions fictives pour montrer la console de l'équipe Yoon Fleet. */
@@ -43,6 +45,15 @@ function seedSignups(now = new Date()): SignupRow[] {
     { ...base, orgId: 'o-4', name: 'Abidjan Mobility', country: 'CI', createdAt: ago(24 * 25), trialEndsAt: inDays(5), contactName: 'Koffi Yao', contactPhone: '07 08 12 34 56', adminEmail: 'koffi@abjmobility.ci', signupSource: null, vehicles: 3, reservations: 0, status: 'injoignable' },
     { ...base, orgId: 'o-6', name: 'Conakry Auto Services', country: 'GN', currency: 'GNF', createdAt: ago(5), trialEndsAt: inDays(30), contactName: 'Mamadou Bah', contactPhone: '622 45 67 89', adminEmail: 'mamadou@conakryauto.gn', signupSource: 'facebook|lancement-dec', vehicles: 0, reservations: 0, status: 'a_appeler' },
     { ...base, orgId: 'o-5', name: 'Thiès Location', createdAt: ago(24 * 40), trialEndsAt: inDays(-10), paidUntil: inDays(355), plan: 'pro', contactName: 'Mariama Diop', contactPhone: '77 100 20 30', adminEmail: 'mariama@thiesloc.sn', signupSource: 'facebook|lancement-dec', vehicles: 15, clients: 40, reservations: 62, lastActivity: ago(3), status: 'onboarde' },
+  ];
+}
+
+function seedFeedback(now = new Date()): FeedbackRow[] {
+  const ago = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
+  const base = { page: '/', country: 'SN' };
+  return [
+    { ...base, id: 'f-1', orgId: 'o-3', orgName: 'Saly Rent', email: 'pape@salyrent.sn', pmf: 'tres_decu', nps: 9, message: 'Le suivi des cautions nous a sauvé. Il manque un rappel automatique la veille du retour.', createdAt: ago(2) },
+    { ...base, id: 'f-2', orgId: 'o-5', orgName: 'Thiès Location', email: 'mariama@thiesloc.sn', pmf: 'un_peu_decu', nps: 7, message: 'Bien, mais l’import Excel des clients a été compliqué.', createdAt: ago(5) },
   ];
 }
 
@@ -242,6 +253,21 @@ export class DemoStore implements Store {
     this.state.signups ??= seedSignups();
     this.state.signups = this.state.signups.map((r) => (r.orgId === orgId ? { ...r, status, note: note?.trim() || null, nextCall, followupAt: new Date().toISOString() } : r));
     this.save();
+  }
+
+  async sendFeedback(f: FeedbackInput): Promise<void> {
+    const row: FeedbackRow = {
+      ...f, message: f.message?.trim() || null, id: crypto.randomUUID(), orgId: this.state.org.id, orgName: this.state.org.name,
+      country: this.state.org.country, email: this.state.session?.email ?? null, createdAt: new Date().toISOString(),
+    };
+    this.state.feedback = [row, ...(this.state.feedback ?? seedFeedback())];
+    this.save();
+  }
+
+  async listFeedback(): Promise<FeedbackRow[]> {
+    if (!(await this.isPlatformStaff())) throw new Error('Réservé à l’équipe Yoon Fleet.');
+    this.state.feedback ??= seedFeedback();
+    return structuredClone(this.state.feedback);
   }
 
   async activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void> {

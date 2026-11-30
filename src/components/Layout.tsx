@@ -1,3 +1,4 @@
+import { FeedbackDialog } from './FeedbackDialog';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
@@ -87,6 +88,7 @@ export function Layout() {
 
   const orgLogo = org.contract?.logo ?? null;
   const [staff, setStaff] = useState(false);
+  const [askFeedback, setAskFeedback] = useState(false);
   useEffect(() => {
     let live = true;
     store.isPlatformStaff().then((ok) => live && setStaff(ok)).catch(() => undefined);
@@ -116,6 +118,9 @@ export function Layout() {
             Réinitialiser la démo
           </button>
         )}
+        <button type="button" className="btn btn-sm btn-link-quiet" onClick={() => { setSheet(false); setAskFeedback(true); }}>
+          Donner mon avis
+        </button>
         <button type="button" className="btn btn-sm btn-link-quiet" onClick={logout}>
           Se déconnecter
         </button>
@@ -127,6 +132,7 @@ export function Layout() {
   return (
     <div className="shell">
       <a className="skip" href="#contenu">Aller au contenu</a>
+      {askFeedback && <FeedbackDialog onClose={() => setAskFeedback(false)} />}
 
       {/* Ordinateur : barre latérale fixe */}
       <aside className="side no-print">
