@@ -22,9 +22,9 @@ const bxReady = () => !!BX.api;
 /** Prestataire des nouveaux paiements : Bictorys par défaut, PayDunya si seul configuré. */
 const PROVIDER = (env('BILLING_PROVIDER') || (bxReady() ? 'bictorys' : 'paydunya')) as 'bictorys' | 'paydunya';
 const providerReady = () => (PROVIDER === 'bictorys' ? bxReady() : pdReady());
-const APP_URL = (env('APP_URL') || 'https://yoonfleet.vercel.app').replace(/\/$/, '');
+const APP_URL = (env('APP_URL') || 'https://www.yoonfleet.com').replace(/\/$/, '');
 const VAT_RATE = Number(env('SAAS_VAT_RATE') || SAAS_VAT_RATE);
-const ALLOWED_ORIGINS = [APP_URL, 'http://localhost:5173', 'http://localhost:4173'];
+const ALLOWED_ORIGINS = [APP_URL, 'https://www.yoonfleet.com', 'https://yoonfleet.com', 'https://yoonfleet.vercel.app', 'http://localhost:5173', 'http://localhost:4173'];
 
 const cors = (origin: string | null) => ({
   'Access-Control-Allow-Origin': origin && ALLOWED_ORIGINS.includes(origin) ? origin : APP_URL,

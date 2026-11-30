@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const dryRun = body.dryRun === true || !apiKey;
   const from = Deno.env.get('ALERTS_FROM') ?? 'Yoon Fleet <onboarding@resend.dev>';
-  const appUrl = Deno.env.get('APP_URL') ?? 'https://yoonfleet.vercel.app';
+  const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
   const now = new Date();
 
   let q = sb.from('organizations').select('id, name, country');

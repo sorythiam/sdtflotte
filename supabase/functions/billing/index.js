@@ -118,9 +118,9 @@ var BX_BASE = env("BICTORYS_MODE") === "live" ? "https://api.bictorys.com" : "ht
 var bxReady = () => !!BX.api;
 var PROVIDER = env("BILLING_PROVIDER") || (bxReady() ? "bictorys" : "paydunya");
 var providerReady = () => PROVIDER === "bictorys" ? bxReady() : pdReady();
-var APP_URL = (env("APP_URL") || "https://yoonfleet.vercel.app").replace(/\/$/, "");
+var APP_URL = (env("APP_URL") || "https://www.yoonfleet.com").replace(/\/$/, "");
 var VAT_RATE = Number(env("SAAS_VAT_RATE") || SAAS_VAT_RATE);
-var ALLOWED_ORIGINS = [APP_URL, "http://localhost:5173", "http://localhost:4173"];
+var ALLOWED_ORIGINS = [APP_URL, "https://www.yoonfleet.com", "https://yoonfleet.com", "https://yoonfleet.vercel.app", "http://localhost:5173", "http://localhost:4173"];
 var cors = (origin) => ({
   "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.includes(origin) ? origin : APP_URL,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
