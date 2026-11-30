@@ -1,3 +1,4 @@
+import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
 import { storagePath } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -75,10 +76,10 @@ export class SupabaseStore implements Store {
         const { data: joined, error: e1 } = await this.sb.rpc('accept_invitations');
         if (e1) throw friendly(e1);
         if (!joined) {
-          const meta = user.user_metadata as { org_name?: string; country?: string; contact_name?: string; contact_phone?: string; source?: string };
+          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string };
           if (!meta?.org_name) return null;
           const { error: e2 } = await this.sb.rpc('create_organization', {
-            p_name: meta.org_name, p_country: meta.country ?? 'SN',
+            p_name: meta.org_name, p_country: meta.country ?? 'SN', p_currency: meta.currency ?? currencyForCountry(meta.country ?? 'SN'),
             p_contact_name: meta.contact_name ?? null, p_contact_phone: meta.contact_phone ?? null, p_source: meta.source ?? null,
           });
           if (e2) throw friendly(e2);
@@ -94,7 +95,7 @@ export class SupabaseStore implements Store {
       id: o.id as string,
       name: o.name as string,
       country: o.country as string,
-      currency: (o.currency as string) === 'XOF' ? 'FCFA' : (o.currency as string),
+      currency: toCurrencyCode(o.currency as string),
       plan: o.plan as Organization['plan'],
       vehicleQuota: o.vehicle_quota as number,
       trialEndsAt: (o.trial_ends_at as string) ?? null,
@@ -117,7 +118,7 @@ export class SupabaseStore implements Store {
 
   async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<void> {
     const meta = orgName
-      ? { org_name: orgName, country, ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined } : {}) }
+      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined } : {}) }
       : {};
     const { data, error } = await this.sb.auth.signUp({
       email,
@@ -256,7 +257,9 @@ export class SupabaseStore implements Store {
   async publicBookingInfo(slug: string): Promise<PublicBookingInfo | null> {
     const { data, error } = await this.sb.rpc('public_booking_info', { p_slug: slug });
     if (error) throw friendly(error);
-    return (data as PublicBookingInfo | null) ?? null;
+    const info = (data as PublicBookingInfo | null) ?? null;
+    setCurrency(info?.currency);
+    return info;
   }
 
   async publicAvailability(slug: string, start: string, end: string, passengers?: number | null): Promise<Record<string, number>> {
@@ -280,7 +283,9 @@ export class SupabaseStore implements Store {
   async portalInfo(token: string): Promise<PortalInfo | null> {
     const { data, error } = await this.sb.rpc('portal_info', { p_token: token });
     if (error) throw friendly(error);
-    return (data as PortalInfo | null) ?? null;
+    const info = (data as PortalInfo | null) ?? null;
+    setCurrency(info?.org.currency);
+    return info;
   }
 
   async portalSubmit(token: string, client: PortalClient, signerName: string, signature: string): Promise<void> {
@@ -356,6 +361,11 @@ export class SupabaseStore implements Store {
 
   async setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void> {
     const { error } = await this.sb.rpc('platform_set_followup', { p_org: orgId, p_status: status, p_note: note, p_next_call: nextCall });
+    if (error) throw friendly(error);
+  }
+
+  async activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void> {
+    const { error } = await this.sb.rpc('platform_activate', { p_org: orgId, p_plan: a.plan, p_vehicles: a.vehicles, p_cycle: a.cycle, p_until: a.until, p_note: a.note });
     if (error) throw friendly(error);
   }
 

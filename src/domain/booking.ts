@@ -55,6 +55,7 @@ export interface PublicBookingInfo {
   email: string;
   address: string;
   city: string;
+  currency?: string;
   categories: PublicCategory[];
 }
 

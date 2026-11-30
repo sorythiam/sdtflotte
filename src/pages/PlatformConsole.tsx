@@ -5,6 +5,8 @@ import {
   callPriority, FOLLOW_LABEL, funnel, hoursSince, pct, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, welcomeMessage,
   type FollowStatus, type SignupRow,
 } from '../domain/platform';
+import { CURRENCIES, toCurrencyCode } from '../domain/currency';
+import { PLAN_INFO } from '../domain/pricing';
 import { useData } from '../state/DataContext';
 
 type View = 'appeler' | 'essais' | 'tous';
@@ -17,6 +19,7 @@ export function PlatformConsole() {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>('appeler');
   const [editing, setEditing] = useState<SignupRow | null>(null);
+  const [activating, setActivating] = useState<SignupRow | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -114,7 +117,7 @@ export function PlatformConsole() {
                       <td>
                         <strong>{r.name}</strong>
                         <br />
-                        <span className="small muted">{r.country} · {sourceLabel(r.signupSource)}</span>
+                        <span className="small muted">{r.country} · {CURRENCIES[toCurrencyCode(r.currency)].label} · {sourceLabel(r.signupSource)}</span>
                       </td>
                       <td>
                         {r.contactName ?? '—'}
@@ -143,7 +146,12 @@ export function PlatformConsole() {
                         {r.nextCall && (r.status === 'rappeler' || r.status === 'injoignable') && <span className="small muted"> · le {new Date(r.nextCall).toLocaleDateString('fr-FR')}</span>}
                         {r.note && <><br /><span className="small muted">{r.note}</span></>}
                       </td>
-                      <td><button className="btn btn-sm" onClick={() => setEditing(r)}>Noter l’appel</button></td>
+                      <td>
+                        <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                          <button className="btn btn-sm" onClick={() => setEditing(r)}>Noter l’appel</button>
+                          <button className="btn btn-sm btn-ghost" onClick={() => setActivating(r)} title="Abonnement payé au conseiller">Activer</button>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -152,6 +160,19 @@ export function PlatformConsole() {
           </div>
         )}
       </section>
+
+      {activating && (
+        <ActivateDialog
+          row={activating}
+          onClose={() => setActivating(null)}
+          onSave={async (a) => {
+            await store.activateSubscription(activating.orgId, a);
+            setActivating(null);
+            toast('Abonnement activé');
+            await load();
+          }}
+        />
+      )}
 
       {editing && (
         <FollowDialog
@@ -212,6 +233,81 @@ function FollowDialog({ row, onClose, onSave }: { row: SignupRow; onClose: () =>
         <div className="modal-foot">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
           <button className="btn btn-primary" disabled={busy}>Enregistrer</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Abonnement réglé au conseiller (Guinée, Mauritanie, ou paiement en ligne indisponible). */
+function ActivateDialog({ row, onClose, onSave }: {
+  row: SignupRow; onClose: () => void;
+  onSave: (a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }) => Promise<void>;
+}) {
+  const inOne = (cycle: 'annuel' | 'mensuel') => {
+    const d = new Date();
+    if (cycle === 'annuel') d.setFullYear(d.getFullYear() + 1);
+    else d.setMonth(d.getMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+  const [plan, setPlan] = useState(row.plan in PLAN_INFO ? row.plan : 'essentiel');
+  const [vehicles, setVehicles] = useState(Math.max(row.vehicles, PLAN_INFO[(row.plan in PLAN_INFO ? row.plan : 'essentiel') as keyof typeof PLAN_INFO].minVehicles));
+  const [cycle, setCycle] = useState<'annuel' | 'mensuel'>('annuel');
+  const [until, setUntil] = useState(inOne('annuel'));
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cur = CURRENCIES[toCurrencyCode(row.currency)];
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await onSave({ plan, vehicles, cycle, until, note: note.trim() || null });
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`Activer l’abonnement : ${row.name}`} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <p className="small muted" style={{ margin: 0 }}>
+          À faire seulement après réception du paiement ({cur.label}). Le compte passe aussitôt en formule payante jusqu’à la date choisie.
+        </p>
+        <div className="grid-2">
+          <label className="field">
+            Formule
+            <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+              {Object.entries(PLAN_INFO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            Véhicules
+            <input type="number" min={1} max={10000} required value={vehicles} onChange={(e) => setVehicles(Number(e.target.value))} />
+          </label>
+          <label className="field">
+            Périodicité
+            <select value={cycle} onChange={(e) => { const c = e.target.value as 'annuel' | 'mensuel'; setCycle(c); setUntil(inOne(c)); }}>
+              <option value="annuel">Annuel</option>
+              <option value="mensuel">Mensuel</option>
+            </select>
+          </label>
+          <label className="field">
+            Payé jusqu’au
+            <input type="date" required value={until} onChange={(e) => setUntil(e.target.value)} />
+          </label>
+        </div>
+        <label className="field">
+          Paiement reçu
+          <textarea rows={2} maxLength={1000} required value={note} onChange={(e) => setNote(e.target.value)} placeholder={`Montant en ${cur.label}, moyen (Orange Money, virement), référence`} />
+        </label>
+        <ErrorBox error={error} />
+        <div className="modal-foot">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+          <button className="btn btn-primary" disabled={busy}>Activer</button>
         </div>
       </form>
     </Modal>

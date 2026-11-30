@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Modal, ReservationBadge } from '../components/ui';
 import { payGroup } from '../data/services';
@@ -362,7 +363,7 @@ function PayGroupDialog({ groupId, onClose }: { groupId: string; onClose: () => 
         </div>
         <div className="grid-2">
           <label className="field">
-            Montant reçu (FCFA)
+            Montant reçu ({cur()})
             <input type="number" min={1} step={1} required value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
           <label className="field">

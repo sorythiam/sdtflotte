@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Modal, ReservationBadge, ScoreBadge } from '../components/ui';
 import { dateTime, fromLocalInput, money, num, toLocalInput } from '../domain/format';
@@ -412,7 +413,7 @@ function PayDialog({ onClose, refund, overpaid }: { onClose: () => void; refund?
         )}
         <div className="grid-2">
           <label className="field">
-            Montant (FCFA)
+            Montant ({cur()})
             <input type="number" min={1} step={1} required value={amount} onChange={(e) => setAmount(e.target.value)} />
             {refund && <span className="hint">Caution détenue : {money(held)}</span>}
             {overpaid && <span className="hint">Trop-perçu : {money(ps.paid - ps.owed)}</span>}
@@ -555,7 +556,7 @@ function CheckinDialog({ onClose }: { onClose: () => void }) {
             <input type="number" min={0} value={fuelPrice} onChange={(e) => setFuelPrice(e.target.value)} />
           </label>
           <label className="field">
-            Dégâts constatés (FCFA)
+            Dégâts constatés ({cur()})
             <input type="number" min={0} value={damages} onChange={(e) => setDamages(e.target.value)} />
           </label>
         </div>
@@ -735,7 +736,7 @@ function AmendDialog({ onClose }: { onClose: () => void }) {
           </label>
         )}
         <label className="field">
-          Nouveau montant (FCFA, hors taxes)
+          Nouveau montant ({cur()}, hors taxes)
           <input type="number" min={0} value={override ?? String(computed ?? r.total)} onChange={(e) => setOverride(e.target.value)} />
           <span className="hint">{hint ?? `Calculé au tarif ${v?.category ?? ''} : ${money(computed ?? r.total)}. Vous pouvez l’ajuster.`}</span>
         </label>

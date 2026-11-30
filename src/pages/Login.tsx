@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { utmFrom } from '../domain/platform';
 import { COUNTRIES } from '../domain/countries';
+import { CURRENCIES, currencyForCountry, type CurrencyCode } from '../domain/currency';
 import { startAdTracking, trackSignup } from '../lib/tracking';
 import { ErrorBox, Logo, Wordmark } from '../components/ui';
 import { useData } from '../state/DataContext';
@@ -18,6 +19,7 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [orgName, setOrgName] = useState('');
   const [country, setCountry] = useState('SN');
+  const [currency, setCurrencyCode] = useState<CurrencyCode>('XOF');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -92,7 +94,7 @@ export function Login() {
         } catch {
           /* navigation privée */
         }
-        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source } : undefined);
+        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency } : undefined);
         if (tab === 'signup') trackSignup();
       }
       const s = await store.session();
@@ -161,9 +163,16 @@ export function Login() {
               </label>
               <label className="field">
                 Pays
-                <select value={country} onChange={(e) => setCountry(e.target.value)}>
+                <select value={country} onChange={(e) => { setCountry(e.target.value); setCurrencyCode(currencyForCountry(e.target.value)); }}>
                   {COUNTRIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                 </select>
+              </label>
+              <label className="field" style={{ gridColumn: '1 / -1' }}>
+                Devise
+                <select value={currency} onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}>
+                  {Object.values(CURRENCIES).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+                <span className="hint">Tous vos tarifs, contrats et factures seront dans cette devise. Elle ne se change plus ensuite.</span>
               </label>
               <label className="field">
                 Votre nom

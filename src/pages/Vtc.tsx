@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ReceiptsModal, VtcCash, VtcToday } from './VtcTools';
 import { Empty, ErrorBox, Modal } from '../components/ui';
@@ -187,7 +188,7 @@ export function VtcPaymentForm({ contractId, onClose }: { contractId: string; on
           {money(c.dailyAmount)} par jour · solde actuel {b.balance > 0 ? <strong style={{ color: 'var(--ink)' }}>{money(b.balance)} dû</strong> : b.balance < 0 ? `${money(-b.balance)} d’avance` : 'à jour'}
         </p>
         <div className="grid-2">
-          <label className="field">Montant reçu (FCFA)<input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <label className="field">Montant reçu ({cur()})<input type="number" min={1} inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <label className="field">Reçu le<input type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} /></label>
           <label className="field">Moyen
             <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
@@ -314,14 +315,14 @@ export function VtcContractForm({ id, onClose }: { id?: string; onClose: () => v
           </div>
         )}
         <div className="grid-2">
-          <label className="field">Versement par jour (FCFA)<input type="number" min={1000} required value={f.dailyAmount} onChange={(e) => set('dailyAmount', Number(e.target.value))} /></label>
-          <label className="field">Caution (FCFA)<input type="number" min={0} value={f.caution} onChange={(e) => set('caution', Number(e.target.value))} /></label>
+          <label className="field">Versement par jour ({cur()})<input type="number" min={1} required value={f.dailyAmount} onChange={(e) => set('dailyAmount', Number(e.target.value))} /></label>
+          <label className="field">Caution ({cur()})<input type="number" min={0} value={f.caution} onChange={(e) => set('caution', Number(e.target.value))} /></label>
           <label className="field">Début<input type="date" required value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></label>
           <label className="field">Fin (facultatif)<input type="date" value={f.endDate ?? ''} onChange={(e) => set('endDate', e.target.value || null)} /></label>
-          <label className="field">Pénalité par jour de retard (FCFA)<input type="number" min={0} max={100000} value={f.lateFee ?? 0} onChange={(e) => set('lateFee', Number(e.target.value))} /><span className="hint">0 = pas de pénalité</span></label>
+          <label className="field">Pénalité par jour de retard ({cur()})<input type="number" min={0} max={100000} value={f.lateFee ?? 0} onChange={(e) => set('lateFee', Number(e.target.value))} /><span className="hint">0 = pas de pénalité</span></label>
           <label className="field">Jours de retard tolérés<input type="number" min={0} max={30} value={f.graceDays ?? 2} onChange={(e) => set('graceDays', Number(e.target.value))} /><span className="hint">Pénalité à partir du {(f.graceDays ?? 2) + 1}ᵉ jour de retard</span></label>
           {f.formula === 'location_vente' && (
-            <label className="field">Prix du véhicule à payer (FCFA)<input type="number" min={1} required value={f.totalPrice ?? ''} onChange={(e) => set('totalPrice', e.target.value ? Number(e.target.value) : null)} /></label>
+            <label className="field">Prix du véhicule à payer ({cur()})<input type="number" min={1} required value={f.totalPrice ?? ''} onChange={(e) => set('totalPrice', e.target.value ? Number(e.target.value) : null)} /></label>
           )}
         </div>
         <fieldset className="form-group stack">

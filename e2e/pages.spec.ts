@@ -158,3 +158,47 @@ test('la page d’accueil mène à l’inscription, qui demande le nom et le Wha
   expect(await page.evaluate(() => sessionStorage.getItem('yoonfleet-utm'))).toBe('facebook|lancement');
   check();
 });
+
+test('un loueur guinéen choisit le franc guinéen : abonnement en GNF, réglé avec le conseiller', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/?essai=1');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('tab', { name: 'Essai gratuit 30 jours' }).click();
+  await page.getByLabel('Nom de votre entreprise').fill('Conakry Auto');
+  await page.getByLabel('Pays').selectOption('GN');
+  await expect(page.getByLabel('Devise')).toHaveValue('GNF');
+  await page.getByLabel('Votre nom').fill('Mamadou Bah');
+  await page.getByLabel('Numéro WhatsApp').fill('622 45 67 89');
+  await page.locator('input[type=email]').fill('mamadou@conakryauto.gn');
+  await page.locator('input[type=text], input[type=password]').last().fill('motdepasse');
+  await page.getByRole('button', { name: 'Créer mon espace' }).click();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  await page.goto('/abonnement');
+  await expect(page.getByText(/360.000.GNF HT \/ véhicule \/ an/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Envoyer une demande d’activation' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Payer/ })).toHaveCount(0);
+  await expect(page.getByText(/FCFA/)).toHaveCount(0);
+  check();
+});
+
+test('console : l’équipe active un abonnement payé au conseiller', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/?connexion=1');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.locator('input[type=email]').fill('tbg@yoonfleet.com');
+  await page.locator('input[type=text]').fill('admin');
+  await page.getByRole('button', { name: 'Se connecter' }).last().click();
+  await page.getByRole('link', { name: 'Console Yoon Fleet' }).first().click();
+  const row = page.locator('table.data tbody tr', { hasText: 'Conakry Auto Services' });
+  await expect(row).toContainText('GN · GNF');
+  await row.getByRole('button', { name: 'Activer' }).click();
+  const m = page.locator('.modal');
+  await m.getByLabel('Paiement reçu').fill('1 800 000 GNF par Orange Money, réf. OM123');
+  await m.getByRole('button', { name: 'Activer' }).click();
+  await expect(page.getByText('Abonnement activé')).toBeVisible();
+  await page.getByRole('button', { name: 'Toutes les inscriptions' }).click();
+  await expect(page.locator('table.data tbody tr', { hasText: 'Conakry Auto Services' })).toContainText('Payant');
+  check();
+});

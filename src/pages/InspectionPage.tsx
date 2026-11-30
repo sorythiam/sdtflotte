@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Lightbox, shrinkPhoto } from '../components/photos';
 import { SignaturePad } from '../components/SignaturePad';
@@ -323,7 +324,7 @@ function InspectionForm({ kind, reservationId }: { kind: InspectionKind; reserva
           <div className="grid-2">
             <label className="field">Prix d’un quart de réservoir<input type="number" min={0} value={fuelPrice} onChange={(e) => setFuelPrice(e.target.value)} /></label>
             <label className="field">
-              Montant des dégâts (FCFA)
+              Montant des dégâts ({cur()})
               <input type="number" min={0} value={damages} onChange={(e) => setDamages(e.target.value)} />
               {cmp.newDamages.length > 0 && <span className="hint">Selon devis ou barème ; prélevé sur la caution si non payé.</span>}
             </label>

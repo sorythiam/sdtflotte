@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { money } from '../domain/format';
 import { ErrorBox } from '../components/ui';
 import type { Rate } from '../domain/types';
@@ -58,7 +59,7 @@ export function Rates() {
       <header className="page-head">
         <div>
           <h1>Tarifs</h1>
-          <p className="muted small">Prix en FCFA. Une modification ne change pas les contrats déjà créés.</p>
+          <p className="muted small">Prix en {cur()}. Une modification ne change pas les contrats déjà créés.</p>
         </div>
         {editable && <button className="btn btn-primary" disabled={!dirty} onClick={save}>Enregistrer les tarifs</button>}
       </header>
@@ -168,7 +169,7 @@ function Packages() {
           <label className="field" style={{ flex: '1 1 140px' }}>Catégorie
             <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{data.rates.map((r) => <option key={r.id}>{r.category}</option>)}</select>
           </label>
-          <label className="field" style={{ flex: '1 1 110px' }}>Prix (FCFA)<input type="number" min={1} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+          <label className="field" style={{ flex: '1 1 110px' }}>Prix ({cur()})<input type="number" min={1} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
           <label className="field" style={{ flex: '1 1 90px' }}>Durée (h)<input type="number" min={1} max={72} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} /></label>
           <button className="btn">Ajouter le forfait</button>
         </form>

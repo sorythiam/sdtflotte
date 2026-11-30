@@ -1,6 +1,7 @@
 // Outils du quotidien du module VTC : point du jour, saisie groupée, reçus, relances,
 // jours non dus, avances et remises, caisse des encaisseurs, solde de la caution.
 import { useMemo, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
@@ -98,10 +99,10 @@ export function VtcToday() {
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><span className="kpi-label">Attendu {day === today ? 'aujourd’hui' : `le ${dateShort(day)}`}</span><span className="kpi-value num">{money(due, '')}</span><span className="small muted">FCFA · {rows.filter((r) => r.today.due > 0).length} chauffeur(s) au travail</span></div>
-        <div className="card kpi"><span className="kpi-label">Reçu</span><span className="kpi-value num" style={{ color: due && got >= due ? 'var(--success)' : undefined }}>{money(got, '')}</span><span className="small muted">FCFA{due ? ` · ${Math.round((got / due) * 100)} % de l’attendu` : ''}</span></div>
+        <div className="card kpi"><span className="kpi-label">Attendu {day === today ? 'aujourd’hui' : `le ${dateShort(day)}`}</span><span className="kpi-value num">{money(due, '')}</span><span className="small muted">{cur()} · {rows.filter((r) => r.today.due > 0).length} chauffeur(s) au travail</span></div>
+        <div className="card kpi"><span className="kpi-label">Reçu</span><span className="kpi-value num" style={{ color: due && got >= due ? 'var(--success)' : undefined }}>{money(got, '')}</span><span className="small muted">{cur()}{due ? ` · ${Math.round((got / due) * 100)} % de l’attendu` : ''}</span></div>
         <div className="card kpi"><span className="kpi-label">Pas encore versé</span><span className="kpi-value">{rows.filter((r) => r.today.state === 'non_paye' || r.today.state === 'partiel').length}</span><span className="small muted">chauffeur(s) ce jour</span></div>
-        <div className="card kpi"><span className="kpi-label">Reste dû au total</span><span className="kpi-value num" style={{ color: 'var(--ink)' }}>{money(rows.reduce((s, r) => s + Math.max(0, r.b.balance), 0), '')}</span><span className="small muted">FCFA · {late.length} chauffeur(s)</span></div>
+        <div className="card kpi"><span className="kpi-label">Reste dû au total</span><span className="kpi-value num" style={{ color: 'var(--ink)' }}>{money(rows.reduce((s, r) => s + Math.max(0, r.b.balance), 0), '')}</span><span className="small muted">{cur()} · {late.length} chauffeur(s)</span></div>
       </div>
 
       <section className="card">
@@ -314,7 +315,7 @@ export function AdjustmentForm({ contractId, onClose }: { contractId: string; on
         </div>
         <span className="small muted">{kind === 'avance' ? 'Argent prêté au chauffeur (réparation, visite technique…) : il s’ajoute à ce qu’il doit.' : 'Geste commercial ou pénalités annulées : le montant est déduit de ce qu’il doit.'}</span>
         <div className="grid-2">
-          <label className="field">Montant (FCFA)<input type="number" min={1} required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <label className="field">Montant ({cur()})<input type="number" min={1} required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <label className="field">Motif<input required maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         </div>
         <ErrorBox error={error} />

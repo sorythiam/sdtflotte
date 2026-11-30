@@ -1,9 +1,10 @@
-// Formats français : montants FCFA avec espace insécable, dates en clair.
+import { cur } from './currency';
+// Formats français : montants dans la devise de l'entreprise avec espace insécable, dates en clair.
 
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
-export function money(amount: number, currency = 'FCFA'): string {
-  return `${nf.format(Math.round(amount))} ${currency}`;
+export function money(amount: number, currency: string = cur()): string {
+  return currency ? `${nf.format(Math.round(amount))} ${currency}` : nf.format(Math.round(amount));
 }
 
 export function num(n: number): string {

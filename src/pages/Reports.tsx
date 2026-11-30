@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cur } from '../domain/currency';
 import { Empty, ErrorBox } from '../components/ui';
 import { money, num } from '../domain/format';
 import { expenseLabel, expensesIn } from '../domain/expenses';
@@ -114,7 +115,7 @@ export function Reports() {
           columns: [{ width: 34 }, { width: 18 }],
           data: [
             [H(`Rapport ${session!.org.name}`), { value: label }],
-            [{ value: 'Chiffre d’affaires (FCFA HT)' }, N(r.revenue)],
+            [{ value: `Chiffre d’affaires (${cur()} HT)` }, N(r.revenue)],
             [{ value: 'Encaissements (hors cautions)' }, N(r.collected)],
             [{ value: 'Coûts d’entretien' }, N(r.maintenance)],
             [{ value: 'Dépenses (carburant, pneus, réparations…)' }, N(r.expenses)],
@@ -216,7 +217,7 @@ export function Reports() {
       <header className="page-head">
         <div>
           <h1>Rapports</h1>
-          <p className="muted small">{label}{preset === 'mois' || preset === '3mois' || preset === 'annee' ? ' (à date)' : ''} · montants en FCFA HT</p>
+          <p className="muted small">{label}{preset === 'mois' || preset === '3mois' || preset === 'annee' ? ' (à date)' : ''} · montants en {cur()} HT</p>
         </div>
         <div className="row">
           <button className="btn" onClick={exportReport}>Exporter le rapport (Excel)</button>

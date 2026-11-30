@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { shrinkPhoto } from '../components/photos';
 import { SignaturePad } from '../components/SignaturePad';
 import { dateTime, money } from '../domain/format';
@@ -301,7 +302,7 @@ function DepositSection({ token, info, onDone }: { token: string; info: PortalIn
                   <select value={method} onChange={(e) => setMethod(e.target.value as DepositMethod)}>{methods.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select>
                 </label>
               )}
-              <label className="field">Montant payé (FCFA)<input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+              <label className="field">Montant payé ({cur()})<input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
               <label className="field">Référence de la transaction
                 <input value={reference} maxLength={60} autoCapitalize="characters" onChange={(e) => setReference(e.target.value)} />
                 <span className="hint">Dans le SMS de confirmation ou l’historique de l’application.</span>

@@ -1,3 +1,4 @@
+import { cur } from './currency';
 // Chauffeurs VTC : versement journalier, solde du chauffeur, location-vente, régularité.
 
 import type { Expense, VtcAdjustment, VtcAdjustmentKind, VtcCharge, VtcContract, VtcPayment } from './types';
@@ -189,7 +190,7 @@ export function nextVtcNumber(existing: string[], year: number): string {
 /** Reçu WhatsApp envoyé au chauffeur après chaque versement : sa preuve. */
 export function receiptText(driverName: string, plate: string, p: Pick<VtcPayment, 'amount' | 'paidOn' | 'method' | 'reference'>, b: Pick<VtcBalance, 'balance'>, owner: string, methodName: string): string {
   const first = driverName.split(' ')[0];
-  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} ${cur()}`;
   const day = new Date(p.paidOn + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const state = b.balance > 0 ? `Reste à verser : ${fmt(b.balance)}.` : b.balance < 0 ? `Vous avez ${fmt(-b.balance)} d’avance.` : 'Vous êtes à jour.';
   return `Bonjour ${first}, ${owner} confirme avoir reçu ${fmt(p.amount)} le ${day} (${methodName}${p.reference ? `, réf. ${p.reference}` : ''}) pour le véhicule ${plate}. ${state} Merci.`;
@@ -198,7 +199,7 @@ export function receiptText(driverName: string, plate: string, p: Pick<VtcPaymen
 /** Message de relance WhatsApp, poli et factuel. */
 export function reminderText(driverName: string, plate: string, b: VtcBalance, owner: string): string {
   const first = driverName.split(' ')[0];
-  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+  const fmt = (n: number) => `${n.toLocaleString('fr-FR')} ${cur()}`;
   return `Bonjour ${first}, c’est ${owner}. Pour le véhicule ${plate}, le solde de vos versements est de ${fmt(b.balance)}` +
     `${b.daysBehind > 1 ? ` (${b.daysBehind} jours)` : ''}. Merci de régulariser aujourd’hui par Wave ou Orange Money et de nous envoyer la référence. Bonne route.`;
 }

@@ -1,3 +1,4 @@
+import { cur, roundPrice } from './currency';
 // Prix d'une location (tarifs du loueur) selon la formule : à la journée, à la demi-journée ou au forfait (transfert, excursion).
 
 import { billedDays, dailyRateFor } from './rules';
@@ -22,7 +23,7 @@ export function dealFor(c: Pick<Client, 'dealDiscount' | 'dealRates' | 'dealUnti
 
 export function dealLabel(d: Deal | null | undefined): string | null {
   if (!d) return null;
-  return d.dailyRate ? `prix négocié de ${d.dailyRate.toLocaleString('fr-FR')} FCFA par jour` : `remise de ${d.discount} %`;
+  return d.dailyRate ? `prix négocié de ${d.dailyRate.toLocaleString('fr-FR')} ${cur()} par jour` : `remise de ${d.discount} %`;
 }
 
 export const FORMULAS: [Formula, string][] = [
@@ -145,10 +146,10 @@ export function priceFor(i: PriceInput): Price {
   };
 }
 
-/** Applique le pourcentage d'une saison, arrondi à 100 FCFA. */
+/** Applique le pourcentage d'une saison, arrondi au pas de la devise (100 FCFA). */
 function bump(n: number, s: Pick<Season, 'percent'> | null): number {
   if (!s?.percent) return n;
-  return Math.round((n * (100 + s.percent)) / 100 / 100) * 100;
+  return roundPrice((n * (100 + s.percent)) / 100);
 }
 
 /** Kilomètres inclus dans un contrat ; null = non comptés. */

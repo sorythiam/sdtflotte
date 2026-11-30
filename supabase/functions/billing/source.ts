@@ -83,7 +83,11 @@ async function checkout(req: Request, body: Record<string, unknown>) {
   if (!providerReady()) throw new HttpError(503, 'Le paiement en ligne n’est pas encore activé. Envoyez une demande d’activation, nous vous recontactons.');
   const item = body.item === 'vtc' ? 'vtc' : 'abonnement';
   const billing = body.billing === 'mensuel' ? 'mensuel' : 'annuel';
-  const { data: org } = await admin.from('organizations').select('id, name, country, plan, paid_until, vtc_until, contract').eq('id', who.orgId).single();
+  const { data: org } = await admin.from('organizations').select('id, name, country, currency, plan, paid_until, vtc_until, contract').eq('id', who.orgId).single();
+  // Grille en FCFA : les comptes en GNF ou MRU règlent l'abonnement avec leur conseiller.
+  if (org && org.currency && !['XOF', 'XAF'].includes(org.currency)) {
+    throw new HttpError(400, 'Dans votre pays, l’abonnement se règle avec votre conseiller Yoon Fleet. Envoyez une demande d’activation.');
+  }
   let plan = body.plan as Plan;
   let q;
   if (item === 'vtc') {

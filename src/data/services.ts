@@ -1,3 +1,4 @@
+import { cur } from '../domain/currency';
 import { findConflicts, isActive, nextContractNumber, overlaps } from '../domain/rules';
 import { buildAdjustment, buildCancellationFeeInvoice, buildCreditNote, buildFeesInvoice, buildInvoice, type BillingSettings, type Invoice, type NewInvoice } from '../domain/billing';
 import { vtcOverlap } from '../domain/vtc';
@@ -119,7 +120,7 @@ export async function creditReservation(
   const leftOf = (inv: Invoice) => inv.totalHt + mine.filter((x) => x.kind === 'avoir' && x.relatedInvoiceId === inv.id).reduce((sum, x) => sum + x.totalHt, 0);
   const totalLeft = active.reduce((sum, inv) => sum + Math.max(0, leftOf(inv)), 0);
   let keepHt = Math.min(totalLeft, Math.max(0, Math.round((keepTtc * 100) / (100 + vatRate))));
-  const fee = keepHt > 0 ? `, frais d’annulation de ${new Intl.NumberFormat('fr-FR').format(Math.round(keepTtc))} FCFA TTC conservés` : '';
+  const fee = keepHt > 0 ? `, frais d’annulation de ${new Intl.NumberFormat('fr-FR').format(Math.round(keepTtc))} ${cur()} TTC conservés` : '';
   for (const inv of active) {
     const left = leftOf(inv);
     if (left <= 0) continue;

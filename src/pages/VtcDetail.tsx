@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
@@ -287,7 +288,7 @@ function VtcExpenseForm({ contractId, onClose }: { contractId: string; onClose: 
               <option value="chauffeur">Chauffeur (ajouté à son solde)</option>
             </select>
           </label>
-          <label className="field">Montant (FCFA)<input type="number" min={1} required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <label className="field">Montant ({cur()})<input type="number" min={1} required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <label className="field">Date<input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
         <label className="field">Détail (facultatif)<input maxLength={200} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ex. : amende excès de vitesse VDN" /></label>

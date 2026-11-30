@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { buildQuote, quoteState, quoteStateLabel, quoteSummary, type QuoteState } from '../domain/quotes';
@@ -233,7 +234,7 @@ function NewQuote({ onClose }: { onClose: () => void }) {
             Avec chauffeur{driverRequired ? ' (obligatoire pour cette catégorie)' : formula === 'forfait' ? ' (inclus)' : ''}
           </label>
           {driverOn && (
-            <label className="field">Frais de mission par véhicule (FCFA)<input type="number" min={0} value={missionFees} onChange={(e) => setMissionFees(e.target.value)} placeholder="Hébergement, repas hors de la ville" /></label>
+            <label className="field">Frais de mission par véhicule ({cur()})<input type="number" min={0} value={missionFees} onChange={(e) => setMissionFees(e.target.value)} placeholder="Hébergement, repas hors de la ville" /></label>
           )}
           <label className="field">Itinéraire<input value={itinerary} maxLength={500} onChange={(e) => setItinerary(e.target.value)} placeholder="Ex. : Dakar, Lompoul, Saint-Louis" /></label>
           <div className="grid-2">

@@ -1,3 +1,4 @@
+import { cur } from './currency';
 // Devis : proposition chiffrée envoyée à un client (agence, ONG, particulier).
 // Un devis ne bloque aucun véhicule ; accepté, il devient une ou plusieurs réservations au prix convenu.
 
@@ -185,7 +186,7 @@ export function quoteBillTo(c: Client): BillTo {
 /** Texte prêt à envoyer par WhatsApp ou email. */
 export function quoteMessage(q: Quote, client: Client, orgName: string, s: BillingSettings): string {
   const t = quoteTotals(q, s);
-  const fmt = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
+  const fmt = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} ${cur()}`;
   const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   const what = `${quoteSummary(q)}${q.withDriver ? ' avec chauffeur' : ''}`;
   const when = q.formula === 'jour' ? `du ${day(q.start)} au ${day(q.end)}` : `le ${day(q.start)}`;

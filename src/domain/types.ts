@@ -7,7 +7,7 @@ export interface Organization {
   id: string;
   name: string;
   country: string; // code ISO, ex. SN
-  currency: string; // ex. XOF
+  currency: string; // XOF, XAF, GNF ou MRU (voir domain/currency)
   plan: Plan;
   vehicleQuota: number;
   trialEndsAt: string | null; // ISO

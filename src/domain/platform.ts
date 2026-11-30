@@ -15,6 +15,7 @@ export interface SignupRow {
   orgId: string;
   name: string;
   country: string;
+  currency?: string; // XOF, XAF, GNF, MRU
   createdAt: string | null;
   plan: string;
   trialEndsAt: string | null;

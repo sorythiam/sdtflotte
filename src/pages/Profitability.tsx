@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cur } from '../domain/currency';
 import { Link } from 'react-router-dom';
 import { Empty } from '../components/ui';
 import { money, num } from '../domain/format';
@@ -45,9 +46,9 @@ export function Profitability() {
       ) : (
         <>
           <div className="kpis">
-            <div className="card kpi"><span className="kpi-label">Revenus</span><span className="kpi-value num">{money(total.revenue, '')}</span><span className="small muted">FCFA</span></div>
-            <div className="card kpi"><span className="kpi-label">Coûts</span><span className="kpi-value num">{money(total.costs, '')}</span><span className="small muted">FCFA, entretiens et dépenses</span></div>
-            <div className="card kpi"><span className="kpi-label">Marge</span><span className="kpi-value num" style={{ color: total.margin < 0 ? 'var(--danger)' : undefined }}>{money(total.margin, '')}</span><span className="small muted">FCFA{total.revenue > 0 ? `, ${pct(total.margin / total.revenue)} des revenus` : ''}</span></div>
+            <div className="card kpi"><span className="kpi-label">Revenus</span><span className="kpi-value num">{money(total.revenue, '')}</span><span className="small muted">{cur()}</span></div>
+            <div className="card kpi"><span className="kpi-label">Coûts</span><span className="kpi-value num">{money(total.costs, '')}</span><span className="small muted">{cur()}, entretiens et dépenses</span></div>
+            <div className="card kpi"><span className="kpi-label">Marge</span><span className="kpi-value num" style={{ color: total.margin < 0 ? 'var(--danger)' : undefined }}>{money(total.margin, '')}</span><span className="small muted">{cur()}{total.revenue > 0 ? `, ${pct(total.margin / total.revenue)} des revenus` : ''}</span></div>
             <div className="card kpi"><span className="kpi-label">À revoir</span><span className="kpi-value" style={{ color: toWatch.length ? 'var(--ocre-text)' : undefined }}>{toWatch.length}</span><span className="small muted">{count('perte')} à perte · {count('fin_de_vie')} en fin de vie · {count('sous_utilise')} sous-utilisé(s)</span></div>
           </div>
 
@@ -67,7 +68,7 @@ export function Profitability() {
 
           <section className="card" aria-labelledby="detail">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <h2 id="detail">Détail par véhicule <span className="small muted" style={{ fontWeight: 400 }}>(montants en FCFA)</span></h2>
+              <h2 id="detail">Détail par véhicule <span className="small muted" style={{ fontWeight: 400 }}>(montants en {cur()})</span></h2>
               <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 Trier par
                 <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>

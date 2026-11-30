@@ -10,6 +10,7 @@ import type { DepositDeclaration, ReservationPortal } from '../domain/portal';
 import type { ReservationGroup } from '../domain/groups';
 import type { DriverAbsence } from '../domain/drivers';
 import { billingSettings } from '../domain/billing';
+import { setCurrency } from '../domain/currency';
 import { idbGet, idbSet } from '../offline/idb';
 import { isNetworkError, onOutboxChange, pending } from '../offline/outbox';
 import { syncOutbox } from '../offline/sync';
@@ -90,7 +91,12 @@ function makeStore(): Store {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const store = useMemo(makeStore, []);
-  const [session, setSessionState] = useState<SessionInfo | null>(null);
+  const [session, setSessionRaw] = useState<SessionInfo | null>(null);
+  // Tous les montants s'affichent dans la devise de l'entreprise ouverte.
+  const setSessionState = useCallback((s: SessionInfo | null) => {
+    setCurrency(s?.org.currency);
+    setSessionRaw(s);
+  }, []);
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
   const [outboxCount, setOutboxCount] = useState(0);
   const setSession = useCallback(

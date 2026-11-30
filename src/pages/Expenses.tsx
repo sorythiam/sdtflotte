@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { EXPENSE_KINDS, expenseLabel, expensesIn, summarizeExpenses, validateExpense } from '../domain/expenses';
 import { dateShort, money, num } from '../domain/format';
@@ -230,7 +231,7 @@ function ExpenseDialog({ expense, canDelete, defaultVehicle, onClose }: { expens
             </select>
           </label>
           <label className="field">Date<input type="date" required max={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-          <label className="field">Montant (FCFA)<input required inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+          <label className="field">Montant ({cur()})<input required inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
           <label className="field">Kilométrage (facultatif)<input inputMode="numeric" value={f.mileage} onChange={(e) => setF({ ...f, mileage: e.target.value })} /></label>
           <label className="field">
             Contrat concerné (facultatif)

@@ -14,6 +14,7 @@ export interface SignupContact {
   contactName: string;
   contactPhone: string;
   source: string | null;
+  currency?: string; // XOF, XAF, GNF ou MRU
 }
 
 export interface SessionInfo {
@@ -66,6 +67,8 @@ export interface Store {
   isPlatformStaff(): Promise<boolean>;
   listSignups(): Promise<SignupRow[]>;
   setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void>;
+  /** Équipe Yoon Fleet : abonnement réglé au conseiller (hors paiement en ligne). */
+  activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void>;
   clientDocumentUrls(paths: string[]): Promise<Record<string, string>>;
   deleteClientDocument(path: string): Promise<void>;
   // Réservation en ligne : pages publiques (sans connexion) et traitement des demandes

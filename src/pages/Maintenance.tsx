@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { dateShort, fromLocalInput, money, num, toLocalInput } from '../domain/format';
 import { PLAN_TEMPLATES, planDue, type PlanDue } from '../domain/maintenancePlan';
@@ -182,7 +183,7 @@ function MaintenanceForm({ init, onClose }: { init: { planId?: string; vehicleId
         <div className="grid-2">
           <label className="field">Début<input type="datetime-local" required value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field">Fin<input type="datetime-local" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-          <label className="field">Coût (FCFA)<input type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} /></label>
+          <label className="field">Coût ({cur()})<input type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} /></label>
           <label className="field">Kilométrage<input type="number" min={0} value={mileage} onChange={(e) => setMileage(e.target.value)} /></label>
           <label className="field">Garage ou prestataire<input maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Ex. : Garage CFAO Motors Dakar" /></label>
         </div>

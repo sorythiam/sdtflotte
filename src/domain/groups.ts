@@ -1,3 +1,4 @@
+import { cur } from './currency';
 // Dossiers de groupe : un client loue plusieurs véhicules pour la même mission.
 // Chaque véhicule garde son contrat, sa facture et son état des lieux (règles fiscales et
 // suivi par véhicule) ; le dossier les réunit pour le client : un relevé, un paiement global.
@@ -101,7 +102,7 @@ export function allocatePayment(
   const a = Math.round(amount);
   if (!(a > 0)) throw new Error('Montant invalide.');
   const due = items.reduce((s, i) => s + Math.max(0, i.remaining), 0);
-  if (a > due) throw new Error(`Le reste dû sur le dossier est de ${new Intl.NumberFormat('fr-FR').format(due)} FCFA.`);
+  if (a > due) throw new Error(`Le reste dû sur le dossier est de ${new Intl.NumberFormat('fr-FR').format(due)} ${cur()}.`);
   const left = new Map(items.map((i) => [i.reservationId, Math.max(0, i.remaining)]));
   const out = new Map<string, Allocation>();
   let rest = a;
@@ -128,7 +129,7 @@ export function groupMessage(
   orgName: string,
   payees: string[],
 ): string {
-  const fmt = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
+  const fmt = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} ${cur()}`;
   const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   const lines = sum.active.map((r) => `- ${vehicleLabel(r)}, du ${day(r.start)} au ${day(r.end)} (contrat ${r.number})`);
   return [

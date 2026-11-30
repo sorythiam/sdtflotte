@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { Lightbox, shrinkPhoto } from '../components/photos';
 import { Empty, ErrorBox, Modal, ReservationBadge, ScoreBadge } from '../components/ui';
@@ -446,7 +447,7 @@ function IncidentForm({ client, onClose }: { client: Client; onClose: () => void
           <label className="field">Type<select value={f.kind} onChange={set('kind')}>{INCIDENT_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label className="field">Gravité<select value={f.severity} onChange={set('severity')}><option value="mineur">Mineur</option><option value="grave">Grave</option></select></label>
           <label className="field">Date<input type="date" required value={f.occurredOn} max={now.toISOString().slice(0, 10)} onChange={set('occurredOn')} /></label>
-          <label className="field">Montant en jeu (FCFA)<input type="number" min={0} inputMode="numeric" value={f.amount} onChange={set('amount')} placeholder="0" /></label>
+          <label className="field">Montant en jeu ({cur()})<input type="number" min={0} inputMode="numeric" value={f.amount} onChange={set('amount')} placeholder="0" /></label>
         </div>
         <label className="field">
           Location concernée

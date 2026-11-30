@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { cur } from '../domain/currency';
 import { Empty, ReservationBadge } from '../components/ui';
 import { dateShort, dateTime, money, time } from '../domain/format';
 import { isLate, lateDays, occupancy, vehicleStatusAt } from '../domain/rules';
@@ -72,7 +73,7 @@ export function Dashboard() {
         <div className="card kpi">
           <span className="kpi-label">Encaissé ce mois</span>
           <span className="kpi-value num">{money(encaisse, '')}</span>
-          <span className="small muted">FCFA{encaisse ? `, dont ${Math.round((viaLink / encaisse) * 100)} % hors espèces` : ''}</span>
+          <span className="small muted">{cur()}{encaisse ? `, dont ${Math.round((viaLink / encaisse) * 100)} % hors espèces` : ''}</span>
         </div>
       </section>
 

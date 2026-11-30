@@ -1,5 +1,5 @@
-// Pays proposés à l'inscription. Tous travaillent en FCFA dans Yoon Fleet pour l'instant ;
-// la Guinée (GNF) et la Mauritanie (MRU) restent proposées pour mesurer la demande.
+// Pays proposés à l'inscription. La devise proposée en découle (domain/currency) :
+// FCFA pour les deux zones franc, GNF pour la Guinée, MRU pour la Mauritanie.
 export const COUNTRIES: [string, string][] = [
   // Franc CFA d'Afrique de l'Ouest (XOF)
   ['SN', 'Sénégal'], ['CI', 'Côte d’Ivoire'], ['ML', 'Mali'], ['BF', 'Burkina Faso'], ['BJ', 'Bénin'],

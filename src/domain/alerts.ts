@@ -1,3 +1,4 @@
+import { cur } from './currency';
 // Alertes du jour : ce qui demande une action. Calcul pur, partagé entre l'application
 // (centre d'alertes) et la fonction serveur qui envoie le récapitulatif du matin.
 
@@ -58,7 +59,7 @@ const OPS: Role[] = ['direction', 'agent'];
 const FIN: Role[] = ['direction', 'comptable'];
 const FLEET: Role[] = ['direction', 'agent', 'mecanicien'];
 
-const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/ | /g, ' ')} FCFA`;
+const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/ | /g, ' ')} ${cur()}`;
 
 /** Fuseau en minutes par pays (heure locale sans changement d'heure en Afrique de l'Ouest et centrale). */
 export const COUNTRY_UTC_OFFSET: Record<string, number> = {

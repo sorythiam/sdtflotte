@@ -1,4 +1,5 @@
 import { useBilling } from '../state/useBilling';
+import { cur } from '../domain/currency';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal, ReservationBadge } from '../components/ui';
@@ -425,7 +426,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
                 })()}
               </label>
               <label className="field">
-                Frais de mission{isGroup ? ' par véhicule' : ''} (FCFA)
+                Frais de mission{isGroup ? ' par véhicule' : ''} ({cur()})
                 <input type="number" min={0} inputMode="numeric" value={missionFees} onChange={(e) => setMissionFees(e.target.value)} placeholder="Hébergement, repas hors de la ville" />
               </label>
             </div>

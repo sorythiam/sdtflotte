@@ -1,3 +1,4 @@
+import { cur } from './currency';
 // Espace client d'une réservation : le client remplit son dossier, signe les conditions et
 // déclare son acompte depuis son téléphone, avant de venir chercher le véhicule.
 //
@@ -40,7 +41,7 @@ export interface DepositDeclaration {
 
 /** Ce que voit le client en ouvrant son lien (rien d'autre ne sort de la base). */
 export interface PortalInfo {
-  org: { name: string; phone: string; logo: string | null; terms: string; country: string; wave: string; orangeMoney: string };
+  org: { name: string; phone: string; logo: string | null; terms: string; country: string; currency?: string; wave: string; orangeMoney: string };
   reservation: {
     number: string; status: Reservation['status']; start: string; end: string; withDriver: boolean; vehicle: string;
     total: number; caution: number; depositDue: number; paid: number;
@@ -142,7 +143,7 @@ export function portalUrl(token: string, origin = typeof window !== 'undefined' 
 const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? '';
 const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const hourLabel = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const fmt = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} FCFA`;
+const fmt = (n: number) => `${n.toLocaleString('fr-FR').replace(/ /g, ' ')} ${cur()}`;
 
 /** Message WhatsApp qui envoie le lien au client. */
 export function portalMessage(clientName: string, orgName: string, r: Pick<Reservation, 'number' | 'start'>, url: string, depositLeftAmount: number): string {
