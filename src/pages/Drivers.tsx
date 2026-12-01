@@ -175,7 +175,7 @@ function Absences({ driverId }: { driverId: string }) {
       {mine.length === 0 ? <span className="small muted">Aucune absence prévue.</span> : (
         <ul className="alert-list">
           {mine.map((a) => (
-            <li key={a.id} className="alert-item" style={{ borderLeftColor: 'var(--ocre)' }}>
+            <li key={a.id} className="alert-item" style={{ borderLeftColor: 'var(--ocre-line)' }}>
               <strong>{ABSENCE_LABEL[a.kind]} du {dateShort(a.startDate)} au {dateShort(a.endDate)}</strong>
               {a.note && <span className="small muted">{a.note}</span>}
               <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => remove(a.id)}>Supprimer</button>

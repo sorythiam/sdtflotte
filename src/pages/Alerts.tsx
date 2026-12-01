@@ -6,7 +6,7 @@ import { useData } from '../state/DataContext';
 
 const sections: [AlertLevel, string, string][] = [
   ['urgent', 'À traiter en priorité', 'var(--danger)'],
-  ['attention', 'À suivre', 'var(--ocre)'],
+  ['attention', 'À suivre', 'var(--ocre-text)'],
   ['info', 'Au programme aujourd’hui', 'var(--atlantique)'],
 ];
 

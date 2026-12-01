@@ -9,14 +9,16 @@ export const roleLabel: Record<Role, string> = {
   mecanicien: 'Mécanicien',
 };
 
+/** Logo Yoon Fleet, identité Taxi Bogolan : tuile jaune taxi, route noire, tirets jaunes. */
 export function Logo({ size = 36, inverse = true }: { size?: number; inverse?: boolean }) {
-  const tile = inverse ? '#F6F1E7' : '#0B3C5D';
-  const road = inverse ? '#0B3C5D' : '#F6F1E7';
+  void inverse; // même logo sur fond clair ou sombre : le jaune se détache des deux
+  const tile = '#F7C21B';
+  const road = '#1F1A14';
   return (
     <svg aria-hidden="true" viewBox="0 0 160 160" width={size} height={size} style={{ flexShrink: 0 }}>
       <rect width="160" height="160" rx="36" fill={tile} />
       <path d="M42 34 L80 86 L118 34 M80 86 L80 132" fill="none" stroke={road} strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M42 34 L80 86 L118 34 M80 86 L80 132" fill="none" stroke="#E07A2F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="9 11" />
+      <path d="M42 34 L80 86 L118 34 M80 86 L80 132" fill="none" stroke="#F7C21B" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="9 11" />
     </svg>
   );
 }

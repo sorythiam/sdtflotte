@@ -264,7 +264,7 @@ export function ClientDetail() {
             ) : (
               <ul className="alert-list">
                 {h.incidents.map((i) => (
-                  <li key={i.id} className="alert-item" style={{ borderLeftColor: i.severity === 'grave' ? 'var(--danger)' : 'var(--ocre)' }}>
+                  <li key={i.id} className="alert-item" style={{ borderLeftColor: i.severity === 'grave' ? 'var(--danger)' : 'var(--ocre-line)' }}>
                     <strong>{incidentLabel(i.kind)}{i.severity === 'grave' ? ' · grave' : ''}</strong>
                     <span className="small">{i.note}</span>
                     <span className="small muted">

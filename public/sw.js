@@ -2,7 +2,7 @@
 // Pages : réseau d'abord, copie gardée sinon. Fichiers de l'application (/assets/, au nom
 // unique à chaque version) : copie gardée d'abord. Les données (Supabase) ne passent pas par ici :
 // l'application garde elle-même sa dernière copie et sa file d'envoi.
-const CACHE = 'yoonfleet-app-v1';
+const CACHE = 'yoonfleet-app-v2';
 const SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {

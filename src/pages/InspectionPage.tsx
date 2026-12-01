@@ -232,7 +232,7 @@ function InspectionForm({ kind, reservationId }: { kind: InspectionKind; reserva
           <p className="small muted" style={{ margin: 0 }}>
             {v ? `${v.brand} ${v.model} · ${v.plate}` : ''} · {doneZones}/{ZONES.length} zones photographiées
           </p>
-          {offline && <p className="small" style={{ margin: '4px 0 0', color: 'var(--ocre)', fontWeight: 600 }}>Hors connexion : photos et signatures sont gardées sur le téléphone.</p>}
+          {offline && <p className="small" style={{ margin: '4px 0 0', color: 'var(--ocre-text)', fontWeight: 600 }}>Hors connexion : photos et signatures sont gardées sur le téléphone.</p>}
         </div>
       </header>
 

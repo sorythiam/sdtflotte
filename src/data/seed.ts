@@ -154,7 +154,7 @@ export function seedExpenses(now = new Date()): Expense[] {
 
 /** Image d'exemple pour les pièces des clients en démo. */
 function demoDoc(label: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" rx="24" fill="#e2dacb"/><rect x="32" y="32" width="150" height="190" rx="12" fill="#0b3c5d" opacity=".25"/><rect x="210" y="60" width="360" height="22" rx="6" fill="#0b3c5d" opacity=".3"/><rect x="210" y="110" width="280" height="22" rx="6" fill="#0b3c5d" opacity=".2"/><rect x="210" y="160" width="320" height="22" rx="6" fill="#0b3c5d" opacity=".2"/><text x="32" y="340" font-family="sans-serif" font-size="40" font-weight="700" fill="#0b3c5d">${label} · exemple</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" rx="24" fill="#d9cdb7"/><rect x="32" y="32" width="150" height="190" rx="12" fill="#1f1a14" opacity=".25"/><rect x="210" y="60" width="360" height="22" rx="6" fill="#1f1a14" opacity=".3"/><rect x="210" y="110" width="280" height="22" rx="6" fill="#1f1a14" opacity=".2"/><rect x="210" y="160" width="320" height="22" rx="6" fill="#1f1a14" opacity=".2"/><text x="32" y="340" font-family="sans-serif" font-size="40" font-weight="700" fill="#1f1a14">${label} · exemple</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 

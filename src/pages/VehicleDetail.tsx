@@ -188,7 +188,7 @@ export function VehicleDetail() {
             {expenses.length === 0 ? <Empty>Aucune dépense.</Empty> : (
               <ul className="alert-list">
                 {expenses.slice(0, 10).map((e) => (
-                  <li key={e.id} className="alert-item" style={{ borderLeftColor: 'var(--ocre)' }}>
+                  <li key={e.id} className="alert-item" style={{ borderLeftColor: 'var(--ocre-line)' }}>
                     <strong>{e.label ?? e.kind}</strong>
                     <span className="small muted">{dateShort(e.date)} · {money(e.amount)}</span>
                   </li>

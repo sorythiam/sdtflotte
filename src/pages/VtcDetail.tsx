@@ -204,7 +204,7 @@ export function VtcDetail() {
             {adjustments.length === 0 ? <Empty>Aucun ajustement.</Empty> : (
               <ul className="alert-list">
                 {adjustments.slice(0, 15).map((a) => (
-                  <li key={a.id} className="alert-item" style={{ borderLeftColor: a.kind === 'avance' ? 'var(--ocre)' : 'var(--success)' }}>
+                  <li key={a.id} className="alert-item" style={{ borderLeftColor: a.kind === 'avance' ? 'var(--ocre-line)' : 'var(--success)' }}>
                     <strong>{ADJUSTMENT_LABELS[a.kind]}{a.amount ? ` · ${money(a.amount)}` : ''}</strong>
                     <span className="small muted">{dateShort(a.day)}{a.note ? ` · ${a.note}` : ''}{a.createdBy ? ` · ${a.createdBy}` : ''}</span>
                     {can('direction') && <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => removeAdjustment(a.id)}>Supprimer</button>}
@@ -222,7 +222,7 @@ export function VtcDetail() {
             {charges.length === 0 ? <Empty>Aucune dépense liée à ce contrat.</Empty> : (
               <ul className="alert-list">
                 {charges.slice(0, 12).map((e) => (
-                  <li key={e.id} className="alert-item" style={{ borderLeftColor: e.chargedTo === 'chauffeur' ? 'var(--ocre)' : 'var(--atlantique)' }}>
+                  <li key={e.id} className="alert-item" style={{ borderLeftColor: e.chargedTo === 'chauffeur' ? 'var(--ocre-line)' : 'var(--atlantique)' }}>
                     <strong>{e.label ?? e.kind} · {money(e.amount)}</strong>
                     <span className="small muted">{dateShort(e.date)} · à la charge {e.chargedTo === 'chauffeur' ? 'du chauffeur (ajouté au solde)' : 'du propriétaire'}</span>
                   </li>

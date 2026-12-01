@@ -229,7 +229,7 @@ export function ReservationDetail() {
           <ul className="alerts">
             {pays.length === 0 && <li>Aucun paiement enregistré.</li>}
             {pays.map((p) => (
-              <li key={p.id} style={p.status !== 'paye' ? { background: '#fff', border: '2px solid var(--ocre)' } : undefined}>
+              <li key={p.id} style={p.status !== 'paye' ? { background: '#fff', border: '2px solid var(--ocre-line)' } : undefined}>
                 <span className="grow">
                   <strong>{kindLabel[p.kind]}</strong>
                   <br />

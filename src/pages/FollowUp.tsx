@@ -63,7 +63,7 @@ export function FollowUp() {
               const msg = (k: Parameters<typeof followMessage>[0]) => wa(r, followMessage(k, who(r), org, r, v, now));
               const when = x.when === 'passe' ? `prévu ${dateShort(x.at)} ${time(x.at)}` : `${x.when === 'aujourdhui' ? 'aujourd’hui' : 'demain'} à ${time(x.at)}`;
               return (
-                <li key={`${x.kind}-${r.id}`} className="alert-item" style={{ borderLeftColor: x.kind === 'retard' ? 'var(--danger)' : x.kind === 'retour' ? 'var(--ocre)' : 'var(--atlantique)' }}>
+                <li key={`${x.kind}-${r.id}`} className="alert-item" style={{ borderLeftColor: x.kind === 'retard' ? 'var(--danger)' : x.kind === 'retour' ? 'var(--ocre-line)' : 'var(--atlantique)' }}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span>
                       <span className={`badge ${KIND[x.kind][1]}`}>{KIND[x.kind][0]}</span>{' '}
@@ -111,7 +111,7 @@ export function FollowUp() {
         ) : (
           <ul className="alert-list">
             {deposits.map(({ r, due, paid, state }) => (
-              <li key={r.id} className="alert-item" style={{ borderLeftColor: state === 'declare' ? 'var(--ocre)' : 'var(--danger)' }}>
+              <li key={r.id} className="alert-item" style={{ borderLeftColor: state === 'declare' ? 'var(--ocre-line)' : 'var(--danger)' }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <Link to={`/reservations/${r.id}`}><strong>{cli.get(r.clientId)?.name ?? '—'}</strong> · {r.number}</Link>
                   <span className={`badge ${DEPOSIT_STATE_LABEL[state][1]}`}>{DEPOSIT_STATE_LABEL[state][0]}</span>

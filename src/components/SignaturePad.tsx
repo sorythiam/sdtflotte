@@ -15,7 +15,7 @@ export function SignaturePad({ label, onChange }: { label: string; onChange: (pn
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#0B3C5D';
+    ctx.strokeStyle = '#1F1A14';
   }, []);
 
   const pos = (e: React.PointerEvent) => {

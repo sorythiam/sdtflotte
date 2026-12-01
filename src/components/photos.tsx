@@ -31,11 +31,11 @@ export async function shrinkPhoto(file: File, maxSide = 1600, quality = 0.82): P
 export function CarPlaceholder({ label }: { label: string }) {
   return (
     <svg viewBox="0 0 320 200" role="img" aria-label={`Pas encore de photo pour ${label}`} style={{ width: '100%', height: '100%', display: 'block' }}>
-      <rect width="320" height="200" fill="#F6F1E7" />
-      <path d="M58 128 L74 96 Q80 84 94 82 L206 80 Q222 80 232 92 L252 116 L266 120 Q276 123 276 134 L276 142 L44 142 L44 136 Q44 128 58 128 Z" fill="none" stroke="#0B3C5D" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M96 92 L120 92 L120 116 L82 116 Z M132 92 L196 92 Q208 92 216 102 L226 116 L132 116 Z" fill="#0B3C5D" opacity="0.12" />
-      <circle cx="98" cy="144" r="20" fill="#F6F1E7" stroke="#0B3C5D" strokeWidth="5" />
-      <circle cx="226" cy="144" r="20" fill="#F6F1E7" stroke="#0B3C5D" strokeWidth="5" />
+      <rect width="320" height="200" fill="#F0E9DB" />
+      <path d="M58 128 L74 96 Q80 84 94 82 L206 80 Q222 80 232 92 L252 116 L266 120 Q276 123 276 134 L276 142 L44 142 L44 136 Q44 128 58 128 Z" fill="none" stroke="#1F1A14" strokeWidth="5" strokeLinejoin="round" />
+      <path d="M96 92 L120 92 L120 116 L82 116 Z M132 92 L196 92 Q208 92 216 102 L226 116 L132 116 Z" fill="#1F1A14" opacity="0.12" />
+      <circle cx="98" cy="144" r="20" fill="#F0E9DB" stroke="#1F1A14" strokeWidth="5" />
+      <circle cx="226" cy="144" r="20" fill="#F0E9DB" stroke="#1F1A14" strokeWidth="5" />
       <text x="160" y="186" textAnchor="middle" fontSize="13" fill="#5B6B7A" fontFamily="system-ui, sans-serif">Photo bientôt disponible</text>
     </svg>
   );

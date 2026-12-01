@@ -113,7 +113,7 @@ export function PortalCard({ r }: { r: Reservation }) {
       {decls.length > 0 && (
         <ul className="alert-list">
           {decls.map((d) => (
-            <li key={d.id} className="alert-item" style={{ borderLeftColor: d.status === 'declare' ? 'var(--ocre)' : d.status === 'confirme' ? 'var(--success)' : 'var(--danger)' }}>
+            <li key={d.id} className="alert-item" style={{ borderLeftColor: d.status === 'declare' ? 'var(--ocre-line)' : d.status === 'confirme' ? 'var(--success)' : 'var(--danger)' }}>
               <strong>Acompte déclaré : {money(d.amount)} par {METHOD_LABEL[d.method]}</strong>
               <span className="small muted">Réf. {d.reference} · {dateTime(d.declaredAt)}{d.reviewedBy ? ` · ${d.status === 'confirme' ? 'confirmé' : 'non retrouvé'} par ${d.reviewedBy}` : ''}</span>
               {d.status === 'declare' ? (
