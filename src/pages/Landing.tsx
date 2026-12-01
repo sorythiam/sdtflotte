@@ -53,7 +53,7 @@ export function Landing() {
         <nav aria-label="Sections">
           <a href="#fonctions">Fonctionnalités</a>
           <a href="#tarifs">Tarifs</a>
-          <a href="#questions">Questions</a>
+          <a href="#questions">FAQs</a>
         </nav>
         <div className="lp-nav-cta">
           <a href={login} className="lp-link">Se connecter</a>
