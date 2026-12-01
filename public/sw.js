@@ -2,8 +2,8 @@
 // Pages : réseau d'abord, copie gardée sinon. Fichiers de l'application (/assets/, au nom
 // unique à chaque version) : copie gardée d'abord. Les données (Supabase) ne passent pas par ici :
 // l'application garde elle-même sa dernière copie et sa file d'envoi.
-const CACHE = 'yoonfleet-app-v2';
-const SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const CACHE = 'yoonfleet-app-v3';
+const SHELL = ['/', '/index.html', '/favicon-v2.svg', '/manifest.webmanifest', '/icons/icon-192-v2.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/favicon.svg') {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/favicon-v2.svg') {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

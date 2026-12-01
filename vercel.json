@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!assets/|icons/|favicon.svg|sw.js|manifest.webmanifest).*)",
+      "source": "/((?!assets/|icons/|favicon-v2.svg|favicon.svg|favicon.ico|sw.js|manifest.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
