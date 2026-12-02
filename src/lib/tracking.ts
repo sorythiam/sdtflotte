@@ -2,6 +2,7 @@
 // Jamais sur les pages publiques des loueurs (réservation en ligne, portail client) :
 // leurs clients ne sont pas les nôtres.
 // Activé seulement si VITE_META_PIXEL_ID / VITE_LINKEDIN_PARTNER_ID sont renseignés sur Vercel.
+// Pixel Meta Yoon Fleet configuré en production (décembre 2026).
 
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...a: unknown[]) => void; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown };
 declare global {
