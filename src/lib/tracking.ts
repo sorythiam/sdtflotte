@@ -35,10 +35,13 @@ export function startAdTracking() {
       if (f.callMethod) f.callMethod(...args);
       else (f.queue ??= []).push(args);
     } as Fbq;
+    // Réplique exacte de l'amorce officielle de Meta (fbq.push = fbq inclus).
+    f.push = f;
     f.loaded = true;
     f.version = '2.0';
     f.queue = [];
-    window.fbq = window._fbq = f;
+    window.fbq = f;
+    if (!window._fbq) window._fbq = f;
     script('https://connect.facebook.net/en_US/fbevents.js');
     window.fbq('init', META);
     window.fbq('track', 'PageView');
