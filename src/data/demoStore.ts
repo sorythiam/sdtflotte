@@ -53,8 +53,8 @@ function seedFeedback(now = new Date()): FeedbackRow[] {
   const ago = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
   const base = { page: '/', country: 'SN' };
   return [
-    { ...base, id: 'f-1', orgId: 'o-3', orgName: 'Saly Rent', email: 'pape@salyrent.sn', pmf: 'tres_decu', nps: 9, message: 'Le suivi des cautions nous a sauvé. Il manque un rappel automatique la veille du retour.', createdAt: ago(2) },
-    { ...base, id: 'f-2', orgId: 'o-5', orgName: 'Thiès Location', email: 'mariama@thiesloc.sn', pmf: 'un_peu_decu', nps: 7, message: 'Bien, mais l’import Excel des clients a été compliqué.', createdAt: ago(5) },
+    { ...base, id: 'f-1', orgId: 'o-3', orgName: 'Saly Rent', email: 'pape@salyrent.sn', pmf: 'tres_decu', nps: 9, csat: 5, message: 'Le suivi des cautions nous a sauvé. Il manque un rappel automatique la veille du retour.', createdAt: ago(2) },
+    { ...base, id: 'f-2', orgId: 'o-5', orgName: 'Thiès Location', email: 'mariama@thiesloc.sn', pmf: 'un_peu_decu', nps: 7, csat: 3, message: 'Bien, mais l’import Excel des clients a été compliqué.', createdAt: ago(5) },
   ];
 }
 
@@ -264,7 +264,7 @@ export class DemoStore implements Store {
 
   async sendFeedback(f: FeedbackInput): Promise<void> {
     const row: FeedbackRow = {
-      ...f, message: f.message?.trim() || null, id: crypto.randomUUID(), orgId: this.state.org.id, orgName: this.state.org.name,
+      ...f, csat: f.csat ?? null, message: f.message?.trim() || null, id: crypto.randomUUID(), orgId: this.state.org.id, orgName: this.state.org.name,
       country: this.state.org.country, email: this.state.session?.email ?? null, createdAt: new Date().toISOString(),
     };
     this.state.feedback = [row, ...(this.state.feedback ?? seedFeedback())];

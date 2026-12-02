@@ -7,7 +7,7 @@ import {
 } from '../domain/platform';
 import { CURRENCIES, toCurrencyCode } from '../domain/currency';
 import { PLAN_INFO } from '../domain/pricing';
-import { npsScore, PMF_LABEL, PMF_TARGET, pmfScore, type FeedbackRow } from '../domain/feedback';
+import { csatScore, CSAT_TARGET, npsScore, PMF_LABEL, PMF_TARGET, pmfScore, themeCounts, themesOf, THEME_LABEL, toneOf, type FeedbackRow, type Theme } from '../domain/feedback';
 import { useData } from '../state/DataContext';
 
 type View = 'appeler' | 'essais' | 'tous';
@@ -319,18 +319,29 @@ function ActivateDialog({ row, onClose, onSave }: {
   );
 }
 
-/** Ce que disent les loueurs : adéquation produit-marché, recommandation, suggestions. */
+/** Ce que disent les loueurs : adéquation produit-marché, satisfaction, recommandation, thèmes des messages. */
 function FeedbackSection({ rows }: { rows: FeedbackRow[] }) {
+  const [theme, setTheme] = useState<Theme | null>(null);
   const p = pmfScore(rows);
+  const c = csatScore(rows);
   const n = npsScore(rows);
+  const themes = themeCounts(rows);
+  const max = Math.max(1, ...themes.map((t) => t.count));
+  const shown = (theme ? rows.filter((r) => themesOf(r.message).includes(theme)) : rows).slice(0, 100);
+  const good = (v: number | null, target: number) => (v !== null && v >= target ? { color: 'var(--success)' } : undefined);
   return (
-    <section className="card" aria-labelledby="avis-titre">
-      <h2 id="avis-titre">Avis des loueurs</h2>
+    <section className="card stack" aria-labelledby="avis-titre">
+      <h2 id="avis-titre" style={{ margin: 0 }}>Avis des loueurs</h2>
       <div className="kpis">
         <div className="card kpi">
-          <span className="kpi-label">« Très déçus » sans Yoon Fleet</span>
-          <strong className="kpi-value" style={{ color: p.pct !== null && p.pct >= PMF_TARGET ? 'var(--success)' : undefined }}>{p.pct === null ? '—' : `${p.pct} %`}</strong>
-          <span className="small muted">{p.answered} entreprise(s) · cap des {PMF_TARGET} % = produit adopté</span>
+          <span className="kpi-label">Adéquation produit-marché</span>
+          <strong className="kpi-value" style={good(p.pct, PMF_TARGET)}>{p.pct === null ? '—' : `${p.pct} %`}</strong>
+          <span className="small muted">« très déçus » sans Yoon Fleet · {p.answered} entreprise(s) · cap des {PMF_TARGET} %</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">Satisfaction (CSAT)</span>
+          <strong className="kpi-value" style={good(c.pct, CSAT_TARGET)}>{c.pct === null ? '—' : `${c.pct} %`}</strong>
+          <span className="small muted">notes 4 et 5 sur 5 · {c.answered} entreprise(s) · bon niveau dès {CSAT_TARGET} %</span>
         </div>
         <div className="card kpi">
           <span className="kpi-label">Recommandation (NPS)</span>
@@ -341,22 +352,50 @@ function FeedbackSection({ rows }: { rows: FeedbackRow[] }) {
       {rows.length === 0 ? (
         <Empty>Aucun avis pour l’instant. L’invitation apparaît aux loueurs après 10 jours d’utilisation.</Empty>
       ) : (
-        <div className="table-wrap">
-          <table className="data">
-            <thead><tr><th>Date</th><th>Entreprise</th><th>Sans Yoon Fleet</th><th className="right">Note</th><th>Suggestion</th></tr></thead>
-            <tbody>
-              {rows.slice(0, 100).map((r) => (
-                <tr key={r.id}>
-                  <td className="nowrap">{new Date(r.createdAt).toLocaleDateString('fr-FR')}</td>
-                  <td>{r.orgName}<br /><span className="small muted">{r.country}{r.email ? ` · ${r.email}` : ''}</span></td>
-                  <td>{r.pmf ? PMF_LABEL[r.pmf] : '—'}</td>
-                  <td className="right num">{r.nps ?? '—'}</td>
-                  <td style={{ whiteSpace: 'pre-wrap' }}>{r.message ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="stack" style={{ gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 16 }}>De quoi parlent les messages</h3>
+            {themes.length === 0 ? (
+              <p className="small muted" style={{ margin: 0 }}>Aucun message écrit pour l’instant, seulement des notes.</p>
+            ) : (
+              <div className="theme-bars" role="group" aria-label="Filtrer les avis par thème">
+                {themes.map((t) => (
+                  <button key={t.theme} type="button" className={`theme-bar${theme === t.theme ? ' on' : ''}`} aria-pressed={theme === t.theme} onClick={() => setTheme(theme === t.theme ? null : t.theme)}>
+                    <span>{THEME_LABEL[t.theme]}</span>
+                    <span className="track" aria-hidden="true"><span className="fill" style={{ display: 'block', width: `${(t.count / max) * 100}%` }} /></span>
+                    <span className="num right">{t.count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="xs muted" style={{ margin: 0 }}>Classement automatique par mots-clés : un message peut toucher plusieurs thèmes. Cliquez sur un thème pour filtrer la liste.</p>
+          </div>
+          <div className="table-wrap">
+            <table className="data">
+              <caption className="sr-only">Avis reçus{theme ? `, thème ${THEME_LABEL[theme]}` : ''}</caption>
+              <thead><tr><th>Date</th><th>Entreprise</th><th>Sans Yoon Fleet</th><th className="right">Satisf.</th><th className="right">Recom.</th><th>Message</th><th>Tonalité</th></tr></thead>
+              <tbody>
+                {shown.map((r) => {
+                  const tone = toneOf(r);
+                  return (
+                    <tr key={r.id}>
+                      <td className="nowrap">{new Date(r.createdAt).toLocaleDateString('fr-FR')}</td>
+                      <td>{r.orgName}<br /><span className="small muted">{r.country}{r.email ? ` · ${r.email}` : ''}</span></td>
+                      <td>{r.pmf ? PMF_LABEL[r.pmf] : '—'}</td>
+                      <td className="right num">{r.csat ? `${r.csat}/5` : '—'}</td>
+                      <td className="right num">{r.nps ?? '—'}</td>
+                      <td style={{ minWidth: 220 }}>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{r.message ?? ''}</div>
+                        {themesOf(r.message).length > 0 && <div style={{ marginTop: 4 }}>{themesOf(r.message).map((t) => <span key={t} className="tag">{THEME_LABEL[t]}</span>)}</div>}
+                      </td>
+                      <td className={`tone-${tone}`}>{tone === 'positif' ? 'Positif' : tone === 'negatif' ? 'Négatif' : 'Neutre'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </section>
   );

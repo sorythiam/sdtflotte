@@ -374,7 +374,7 @@ export class SupabaseStore implements Store {
   async sendFeedback(f: FeedbackInput): Promise<void> {
     if (!this.orgId) throw new Error('Session expirée, reconnectez-vous.');
     const { error } = await this.sb.from('feedback').insert({
-      org_id: this.orgId, pmf: f.pmf, nps: f.nps, message: f.message?.trim() || null, page: f.page?.slice(0, 200) ?? null,
+      org_id: this.orgId, pmf: f.pmf, nps: f.nps, csat: f.csat ?? null, message: f.message?.trim() || null, page: f.page?.slice(0, 200) ?? null,
     });
     if (error) throw friendly(error);
   }

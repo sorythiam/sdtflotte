@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { PMF_LABEL, validateFeedback, type Pmf } from '../domain/feedback';
+import { CSAT_LABEL, PMF_LABEL, validateFeedback, type Pmf } from '../domain/feedback';
 import { useData } from '../state/DataContext';
 import { ErrorBox, Modal } from './ui';
 
@@ -29,13 +29,14 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const { pathname } = useLocation();
   const [pmf, setPmf] = useState<Pmf | null>(null);
   const [nps, setNps] = useState<number | null>(null);
+  const [csat, setCsat] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const f = { pmf, nps, message: message.trim() || null, page: pathname };
+    const f = { pmf, nps, csat, message: message.trim() || null, page: pathname };
     const err = validateFeedback(f);
     if (err) return setError(err);
     setBusy(true);
@@ -53,7 +54,18 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Votre avis sur Yoon Fleet" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="small muted" style={{ margin: 0 }}>Une minute suffit. Chaque réponse est lue par l’équipe et décide de ce qu’on améliore.</p>
+        <p className="small muted" style={{ margin: 0 }}>Une minute suffit, toutes les questions sont facultatives. Chaque réponse est lue par l’équipe et décide de ce qu’on améliore.</p>
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
+          <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Êtes-vous satisfait de Yoon Fleet ?</legend>
+          <div className="csat-scale" role="radiogroup" aria-label="Satisfaction">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={csat === n} className={csat === n ? 'on' : undefined} onClick={() => setCsat(n)}>
+                <strong>{n}</strong>
+                <span>{CSAT_LABEL[n]}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
           <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Si demain vous ne pouviez plus utiliser Yoon Fleet, vous seriez…</legend>
           <div className="tabs" role="radiogroup" aria-label="Si vous ne pouviez plus utiliser Yoon Fleet">

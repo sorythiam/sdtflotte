@@ -208,6 +208,7 @@ test('avis : le loueur répond en une minute, l’équipe le lit dans la console
   await login(page);
   await page.getByRole('button', { name: 'Donner mon avis' }).first().click();
   const m = page.locator('.modal');
+  await m.getByRole('radio', { name: '4 Satisfait' }).click();
   await m.getByRole('radio', { name: 'Très déçu' }).click();
   await m.getByRole('radio', { name: '9', exact: true }).click();
   await m.getByLabel(/Ce qui vous manque/).fill('Un rappel WhatsApp la veille du retour.');
@@ -222,6 +223,10 @@ test('avis : le loueur répond en une minute, l’équipe le lit dans la console
   const avis = page.locator('section', { has: page.getByRole('heading', { name: 'Avis des loueurs' }) });
   await expect(avis).toContainText('Un rappel WhatsApp la veille du retour.');
   await expect(avis).toContainText('Très déçu');
+  await expect(avis).toContainText('4/5');
+  await expect(avis.getByRole('button', { name: /Fonction demandée/ })).toBeVisible();
+  await avis.getByRole('button', { name: /Fonction demandée/ }).click();
+  await expect(avis.locator('tbody tr')).toHaveCount(2);
   check();
 });
 
