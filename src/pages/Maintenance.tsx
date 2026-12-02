@@ -185,7 +185,7 @@ function MaintenanceForm({ init, onClose }: { init: { planId?: string; vehicleId
           <label className="field">Fin<input type="datetime-local" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
           <label className="field">Coût ({cur()})<input type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} /></label>
           <label className="field">Kilométrage<input type="number" min={0} value={mileage} onChange={(e) => setMileage(e.target.value)} /></label>
-          <label className="field">Garage ou prestataire<input maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Ex. : Garage CFAO Motors Dakar" /></label>
+          <label className="field">Garage ou prestataire<input maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Ex. : garage du quartier, concessionnaire" /></label>
         </div>
         <label className="field">Pièces changées<input maxLength={500} value={parts} onChange={(e) => setParts(e.target.value)} placeholder="Filtre à huile, 5 L d’huile 10W40…" /></label>
         {clash.length > 0 && <div className="notice">Attention : ce véhicule est réservé sur cette période ({clash.join(', ')}). Déplacez la réservation ou l’entretien.</div>}

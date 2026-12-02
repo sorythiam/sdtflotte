@@ -56,7 +56,7 @@ export const CLIENT_FIELDS: FieldSpec[] = [
   { key: 'licenseExpiry', title: 'Permis valable jusqu’au', aliases: ['permisvalablejusquau', 'permis', 'expirationpermis', 'finpermis'], example: '15/03/2029' },
   { key: 'score', title: 'Scoring (fiable, à surveiller, blacklisté)', aliases: ['scoring', 'score', 'statut', 'scoringfiableasurveillerblackliste'], example: 'Fiable' },
   { key: 'address', title: 'Adresse', aliases: ['adresse', 'address', 'adressepostale', 'siege'], example: 'Sacré-Cœur 3, villa 12' },
-  { key: 'city', title: 'Ville', aliases: ['ville', 'city', 'localite'], example: 'Dakar' },
+  { key: 'city', title: 'Ville', aliases: ['ville', 'city', 'localite'], example: '' },
   { key: 'taxId', title: 'NINEA (entreprise)', aliases: ['ninea', 'nineaentreprise', 'ifu', 'nif', 'ncc', 'identifiantfiscal', 'numerofiscal'], example: '' },
   { key: 'tradeRegister', title: 'RCCM (entreprise)', aliases: ['rccm', 'rccmentreprise', 'registreducommerce', 'rc'], example: '' },
   { key: 'contactName', title: 'Personne de contact (entreprise)', aliases: ['personnedecontact', 'personnedecontactentreprise', 'contact', 'nomcontact', 'interlocuteur'], example: '' },

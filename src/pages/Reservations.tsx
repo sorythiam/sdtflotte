@@ -433,7 +433,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
           )}
           <label className="field">
             Itinéraire (facultatif)
-            <input value={itinerary} maxLength={500} onChange={(e) => setItinerary(e.target.value)} placeholder="Ex. : Dakar, Lac Rose, Saly, Joal" />
+            <input value={itinerary} maxLength={500} onChange={(e) => setItinerary(e.target.value)} placeholder="Ex. : aéroport, centre-ville, plage, retour à l’hôtel" />
           </label>
           <div className="grid-2">
             <label className="field">

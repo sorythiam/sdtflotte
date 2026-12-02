@@ -1,4 +1,4 @@
-// Console de l'équipe Yoon Fleet (TBG) : inscriptions, essais et appels d'onboarding.
+// Console de l'équipe Yoon Fleet : inscriptions, essais et appels d'onboarding.
 // Lancement 100 % digital : chaque loueur inscrit est rappelé pour l'aider à démarrer.
 
 export type FollowStatus = 'a_appeler' | 'injoignable' | 'rappeler' | 'onboarde' | 'perdu';

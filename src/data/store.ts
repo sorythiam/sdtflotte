@@ -64,7 +64,7 @@ export interface Store {
   uploadClientDocument(image: Blob, clientId: string): Promise<string>;
   // Journal des actions (direction)
   listAudit(limit?: number): Promise<AuditEntry[]>;
-  // Console de l'équipe Yoon Fleet (TBG) : inscriptions et appels d'onboarding
+  // Console de l'équipe Yoon Fleet : inscriptions et appels d'onboarding
   isPlatformStaff(): Promise<boolean>;
   listSignups(): Promise<SignupRow[]>;
   setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void>;

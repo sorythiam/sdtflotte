@@ -41,7 +41,7 @@ export function Clients() {
         )}
       </header>
       <label className="field">
-        <input type="search" aria-label="Rechercher un client" placeholder="Rechercher un nom, un téléphone, un contact, un NINEA…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" aria-label="Rechercher un client" placeholder="Rechercher un nom, un téléphone, un contact, un identifiant fiscal…" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <section className="card">
         {list.length === 0 ? (
@@ -148,7 +148,7 @@ export function ClientForm({ id, onClose }: { id: string; onClose: () => void })
               <div className="grid-2">
                 <label className="field">Raison sociale<input required value={f.name} onChange={(e) => set('name', e.target.value)} autoComplete="organization" /></label>
                 <label className="field">{taxLabel}<input {...txt('taxId')} /></label>
-                <label className="field">RCCM<input {...txt('tradeRegister')} placeholder="SN-DKR-2020-B-12345" /></label>
+                <label className="field">RCCM<input {...txt('tradeRegister')} placeholder="Numéro du registre du commerce" /></label>
                 <label className="field">Téléphone (standard)<input type="tel" required value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
                 <label className="field">Email de l’entreprise (factures)<input type="email" {...txt('email')} /></label>
                 <label className="field">Adresse<input required {...txt('address')} autoComplete="street-address" /></label>

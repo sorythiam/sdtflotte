@@ -223,7 +223,7 @@ export function Login() {
           </button>
         </form>
         <span aria-hidden="true" className="dash-rule" style={{ width: 96, alignSelf: 'center', height: 4 }} />
-        <p className="xs muted" style={{ margin: 0, textAlign: 'center' }}>© {new Date().getFullYear()} TBG. Tous droits réservés.</p>
+        <p className="xs muted" style={{ margin: 0, textAlign: 'center' }}>© {new Date().getFullYear()} Yoon Fleet. Tous droits réservés.</p>
       </div>
     </div>
   );

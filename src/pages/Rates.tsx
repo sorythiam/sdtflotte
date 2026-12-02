@@ -165,7 +165,7 @@ function Packages() {
       )}
       {editable && (
         <form className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }} onSubmit={add}>
-          <label className="field" style={{ flex: '2 1 220px' }}>Nom<input value={f.label} maxLength={120} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Transfert AIBD ↔ Dakar" /></label>
+          <label className="field" style={{ flex: '2 1 220px' }}>Nom<input value={f.label} maxLength={120} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Ex. : transfert aéroport ↔ centre-ville" /></label>
           <label className="field" style={{ flex: '1 1 140px' }}>Catégorie
             <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{data.rates.map((r) => <option key={r.id}>{r.category}</option>)}</select>
           </label>

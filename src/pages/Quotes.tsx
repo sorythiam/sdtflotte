@@ -236,7 +236,7 @@ function NewQuote({ onClose }: { onClose: () => void }) {
           {driverOn && (
             <label className="field">Frais de mission par véhicule ({cur()})<input type="number" min={0} value={missionFees} onChange={(e) => setMissionFees(e.target.value)} placeholder="Hébergement, repas hors de la ville" /></label>
           )}
-          <label className="field">Itinéraire<input value={itinerary} maxLength={500} onChange={(e) => setItinerary(e.target.value)} placeholder="Ex. : Dakar, Lompoul, Saint-Louis" /></label>
+          <label className="field">Itinéraire<input value={itinerary} maxLength={500} onChange={(e) => setItinerary(e.target.value)} placeholder="Ex. : aéroport, centre-ville, plage, retour à l’hôtel" /></label>
           <div className="grid-2">
             <label className="field">Sortie du territoire<input value={crossBorder} maxLength={120} onChange={(e) => setCrossBorder(e.target.value)} placeholder="Non autorisée" /></label>
             <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={fuelIncluded} onChange={(e) => setFuelIncluded(e.target.checked)} />Carburant inclus</label>
