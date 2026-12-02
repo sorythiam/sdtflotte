@@ -701,3 +701,6 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .tone-negatif { color: var(--danger, #b42318); font-weight: 600; }
 .tone-neutre { color: var(--ink-muted); }
 @media (max-width: 640px) { .theme-bar { grid-template-columns: 120px minmax(0, 1fr) 28px; } }
+
+/* Facture d'abonnement : mention légale de la société éditrice, discrète en pied de page */
+.ct-legal { font-size: 9.5px; line-height: 1.4; color: #6b6255; margin: 0; padding-top: 8px; border-top: 1px solid #e6dfd2; }

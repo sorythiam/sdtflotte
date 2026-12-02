@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ErrorBox } from '../components/ui';
+import { ErrorBox, Logo } from '../components/ui';
 import { dateLong, money } from '../domain/format';
 import { PLAN_INFO, type Billing } from '../domain/pricing';
 import { checkoutQuote, SAAS_VAT_RATE, VTC_MODULE, vtcModuleActive, vtcQuote, paymentStatusLabel, planLabel, SAAS_ISSUER, subscriptionStatus, subStateLabel, type SubscriptionPayment } from '../domain/saas';
@@ -340,10 +340,10 @@ export function SaasInvoicePage() {
       <article className="paper">
         <header className="ct-head">
           <div className="ct-brand">
+            <Logo size={44} />
             <div>
               <div className="ct-org">{SAAS_ISSUER.name}</div>
-              <div className="ct-small" style={{ fontWeight: 600 }}>édité par {SAAS_ISSUER.legalName}</div>
-              <div className="ct-small">{SAAS_ISSUER.address}{SAAS_ISSUER.registration && <><br />{SAAS_ISSUER.registration}</>}<br />{SAAS_ISSUER.email}</div>
+              <div className="ct-small">{SAAS_ISSUER.website}<br />{SAAS_ISSUER.email}</div>
             </div>
           </div>
           <div className="ct-title">
@@ -377,8 +377,8 @@ export function SaasInvoicePage() {
             <tr className="ct-total"><td>Total payé</td><td>{money(p.amountTtc, 'FCFA')}</td></tr>
           </tbody>
         </table>
-        <p className="ct-small" style={{ marginTop: 'auto' }}>
-          {SAAS_ISSUER.legalName} · {SAAS_ISSUER.registration}{!p.vatRate && ' · TVA non applicable.'}
+        <p className="ct-legal" style={{ marginTop: 'auto' }}>
+          {SAAS_ISSUER.name} est édité par {SAAS_ISSUER.legalName}, {SAAS_ISSUER.address} · {SAAS_ISSUER.registration}{!p.vatRate && ' · TVA non applicable.'}
         </p>
       </article>
     </>

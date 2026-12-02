@@ -14,6 +14,10 @@ test('abonnement : l’administrateur paie seul et la formule s’active', async
   await expect(page.getByText('Merci, paiement reçu.')).toBeVisible();
   await page.getByRole('link', { name: /Voir la facture YF-/ }).click();
   await expect(page.locator('.paper')).toContainText('Abonnement Yoon Fleet Entreprise, 35 véhicules');
+  await expect(page.locator('.paper .ct-org')).toHaveText('Yoon Fleet');
+  await expect(page.locator('.paper .ct-head')).not.toContainText('Tabibou');
+  await expect(page.locator('.paper .ct-legal')).toContainText('est édité par');
+  await page.screenshot({ path: 'test-results/facture-abonnement.png', fullPage: true });
   await page.goto('/abonnement');
   await expect(page.locator('section', { hasText: 'Votre abonnement' }).first()).toContainText('Entreprise');
   await expect(page.locator('section', { hasText: 'Votre abonnement' }).first()).toContainText('sur 35 prévus');

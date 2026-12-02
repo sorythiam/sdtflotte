@@ -11,7 +11,7 @@ const DAY = 86400000;
 export const GRACE_DAYS = 7;
 /** Rappel de renouvellement : annuel 30 jours avant, mensuel 5 jours avant. */
 export const NOTICE_DAYS: Record<Billing, number> = { annuel: 30, mensuel: 5 };
-/** TVA sur l'abonnement : Tabibou Business Group est assujettie, taux normal du Sénégal. */
+/** TVA sur l'abonnement : taux normal du pays de la société éditrice. */
 export const SAAS_VAT_RATE = 18;
 /** Montant minimum d'un paiement en ligne (FCFA). */
 export const MIN_PAYMENT = 200;
@@ -179,9 +179,13 @@ export const paymentStatusLabel: Record<SubPaymentStatus, [string, string]> = {
   annulee: ['Annulé', 'badge-muted'],
 };
 
-/** Émetteur des factures d'abonnement : la société qui édite Yoon Fleet. */
+/**
+ * Émetteur des factures d'abonnement. La facture met en avant la marque ; la société
+ * éditrice n'apparaît qu'en mention légale, en pied de page (obligatoire sur une facture).
+ */
 export const SAAS_ISSUER = {
   name: 'Yoon Fleet',
+  website: 'www.yoonfleet.com',
   legalName: 'Tabibou Business Group SARL',
   address: 'Cité Palène, Yoff n° 65, Dakar, Sénégal',
   registration: 'RCCM SN.DKR.2022.B.29537 · NINEA 009664352',
