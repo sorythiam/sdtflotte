@@ -75,7 +75,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           </div>
         </fieldset>
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-          <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Recommanderiez-vous Yoon Fleet à un autre loueur ? (0 = pas du tout, 10 = certainement)</legend>
+          <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Recommanderiez-vous Yoon Fleet à un autre professionnel de la location ? (0 = pas du tout, 10 = certainement)</legend>
           <div className="nps-scale" role="radiogroup" aria-label="Note de recommandation">
             {Array.from({ length: 11 }, (_, i) => (
               <button key={i} type="button" role="radio" aria-checked={nps === i} className={nps === i ? 'on' : undefined} onClick={() => setNps(i)}>{i}</button>

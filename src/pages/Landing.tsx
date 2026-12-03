@@ -29,7 +29,7 @@ const FAQ: { q: string; a: string }[] = [
 /** Page d'accueil publique de yoonfleet.com : là où arrivent les publicités. */
 export function Landing() {
   useEffect(() => {
-    document.title = 'Yoon Fleet · Logiciel de location de voitures et de gestion de flotte';
+    document.title = 'Yoon Fleet · Solution de gestion de flotte et de location de véhicules';
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -64,7 +64,7 @@ export function Landing() {
       <main id="contenu">
         <section className="lp-hero">
           <div className="lp-hero-text">
-            <p className="lp-kicker">Logiciel de location de voitures et de gestion de flotte</p>
+            <p className="lp-kicker">Solution de gestion de flotte et de location de véhicules</p>
             <h1>Votre flotte, sur la bonne route.</h1>
             <p className="lp-lead">
               Réservations, contrats, états des lieux, paiements Wave et Orange Money, chauffeurs et rentabilité : toute votre agence de location dans votre téléphone.
@@ -134,7 +134,7 @@ export function Landing() {
             })}
           </div>
           <p className="lp-offer">
-            <strong>Offre de lancement :</strong> mise en service et formation de votre équipe offertes aux 10 premiers loueurs (valeur 100 000 FCFA HT). Option chauffeurs VTC : 25 000 FCFA HT par mois.
+            <strong>Offre de lancement :</strong> mise en service et formation de votre équipe offertes aux 10 premières agences inscrites (valeur 100 000 FCFA HT). Option chauffeurs VTC : 25 000 FCFA HT par mois.
           </p>
           <div className="lp-cta lp-center">
             <a href={trial} className="btn btn-primary">Commencer l’essai gratuit</a>
