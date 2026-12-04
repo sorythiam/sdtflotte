@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
-import { cardSpend, fuelAnomaly, fuelByVehicle, mileageIssues, validateFuelCard } from '../domain/fuel';
+import { byGrade, cardSpend, fuelAnomaly, gradeLabel, gradeOf, fuelByVehicle, mileageIssues, validateFuelCard } from '../domain/fuel';
 import { money, num } from '../domain/format';
 import type { FuelCard } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -36,10 +36,11 @@ export function Fuel() {
     [data.expenses, data.vehicles, from, last],
   );
   const total = lines.reduce((n, l) => n + l.amount, 0);
-  const liters = lines.reduce((n, l) => n + l.liters, 0);
   const measured = lines.filter((l) => l.per100 != null);
   const km = measured.reduce((n, l) => n + l.km, 0);
-  const fleetPer100 = km ? Math.round((measured.reduce((n, l) => n + ((l.per100 ?? 0) * l.km) / 100, 0) / km) * 1000) / 10 : null;
+  const fuelOf = (id: string) => data.vehicles.find((v) => v.id === id)?.fuel;
+  const grades = byGrade(lines, fuelOf);
+  const gradeAvg = (id: string) => grades.find((g) => g.grade === gradeOf(fuelOf(id)))?.per100 ?? null;
   const fleetCostKm = km ? Math.round(measured.reduce((n, l) => n + (l.costPerKm ?? 0) * l.km, 0) / km) : null;
   const missing = lines.reduce((n, l) => n + l.missingLiters, 0);
 
@@ -75,20 +76,21 @@ export function Fuel() {
           <span className="kpi-value num">{money(total, '')}</span>
           <span className="small muted">{cur()} · {lines.reduce((n, l) => n + l.fills, 0)} plein(s)</span>
         </div>
-        <div className="card kpi">
-          <span className="kpi-label">Litres</span>
-          <span className="kpi-value num">{num(Math.round(liters))}</span>
-          <span className="small muted">{liters ? `${money(Math.round(lines.reduce((n, l) => n + (l.pricePerLiter ?? 0) * l.liters, 0) / liters))} le litre en moyenne` : 'à saisir avec chaque plein'}</span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-label">Consommation moyenne</span>
-          <span className="kpi-value num">{fleetPer100 != null ? `${String(fleetPer100).replace('.', ',')} L` : '—'}</span>
-          <span className="small muted">aux 100 km, sur {num(km)} km mesurés</span>
-        </div>
+        {(grades.length ? grades : (['gasoil', 'essence'] as const).map((grade) => ({ grade, amount: 0, liters: 0, pricePerLiter: null, km: 0, per100: null }))).map((g) => (
+          <div key={g.grade} className="card kpi">
+            <span className="kpi-label">{gradeLabel[g.grade]}</span>
+            <span className="kpi-value num">{num(Math.round(g.liters))} L</span>
+            <span className="small muted">
+              {money(g.amount)}
+              {g.pricePerLiter != null && <> · {money(g.pricePerLiter)} le litre</>}
+              {g.per100 != null && <><br />{String(g.per100).replace('.', ',')} L/100 km en moyenne</>}
+            </span>
+          </div>
+        ))}
         <div className="card kpi">
           <span className="kpi-label">Coût au kilomètre</span>
           <span className="kpi-value num">{fleetCostKm != null ? money(fleetCostKm, '') : '—'}</span>
-          <span className="small muted">{cur()} de carburant par km</span>
+          <span className="small muted">{cur()} de carburant par km, sur {num(km)} km mesurés</span>
         </div>
       </section>
 
@@ -123,14 +125,17 @@ export function Fuel() {
           <div className="table-wrap">
             <table className="data">
               <thead>
-                <tr><th>Véhicule</th><th className="right">Pleins</th><th className="right">Litres</th><th className="right">Montant</th><th className="right">Km mesurés</th><th className="right">L/100 km</th><th className="right">Coût / km</th><th className="right">Prix / L</th></tr>
+                <tr><th>Véhicule</th><th>Carburant</th><th className="right">Pleins</th><th className="right">Litres</th><th className="right">Montant</th><th className="right">Km mesurés</th><th className="right">L/100 km</th><th className="right">Coût / km</th><th className="right">Prix / L</th></tr>
               </thead>
               <tbody>
                 {lines.map((l) => {
-                  const high = fleetPer100 != null && l.per100 != null && l.per100 > fleetPer100 * 1.25;
+                  const avg = gradeAvg(l.vehicleId);
+                  const high = avg != null && l.per100 != null && l.per100 > avg * 1.25;
+                  const grade = gradeOf(fuelOf(l.vehicleId));
                   return (
                     <tr key={l.vehicleId}>
                       <td><Link to={`/vehicules/${l.vehicleId}`}><strong>{vName(l.vehicleId)}</strong></Link></td>
+                      <td>{grade ? gradeLabel[grade] : 'Électrique'}</td>
                       <td className="right num">{l.fills}</td>
                       <td className="right num">{l.liters ? num(Math.round(l.liters)) : '—'}</td>
                       <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(l.amount)}</td>

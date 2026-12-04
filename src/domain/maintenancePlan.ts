@@ -6,7 +6,7 @@ export const PLAN_TEMPLATES: { label: string; everyKm: number | null; everyMonth
   { label: 'Vidange moteur et filtre', everyKm: 10000, everyMonths: 6 },
   { label: 'Révision complète', everyKm: 30000, everyMonths: 12 },
   { label: 'Plaquettes de frein', everyKm: 30000, everyMonths: null },
-  { label: 'Pneus', everyKm: 50000, everyMonths: null },
+  { label: 'Pneus', everyKm: 50000, everyMonths: 60 }, // un pneu vieillit aussi : 5 ans au plus
   { label: 'Climatisation', everyKm: null, everyMonths: 12 },
   { label: 'Courroie de distribution', everyKm: 90000, everyMonths: 60 },
 ];

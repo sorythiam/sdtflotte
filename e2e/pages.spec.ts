@@ -281,3 +281,26 @@ test('carburant : consommation anormale signalée, plein payé avec la carte du 
   await expect(page.getByText('Dépense ajoutée')).toBeVisible();
   check();
 });
+
+test('pneus : un changement saisi en dépense remet à zéro le suivi des pneus', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'admin');
+  await page.goto('/maintenance');
+  await expect(page.locator('main')).toContainText('Pneus');
+  await page.goto('/depenses');
+  await page.getByRole('button', { name: 'Ajouter une dépense' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Véhicule', exact: true }).selectOption('v-hilux');
+  await dialog.getByRole('combobox', { name: 'Type' }).selectOption('pneus');
+  await dialog.getByLabel(/^Montant/).fill('320000');
+  await dialog.getByLabel(/^Kilométrage/).fill('61200');
+  await expect(dialog.getByLabel(/remettre à zéro le suivi « Pneus »/)).toBeChecked();
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Dépense ajoutée')).toBeVisible();
+  const plan = await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => localStorage.getItem(k)?.includes('maintenance_plans'))!)!);
+    return st.db.maintenance_plans.find((p: { id: string }) => p.id === 'pl-5');
+  });
+  expect(plan.lastKm).toBe(61200);
+  check();
+});

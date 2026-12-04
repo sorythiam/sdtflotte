@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
-import { cardName, defaultCard, PAYMENTS } from '../domain/fuel';
+import { cardName, defaultCard, gradeLabel, gradeOf, PAYMENTS } from '../domain/fuel';
 import { EXPENSE_KINDS, expenseLabel, expensesIn, summarizeExpenses, validateExpense } from '../domain/expenses';
 import { dateShort, money, num } from '../domain/format';
 import type { Expense, ExpenseKind, ExpensePayment } from '../domain/types';
@@ -180,6 +180,9 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
     fuelCardId: expense ? expense.fuelCardId ?? '' : startCard?.id ?? '',
   });
   const isFuel = f.kind === 'carburant';
+  // Pneus : un changement de pneus remet à zéro le plan d'entretien « Pneus » du véhicule.
+  const tyrePlan = f.kind === 'pneus' ? data.maintenance_plans.find((p) => p.active && p.vehicleId === f.vehicleId && /pneu/i.test(p.label)) : undefined;
+  const [resetTyres, setResetTyres] = useState(!expense);
   const cards = data.fuel_cards.filter((c) => c.active || c.id === f.fuelCardId);
   // Plein : la carte du véhicule est proposée d'office.
   function pickVehicle(vehicleId: string) {
@@ -223,6 +226,10 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
     try {
       if (expense) await store.update('expenses', expense.id, row);
       else await store.insert('expenses', row);
+      if (tyrePlan && resetTyres) {
+        const km = row.mileage ?? data.vehicles.find((v) => v.id === row.vehicleId)?.mileage ?? null;
+        await store.update('maintenance_plans', tyrePlan.id, { lastKm: km, lastDate: row.date });
+      }
       await refresh();
       toast(expense ? 'Dépense modifiée' : 'Dépense ajoutée');
       onClose();
@@ -264,7 +271,7 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
           <label className="field">Montant ({cur()})<input required inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
           {isFuel && (
             <label className="field">
-              Litres
+              {(() => { const g = gradeOf(data.vehicles.find((v) => v.id === f.vehicleId)?.fuel); return g ? `Litres de ${gradeLabel[g].toLowerCase()}` : 'Litres'; })()}
               <input inputMode="decimal" value={f.liters} onChange={(e) => setF({ ...f, liters: e.target.value })} placeholder="ex. 45,5" />
               {perLiter != null && Number.isFinite(perLiter) && <span className="small muted">{money(perLiter)} le litre</span>}
             </label>
@@ -302,6 +309,17 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
             <input type="checkbox" checked={f.fullTank} onChange={(e) => setF({ ...f, fullTank: e.target.checked })} style={{ width: 'auto' }} />
             <span>Plein complet (réservoir rempli)</span>
           </label>
+        )}
+        {tyrePlan && (
+          <label className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <input type="checkbox" checked={resetTyres} onChange={(e) => setResetTyres(e.target.checked)} style={{ width: 'auto' }} />
+            <span>Pneus remplacés : remettre à zéro le suivi « {tyrePlan.label} » (prochain changement calculé à partir de ce kilométrage)</span>
+          </label>
+        )}
+        {f.kind === 'pneus' && !tyrePlan && f.vehicleId && (
+          <p className="hint" style={{ margin: 0 }}>
+            Astuce : ajoutez un plan « Pneus » à ce véhicule dans Entretiens pour être prévenu du prochain changement.
+          </p>
         )}
         {isFuel && (
           <p className="hint" style={{ margin: 0 }}>

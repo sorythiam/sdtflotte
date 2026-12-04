@@ -1,7 +1,7 @@
 // Carburant : consommation plein à plein, coût au kilomètre, cartes carburant et alertes.
 // Calcul pur, partagé entre la page Carburant, les alertes et les tests.
 
-import type { Expense, ExpensePayment, FuelCard } from './types';
+import type { Expense, ExpensePayment, Fuel, FuelCard } from './types';
 
 export const PAYMENTS: [ExpensePayment, string][] = [
   ['especes', 'Espèces'],
@@ -11,6 +11,36 @@ export const PAYMENTS: [ExpensePayment, string][] = [
   ['autre', 'Autre'],
 ];
 export const paymentLabel = Object.fromEntries(PAYMENTS) as Record<ExpensePayment, string>;
+
+/** Carburant mis à la pompe : gasoil ou essence (un hybride roule à l'essence). */
+export type Grade = 'gasoil' | 'essence';
+export const gradeOf = (fuel: Fuel | undefined): Grade | null => (fuel === 'diesel' ? 'gasoil' : fuel === 'essence' || fuel === 'hybride' ? 'essence' : null);
+export const gradeLabel: Record<Grade, string> = { gasoil: 'Gasoil', essence: 'Essence' };
+
+export interface GradeTotal {
+  grade: Grade;
+  amount: number;
+  liters: number;
+  pricePerLiter: number | null; // prix moyen payé au litre, sur les pleins avec litres
+  km: number;
+  per100: number | null;
+}
+
+/** Totaux par carburant : les prix du gasoil et de l'essence diffèrent, on ne les mélange pas. */
+export function byGrade(lines: FuelLine[], fuelOf: (vehicleId: string) => Fuel | undefined): GradeTotal[] {
+  const out: GradeTotal[] = [];
+  for (const grade of ['gasoil', 'essence'] as Grade[]) {
+    const ls = lines.filter((l) => gradeOf(fuelOf(l.vehicleId)) === grade);
+    if (!ls.length) continue;
+    const liters = ls.reduce((n, l) => n + l.liters, 0);
+    const paid = ls.reduce((n, l) => n + (l.pricePerLiter ?? 0) * l.liters, 0);
+    const measured = ls.filter((l) => l.per100 != null);
+    const km = measured.reduce((n, l) => n + l.km, 0);
+    const segL = measured.reduce((n, l) => n + ((l.per100 ?? 0) * l.km) / 100, 0);
+    out.push({ grade, amount: ls.reduce((n, l) => n + l.amount, 0), liters: round2(liters), pricePerLiter: liters ? Math.round(paid / liters) : null, km, per100: km ? round1((segL / km) * 100) : null });
+  }
+  return out;
+}
 
 /** Écart au-delà duquel une consommation est jugée anormale (+25 % sur la moyenne du véhicule). */
 export const ANOMALY_RATIO = 1.25;

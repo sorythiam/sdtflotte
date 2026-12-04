@@ -184,7 +184,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           <label className="field">
             Carburant
             <select value={f.fuel} onChange={(e) => set('fuel', e.target.value as Fuel)}>
-              <option value="diesel">Diesel</option><option value="essence">Essence</option><option value="hybride">Hybride</option><option value="electrique">Électrique</option>
+              <option value="diesel">Diesel (gasoil)</option><option value="essence">Essence</option><option value="hybride">Hybride</option><option value="electrique">Électrique</option>
             </select>
           </label>
           <label className="field">Kilométrage<input type="number" min={0} required value={f.mileage} onChange={(e) => set('mileage', Number(e.target.value))} /></label>

@@ -95,3 +95,20 @@ describe('saisie d’un plein', () => {
     expect(validateExpense({ ...base, liters: 50, fuelCardId: 'c1', payment: 'especes' }, '2026-12-01')).toMatch(/Carte carburant/);
   });
 });
+
+describe('gasoil et essence', () => {
+  it('sépare les totaux et les prix au litre par carburant', async () => {
+    const { byGrade, fuelByVehicle } = await import('./fuel');
+    const list = [
+      fill('2026-11-01', 10000, 50, 40000), fill('2026-11-08', 10500, 45, 36000),
+      fill('2026-11-02', 5000, 30, 27000, { vehicleId: 'v2' }), fill('2026-11-09', 5400, 28, 25200, { vehicleId: 'v2' }),
+      fill('2026-11-03', 100, 10, 9000, { vehicleId: 'v3' }),
+    ];
+    const lines = fuelByVehicle(list, ['v1', 'v2', 'v3'], '2026-11-01', '2026-11-30');
+    const fuel = { v1: 'diesel', v2: 'essence', v3: 'electrique' } as const;
+    const g = byGrade(lines, (id) => fuel[id as keyof typeof fuel]);
+    expect(g.map((x) => x.grade)).toEqual(['gasoil', 'essence']);
+    expect(g[0]).toMatchObject({ amount: 76000, liters: 95, pricePerLiter: 800, km: 500, per100: 9 });
+    expect(g[1]).toMatchObject({ amount: 52200, liters: 58, pricePerLiter: 900, km: 400, per100: 7 });
+  });
+});

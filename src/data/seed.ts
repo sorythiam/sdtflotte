@@ -153,7 +153,7 @@ export function seedExpenses(now = new Date()): Expense[] {
     e('e-5', 'v-lc', -20, 'reparation', 95000, 'Alternateur', 97100),
     e('e-6', 'v-tucson', -15, 'amende', 15000, 'Stationnement Plateau'),
     e('e-7', 'v-hilux', -33, 'pieces', 48000, 'Plaquettes avant'),
-    e('e-8', 'v-picanto', -40, 'carburant', 25000, 'Plein super', 15100),
+    e('e-8', 'v-picanto', -40, 'carburant', 25000, 'Plein super', 15100, 28.1),
     e('e-9', 'v-hiace', -45, 'peage', 7000, 'Autoroute Dakar-AIBD aller-retour'),
     e('e-10', 'v-prado', -60, 'taxes', 60000, 'Vignette'),
   ];
@@ -207,6 +207,7 @@ export function seedPlans(now = new Date()): MaintenancePlan[] {
     p('pl-2', 'v-hilux', 'Vidange moteur et filtre', 10000, 6, 51700, -100), // bientôt (500 km)
     p('pl-3', 'v-coaster', 'Révision complète', 30000, 12, 110000, -200),
     p('pl-4', 'v-tucson', 'Climatisation', null, 12, null, -355), // dans 10 jours
+    p('pl-5', 'v-hilux', 'Pneus', 50000, 60, 12500, -900), // dépassé : pneus à changer
   ];
 }
 
