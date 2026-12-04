@@ -226,6 +226,9 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
     try {
       if (expense) await store.update('expenses', expense.id, row);
       else await store.insert('expenses', row);
+      // Le compteur saisi fait avancer celui du véhicule : les rappels d'entretien restent justes.
+      const veh = data.vehicles.find((v) => v.id === row.vehicleId);
+      if (veh && row.mileage != null && row.mileage > veh.mileage) await store.update('vehicles', veh.id, { mileage: row.mileage });
       if (tyrePlan && resetTyres) {
         const km = row.mileage ?? data.vehicles.find((v) => v.id === row.vehicleId)?.mileage ?? null;
         await store.update('maintenance_plans', tyrePlan.id, { lastKm: km, lastDate: row.date });

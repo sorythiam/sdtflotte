@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { shrinkPhoto } from '../components/photos';
 import { MAX_PHOTOS } from '../domain/photos';
+import { PLAN_TEMPLATES } from '../domain/maintenancePlan';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ImportDialog } from '../components/ImportDialog';
 import { Empty, ErrorBox, Modal, VehicleBadge } from '../components/ui';
@@ -120,6 +121,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
   type Pic = { url: string; blob?: Blob };
   const [pics, setPics] = useState<Pic[]>(() => (existing?.photos ?? []).map((url) => ({ url })));
   const [preparing, setPreparing] = useState(false);
+  const [basePlans, setBasePlans] = useState(true);
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF({ ...f, [k]: val });
 
   async function addPhotos(files: FileList | null) {
@@ -153,7 +155,17 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
       for (const p of pics) photos.push(p.blob ? await store.uploadVehiclePhoto(p.blob) : p.url);
       const row = { ...f, plate, photos };
       if (existing) await store.update('vehicles', id, row);
-      else await store.insert('vehicles', row);
+      else {
+        const created = await store.insert('vehicles', row);
+        // Rappels de base : vidange (sauf électrique) et pneus, comptés à partir du kilométrage d'entrée.
+        if (basePlans) {
+          const today = new Date().toISOString().slice(0, 10);
+          const wanted = PLAN_TEMPLATES.filter((t) => t.label === 'Pneus' || (t.label.startsWith('Vidange') && f.fuel !== 'electrique'));
+          for (const t of wanted) {
+            await store.insert('maintenance_plans', { vehicleId: created.id, label: t.label, everyKm: t.everyKm, everyMonths: t.everyMonths, lastKm: f.mileage, lastDate: today, active: true, createdAt: new Date().toISOString() });
+          }
+        }
+      }
       // Photos retirées : supprimées du stockage une fois la fiche enregistrée.
       for (const old of existing?.photos ?? []) if (!photos.includes(old)) await store.deleteVehiclePhoto(old).catch(() => undefined);
       pics.forEach((p) => p.blob && URL.revokeObjectURL(p.url));
@@ -237,6 +249,12 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           <input type="checkbox" checked={f.outOfService} onChange={(e) => set('outOfService', e.target.checked)} />
           Hors service (ne peut plus être loué, ne compte pas dans le quota)
         </label>
+        {!existing && (
+          <label className="check">
+            <input type="checkbox" checked={basePlans} onChange={(e) => setBasePlans(e.target.checked)} />
+            Créer les rappels d’entretien de base : {f.fuel === 'electrique' ? 'pneus' : 'vidange et pneus'}, à partir du kilométrage actuel (modifiables dans Entretiens)
+          </label>
+        )}
         <ErrorBox error={error} />
         <div className="modal-foot">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
