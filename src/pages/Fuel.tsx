@@ -1,0 +1,302 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { cur } from '../domain/currency';
+import { Empty, ErrorBox, Modal } from '../components/ui';
+import { cardSpend, fuelAnomaly, fuelByVehicle, mileageIssues, validateFuelCard } from '../domain/fuel';
+import { money, num } from '../domain/format';
+import type { FuelCard } from '../domain/types';
+import { useData } from '../state/DataContext';
+import { ExpenseDialog, rangeBounds, ranges, type Range } from './Expenses';
+
+const dayBefore = (iso: string) => {
+  if (iso.startsWith('9999')) return iso;
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Carburant : consommation par véhicule, écarts à vérifier et cartes carburant. */
+export function Fuel() {
+  const { data, now, can } = useData();
+  const [range, setRange] = useState<Range>('mois');
+  const [adding, setAdding] = useState(false);
+  const [card, setCard] = useState<FuelCard | 'new' | null>(null);
+  const canWrite = can('direction', 'agent', 'comptable', 'mecanicien');
+  const canCards = can('direction', 'comptable');
+
+  const { from, to } = rangeBounds(range, now);
+  const last = dayBefore(to);
+  const vName = (id: string | null) => {
+    const v = data.vehicles.find((x) => x.id === id);
+    return v ? `${v.brand} ${v.model} · ${v.plate}` : '';
+  };
+
+  const lines = useMemo(
+    () => fuelByVehicle(data.expenses, data.vehicles.map((v) => v.id), from, last).filter((l) => l.fills > 0).sort((a, b) => b.amount - a.amount),
+    [data.expenses, data.vehicles, from, last],
+  );
+  const total = lines.reduce((n, l) => n + l.amount, 0);
+  const liters = lines.reduce((n, l) => n + l.liters, 0);
+  const measured = lines.filter((l) => l.per100 != null);
+  const km = measured.reduce((n, l) => n + l.km, 0);
+  const fleetPer100 = km ? Math.round((measured.reduce((n, l) => n + ((l.per100 ?? 0) * l.km) / 100, 0) / km) * 1000) / 10 : null;
+  const fleetCostKm = km ? Math.round(measured.reduce((n, l) => n + (l.costPerKm ?? 0) * l.km, 0) / km) : null;
+  const missing = lines.reduce((n, l) => n + l.missingLiters, 0);
+
+  const anomalies = data.vehicles.map((v) => fuelAnomaly(data.expenses, v.id)).filter((a) => a != null);
+  const issues = data.vehicles.flatMap((v) => mileageIssues(data.expenses, v.id));
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Carburant</h1>
+          <p className="small muted" style={{ margin: 0 }}>
+            Consommation de chaque véhicule, calculée de plein en plein, et suivi des cartes carburant. Le carburant compte dans les dépenses et la rentabilité.
+          </p>
+        </div>
+        {canWrite && (
+          <button className="btn btn-primary" onClick={() => setAdding(true)} disabled={data.vehicles.length === 0}>
+            Enregistrer un plein
+          </button>
+        )}
+      </header>
+
+      <div className="tabs" role="group" aria-label="Période">
+        {ranges.map(([k, l]) => (
+          <button key={k} type="button" aria-selected={range === k} onClick={() => setRange(k)}>{l}</button>
+        ))}
+      </div>
+
+      <section className="kpis" aria-label="Totaux carburant">
+        <div className="card kpi">
+          <span className="kpi-label">Carburant</span>
+          <span className="kpi-value num">{money(total, '')}</span>
+          <span className="small muted">{cur()} · {lines.reduce((n, l) => n + l.fills, 0)} plein(s)</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">Litres</span>
+          <span className="kpi-value num">{num(Math.round(liters))}</span>
+          <span className="small muted">{liters ? `${money(Math.round(lines.reduce((n, l) => n + (l.pricePerLiter ?? 0) * l.liters, 0) / liters))} le litre en moyenne` : 'à saisir avec chaque plein'}</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">Consommation moyenne</span>
+          <span className="kpi-value num">{fleetPer100 != null ? `${String(fleetPer100).replace('.', ',')} L` : '—'}</span>
+          <span className="small muted">aux 100 km, sur {num(km)} km mesurés</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">Coût au kilomètre</span>
+          <span className="kpi-value num">{fleetCostKm != null ? money(fleetCostKm, '') : '—'}</span>
+          <span className="small muted">{cur()} de carburant par km</span>
+        </div>
+      </section>
+
+      {(anomalies.length > 0 || issues.length > 0 || missing > 0) && (
+        <section className="card" aria-labelledby="ecarts">
+          <h2 id="ecarts">À vérifier</h2>
+          <ul className="stack" style={{ gap: 8, margin: 0, paddingLeft: 18 }}>
+            {anomalies.map((a) => (
+              <li key={a.vehicleId}>
+                <strong>{vName(a.vehicleId)}</strong> : {String(a.segment.per100).replace('.', ',')} L/100 km sur les {num(a.segment.km)} derniers km, contre {String(a.usual).replace('.', ',')} habituellement (+{a.excess} %). Fuite, panne, conduite ou plein détourné ?
+              </li>
+            ))}
+            {issues.map((e) => (
+              <li key={e.id}>
+                <strong>{vName(e.vehicleId)}</strong> : le compteur du plein du {e.date.split('-').reverse().join('/')} ({num(e.mileage ?? 0)} km) est inférieur au plein précédent. Corrigez le kilométrage.
+              </li>
+            ))}
+            {missing > 0 && (
+              <li>
+                {missing} plein{missing > 1 ? 's' : ''} sans litres ou sans kilométrage sur la période : complétez-les dans <Link to="/depenses">Dépenses</Link> pour mesurer la consommation.
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      <section className="card" aria-labelledby="parvehicule">
+        <h2 id="parvehicule">Par véhicule</h2>
+        {lines.length === 0 ? (
+          <Empty>Aucun plein sur cette période.</Empty>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr><th>Véhicule</th><th className="right">Pleins</th><th className="right">Litres</th><th className="right">Montant</th><th className="right">Km mesurés</th><th className="right">L/100 km</th><th className="right">Coût / km</th><th className="right">Prix / L</th></tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => {
+                  const high = fleetPer100 != null && l.per100 != null && l.per100 > fleetPer100 * 1.25;
+                  return (
+                    <tr key={l.vehicleId}>
+                      <td><Link to={`/vehicules/${l.vehicleId}`}><strong>{vName(l.vehicleId)}</strong></Link></td>
+                      <td className="right num">{l.fills}</td>
+                      <td className="right num">{l.liters ? num(Math.round(l.liters)) : '—'}</td>
+                      <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(l.amount)}</td>
+                      <td className="right num">{l.km ? num(l.km) : '—'}</td>
+                      <td className="right num">{l.per100 != null ? <span className={high ? 'badge badge-warning' : undefined}>{String(l.per100).replace('.', ',')}</span> : '—'}</td>
+                      <td className="right num">{l.costPerKm != null ? money(l.costPerKm) : '—'}</td>
+                      <td className="right num">{l.pricePerLiter != null ? money(l.pricePerLiter) : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="small muted" style={{ margin: '8px 0 0' }}>
+          La consommation se mesure entre deux pleins complets : notez les litres et le compteur à chaque plein. Un plein partiel est ajouté au suivant.
+        </p>
+      </section>
+
+      <section className="card" aria-labelledby="cartes">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <h2 id="cartes" style={{ margin: 0 }}>Cartes carburant</h2>
+          {canCards && <button className="btn btn-sm" onClick={() => setCard('new')}>Ajouter une carte</button>}
+        </div>
+        {data.fuel_cards.length === 0 ? (
+          <Empty>Aucune carte enregistrée. Ajoutez vos cartes TotalEnergies, Shell, Oryx… pour suivre la dépense de chacune et recevoir une alerte au-delà de son plafond.</Empty>
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr><th>Carte</th><th>Rattachée à</th><th className="right">Ce mois-ci</th><th className="right">Plafond mensuel</th><th /></tr>
+              </thead>
+              <tbody>
+                {data.fuel_cards.map((c) => {
+                  const spent = cardSpend(data.expenses, c.id, month);
+                  const over = c.monthlyLimit != null && spent >= c.monthlyLimit;
+                  const driver = data.drivers.find((d) => d.id === c.driverId);
+                  return (
+                    <tr key={c.id} style={c.active ? undefined : { opacity: 0.55 }}>
+                      <td><strong>{c.provider} ···· {c.last4}</strong>{c.label && <><br /><span className="muted">{c.label}</span></>}{!c.active && <><br /><span className="badge badge-muted">Désactivée</span></>}</td>
+                      <td>{[vName(c.vehicleId), driver?.name].filter(Boolean).join(' · ') || <span className="muted">Non rattachée</span>}</td>
+                      <td className="right num" style={{ whiteSpace: 'nowrap' }}>{over ? <span className="badge badge-danger">{money(spent)}</span> : money(spent)}</td>
+                      <td className="right num">{c.monthlyLimit != null ? money(c.monthlyLimit) : '—'}</td>
+                      <td className="right">{canCards && <button className="btn btn-sm btn-ghost" onClick={() => setCard(c)}>Modifier</button>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {adding && <ExpenseDialog expense={null} canDelete={false} defaultVehicle="" defaultKind="carburant" onClose={() => setAdding(false)} />}
+      {card && <CardDialog card={card === 'new' ? null : card} onClose={() => setCard(null)} />}
+    </>
+  );
+}
+
+function CardDialog({ card, onClose }: { card: FuelCard | null; onClose: () => void }) {
+  const { data, store, refresh, toast } = useData();
+  const [f, setF] = useState({
+    provider: card?.provider ?? 'TotalEnergies',
+    label: card?.label ?? '',
+    last4: card?.last4 ?? '',
+    vehicleId: card?.vehicleId ?? '',
+    driverId: card?.driverId ?? '',
+    monthlyLimit: card?.monthlyLimit != null ? String(card.monthlyLimit) : '',
+    active: card?.active ?? true,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const used = card ? data.expenses.some((e) => e.fuelCardId === card.id) : false;
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const row = {
+      provider: f.provider.trim(),
+      label: f.label.trim() || null,
+      last4: f.last4.trim(),
+      vehicleId: f.vehicleId || null,
+      driverId: f.driverId || null,
+      monthlyLimit: f.monthlyLimit.trim() ? Number(f.monthlyLimit.replace(/\s/g, '')) : null,
+      active: f.active,
+    };
+    const err = validateFuelCard(row);
+    if (err) return setError(err);
+    try {
+      if (card) await store.update('fuel_cards', card.id, row);
+      else await store.insert('fuel_cards', { ...row, createdAt: new Date().toISOString() });
+      await refresh();
+      toast(card ? 'Carte modifiée' : 'Carte ajoutée');
+      onClose();
+    } catch (ex) {
+      setError((ex as Error).message);
+    }
+  }
+
+  async function remove() {
+    if (!card) return;
+    try {
+      await store.remove('fuel_cards', card.id);
+      await refresh();
+      toast('Carte supprimée');
+      onClose();
+    } catch (ex) {
+      setError((ex as Error).message);
+    }
+  }
+
+  return (
+    <Modal title={card ? 'Modifier la carte carburant' : 'Nouvelle carte carburant'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <div className="grid-2">
+          <label className="field">
+            Fournisseur
+            <input required list="fuel-providers" maxLength={60} value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} />
+            <datalist id="fuel-providers">
+              {['TotalEnergies', 'Shell', 'Vivo Energy', 'Oryx', 'Star Oil', 'Petro Ivoire', 'Elton', 'Ola Energy'].map((p) => <option key={p} value={p} />)}
+            </datalist>
+          </label>
+          <label className="field">
+            4 derniers chiffres
+            <input required inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={f.last4} onChange={(e) => setF({ ...f, last4: e.target.value.replace(/\D/g, '') })} placeholder="ex. 4821" />
+          </label>
+          <label className="field">
+            Véhicule (facultatif)
+            <select value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
+              <option value="">Aucun</option>
+              {data.vehicles.map((v) => <option key={v.id} value={v.id}>{v.brand} {v.model} · {v.plate}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            Chauffeur (facultatif)
+            <select value={f.driverId} onChange={(e) => setF({ ...f, driverId: e.target.value })}>
+              <option value="">Aucun</option>
+              {data.drivers.filter((d) => d.active || d.id === f.driverId).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </label>
+          <label className="field">Plafond mensuel ({cur()}, facultatif)<input inputMode="numeric" value={f.monthlyLimit} onChange={(e) => setF({ ...f, monthlyLimit: e.target.value })} /></label>
+          <label className="field">Libellé (facultatif)<input maxLength={100} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="ex. Navettes aéroport" /></label>
+        </div>
+        <label className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+          <input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} style={{ width: 'auto' }} />
+          <span>Carte active</span>
+        </label>
+        <p className="hint" style={{ margin: 0 }}>
+          Pour votre sécurité, Yoon Fleet ne garde jamais le numéro complet ni le code de la carte.
+        </p>
+        <ErrorBox error={error} />
+        <div className="modal-foot">
+          {card && (
+            used ? (
+              <span className="small muted">Carte déjà utilisée : désactivez-la plutôt que de la supprimer.</span>
+            ) : confirmDelete ? (
+              <button type="button" className="btn btn-danger" onClick={remove}>Confirmer la suppression</button>
+            ) : (
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(true)}>Supprimer</button>
+            )
+          )}
+          <span style={{ flex: 1 }} />
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+          <button className="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

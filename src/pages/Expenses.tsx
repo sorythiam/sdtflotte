@@ -1,13 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
+import { cardName, defaultCard, PAYMENTS } from '../domain/fuel';
 import { EXPENSE_KINDS, expenseLabel, expensesIn, summarizeExpenses, validateExpense } from '../domain/expenses';
 import { dateShort, money, num } from '../domain/format';
-import type { Expense, ExpenseKind } from '../domain/types';
+import type { Expense, ExpenseKind, ExpensePayment } from '../domain/types';
 import { useData } from '../state/DataContext';
 
-type Range = 'mois' | 'mois-1' | '3mois' | 'annee' | 'tout';
-const ranges: [Range, string][] = [
+export type Range = 'mois' | 'mois-1' | '3mois' | 'annee' | 'tout';
+export const ranges: [Range, string][] = [
   ['mois', 'Ce mois'],
   ['mois-1', 'Mois dernier'],
   ['3mois', '3 derniers mois'],
@@ -15,7 +16,7 @@ const ranges: [Range, string][] = [
   ['tout', 'Tout'],
 ];
 
-function rangeBounds(r: Range, now: Date): { from: string; to: string } {
+export function rangeBounds(r: Range, now: Date): { from: string; to: string } {
   const y = now.getFullYear();
   const m = now.getMonth();
   const d = (yy: number, mm: number) => {
@@ -120,7 +121,13 @@ export function Expenses() {
                       <td style={{ whiteSpace: 'nowrap' }}>{dateShort(e.date + 'T12:00:00')}</td>
                       <td><strong>{vehicleName(e.vehicleId)}</strong><br /><span className="muted">{v?.plate}</span></td>
                       <td>{expenseLabel[e.kind]}</td>
-                      <td>{e.label ?? ''}{res && <><br /><span className="muted">Contrat {res.number}</span></>}</td>
+                      <td>
+                        {e.label ?? ''}
+                        {e.kind === 'carburant' && (e.liters != null || e.fuelCardId) && (
+                          <><br /><span className="muted">{[e.liters != null ? `${num(Number(e.liters))} L` : null, e.fuelCardId ? (() => { const c = data.fuel_cards.find((x) => x.id === e.fuelCardId); return c ? cardName(c) : 'Carte carburant'; })() : null].filter(Boolean).join(' · ')}</span></>
+                        )}
+                        {res && <><br /><span className="muted">Contrat {res.number}</span></>}
+                      </td>
                       <td className="right num">{e.mileage != null ? num(e.mileage) : ''}</td>
                       <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(e.amount)}</td>
                       <td className="right">{canWrite && <button className="btn btn-sm btn-ghost" onClick={() => setEditing(e)}>Modifier</button>}</td>
@@ -155,18 +162,37 @@ export function Expenses() {
   );
 }
 
-function ExpenseDialog({ expense, canDelete, defaultVehicle, onClose }: { expense: Expense | null; canDelete: boolean; defaultVehicle: string; onClose: () => void }) {
+export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind = 'carburant', onClose }: { expense: Expense | null; canDelete: boolean; defaultVehicle: string; defaultKind?: ExpenseKind; onClose: () => void }) {
   const { data, store, refresh, toast, now } = useData();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const startCard = !expense && defaultKind === 'carburant' && defaultVehicle ? defaultCard(data.fuel_cards, defaultVehicle) : null;
   const [f, setF] = useState({
     vehicleId: expense?.vehicleId ?? defaultVehicle ?? '',
     date: expense?.date ?? today,
-    kind: expense?.kind ?? ('carburant' as ExpenseKind),
+    kind: expense?.kind ?? defaultKind,
     amount: expense ? String(expense.amount) : '',
     label: expense?.label ?? '',
     mileage: expense?.mileage != null ? String(expense.mileage) : '',
     reservationId: expense?.reservationId ?? '',
+    liters: expense?.liters != null ? String(expense.liters).replace('.', ',') : '',
+    fullTank: expense?.fullTank ?? true,
+    payment: (expense ? expense.payment ?? '' : startCard ? 'carte_carburant' : '') as ExpensePayment | '',
+    fuelCardId: expense ? expense.fuelCardId ?? '' : startCard?.id ?? '',
   });
+  const isFuel = f.kind === 'carburant';
+  const cards = data.fuel_cards.filter((c) => c.active || c.id === f.fuelCardId);
+  // Plein : la carte du véhicule est proposée d'office.
+  function pickVehicle(vehicleId: string) {
+    const next = { ...f, vehicleId, reservationId: '' };
+    if (isFuel && !expense) {
+      const c = defaultCard(data.fuel_cards, vehicleId);
+      if (c) Object.assign(next, { payment: 'carte_carburant', fuelCardId: c.id });
+    }
+    setF(next);
+  }
+  const litersNum = f.liters.trim() ? Number(f.liters.replace(/\s/g, '').replace(',', '.')) : null;
+  const amountNum = Number(f.amount.replace(/\s/g, ''));
+  const perLiter = litersNum && amountNum ? Math.round(amountNum / litersNum) : null;
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -187,6 +213,10 @@ function ExpenseDialog({ expense, canDelete, defaultVehicle, onClose }: { expens
       label: f.label.trim() || null,
       mileage: f.mileage.trim() ? Number(f.mileage.replace(/\s/g, '')) : null,
       reservationId: f.reservationId || null,
+      liters: isFuel ? litersNum : null,
+      fullTank: isFuel ? f.fullTank : true,
+      payment: f.payment || null,
+      fuelCardId: f.payment === 'carte_carburant' && f.fuelCardId ? f.fuelCardId : null,
     };
     const err = validateExpense(row, today);
     if (err) return setError(err);
@@ -219,20 +249,43 @@ function ExpenseDialog({ expense, canDelete, defaultVehicle, onClose }: { expens
         <div className="grid-2">
           <label className="field">
             Véhicule
-            <select required value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value, reservationId: '' })}>
+            <select required value={f.vehicleId} onChange={(e) => pickVehicle(e.target.value)}>
               <option value="">Choisir…</option>
               {data.vehicles.map((v) => <option key={v.id} value={v.id}>{v.brand} {v.model} · {v.plate}</option>)}
             </select>
           </label>
           <label className="field">
             Type
-            <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ExpenseKind })}>
+            <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ExpenseKind, ...(e.target.value !== 'carburant' && f.payment === 'carte_carburant' ? { payment: '' as const, fuelCardId: '' } : {}) })}>
               {EXPENSE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
           <label className="field">Date<input type="date" required max={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           <label className="field">Montant ({cur()})<input required inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
-          <label className="field">Kilométrage (facultatif)<input inputMode="numeric" value={f.mileage} onChange={(e) => setF({ ...f, mileage: e.target.value })} /></label>
+          {isFuel && (
+            <label className="field">
+              Litres
+              <input inputMode="decimal" value={f.liters} onChange={(e) => setF({ ...f, liters: e.target.value })} placeholder="ex. 45,5" />
+              {perLiter != null && Number.isFinite(perLiter) && <span className="small muted">{money(perLiter)} le litre</span>}
+            </label>
+          )}
+          <label className="field">
+            Paiement
+            <select value={f.payment} onChange={(e) => setF({ ...f, payment: e.target.value as ExpensePayment | '', fuelCardId: e.target.value === 'carte_carburant' ? f.fuelCardId || defaultCard(data.fuel_cards, f.vehicleId)?.id || '' : '' })}>
+              <option value="">Non précisé</option>
+              {PAYMENTS.filter(([k]) => isFuel || k !== 'carte_carburant').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          {isFuel && f.payment === 'carte_carburant' && (
+            <label className="field">
+              Carte utilisée
+              <select value={f.fuelCardId} onChange={(e) => setF({ ...f, fuelCardId: e.target.value })}>
+                <option value="">{cards.length ? 'Choisir…' : 'Aucune carte enregistrée'}</option>
+                {cards.map((c) => <option key={c.id} value={c.id}>{cardName(c)}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="field">{isFuel ? 'Kilométrage au compteur' : 'Kilométrage (facultatif)'}<input inputMode="numeric" value={f.mileage} onChange={(e) => setF({ ...f, mileage: e.target.value })} /></label>
           <label className="field">
             Contrat concerné (facultatif)
             <select value={f.reservationId} onChange={(e) => setF({ ...f, reservationId: e.target.value })} disabled={!f.vehicleId}>
@@ -244,7 +297,18 @@ function ExpenseDialog({ expense, canDelete, defaultVehicle, onClose }: { expens
             </select>
           </label>
         </div>
-        <label className="field">Libellé (facultatif)<input maxLength={200} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="Station, garage, n° de facture…" /></label>
+        {isFuel && (
+          <label className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <input type="checkbox" checked={f.fullTank} onChange={(e) => setF({ ...f, fullTank: e.target.checked })} style={{ width: 'auto' }} />
+            <span>Plein complet (réservoir rempli)</span>
+          </label>
+        )}
+        {isFuel && (
+          <p className="hint" style={{ margin: 0 }}>
+            Avec les litres et le kilométrage à chaque plein, Yoon Fleet calcule la consommation de chaque véhicule et signale les écarts.
+          </p>
+        )}
+        <label className="field">Libellé (facultatif)<input maxLength={200} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder={isFuel ? 'Station, n° de ticket…' : 'Station, garage, n° de facture…'} /></label>
         {f.kind === 'amende' && (
           <p className="hint" style={{ margin: 0 }}>
             Amende à la charge du client : rattachez le contrat, puis facturez-la en frais sur la réservation pour qu’elle soit compensée dans la marge.

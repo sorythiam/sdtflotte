@@ -3,7 +3,7 @@ import { failOnErrors, login } from './helpers';
 
 const routes = [
   '/', '/planning', '/reservations', '/reservations/r-1', '/reservations/r-1/contrat', '/demandes', '/vehicules', '/vehicules/v-hiace',
-  '/chauffeurs', '/maintenance', '/depenses', '/tarifs', '/clients', '/clients/c-sante', '/factures', '/rapports', '/parametres',
+  '/chauffeurs', '/maintenance', '/depenses', '/carburant', '/tarifs', '/clients', '/clients/c-sante', '/factures', '/rapports', '/parametres',
   '/equipe', '/journal', '/vtc', '/vtc/vtc-1', '/dossiers/g-1',
 ];
 
@@ -246,5 +246,38 @@ test('compte de l’équipe Yoon Fleet sans entreprise : directement la console,
   await expect(page.getByText('Console équipe')).toBeVisible();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.locator('input[type=email]')).toBeVisible();
+  check();
+});
+
+test('carburant : consommation anormale signalée, plein payé avec la carte du véhicule', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'admin');
+  await page.goto('/carburant');
+  await expect(page.getByRole('heading', { name: 'Carburant', level: 1 })).toBeVisible();
+  const toCheck = page.locator('section', { has: page.getByRole('heading', { name: 'À vérifier' }) });
+  await expect(toCheck).toContainText('Toyota Hilux');
+  await expect(toCheck).toContainText('habituellement');
+  await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Cartes carburant' }) })).toContainText('TotalEnergies ···· 4821');
+
+  // Nouvelle carte : le numéro complet est refusé.
+  await page.getByRole('button', { name: 'Ajouter une carte' }).click();
+  await page.getByLabel('Fournisseur').fill('Shell');
+  await page.getByLabel('4 derniers chiffres').fill('9988');
+  await page.getByRole('combobox', { name: 'Véhicule (facultatif)' }).selectOption('v-dzire');
+  await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Shell ···· 9988')).toBeVisible();
+
+  // Plein du Hiace : la carte du véhicule est proposée d'office, le prix au litre est calculé.
+  await page.getByRole('button', { name: 'Enregistrer un plein' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Véhicule', exact: true }).selectOption('v-hiace');
+  await expect(dialog.getByRole('combobox', { name: 'Paiement' })).toHaveValue('carte_carburant');
+  await expect(dialog.getByRole('combobox', { name: 'Carte utilisée' })).toHaveValue('fc-2');
+  await dialog.getByLabel(/^Montant/).fill('40000');
+  await dialog.getByLabel('Litres').fill('50');
+  await expect(dialog.getByText(/^800\s\S+ le litre$/)).toBeVisible();
+  await dialog.getByLabel('Kilométrage au compteur').fill('88600');
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Dépense ajoutée')).toBeVisible();
   check();
 });

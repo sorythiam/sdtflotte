@@ -72,5 +72,10 @@ export function validateExpense(e: Omit<Expense, 'id'>, today: string): string |
   if (e.amount > 100_000_000) return 'Montant trop élevé.';
   if (e.mileage != null && (!Number.isInteger(e.mileage) || e.mileage < 0)) return 'Kilométrage invalide.';
   if ((e.label ?? '').length > 200) return 'Libellé trop long (200 caractères maximum).';
+  if (e.liters != null) {
+    if (e.kind !== 'carburant') return 'Les litres ne concernent que le carburant.';
+    if (!Number.isFinite(e.liters) || e.liters <= 0 || e.liters > 2000) return 'Nombre de litres invalide.';
+  }
+  if (e.fuelCardId && e.payment !== 'carte_carburant') return 'Une carte carburant est choisie : le paiement doit être « Carte carburant ».';
   return null;
 }

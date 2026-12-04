@@ -46,6 +46,7 @@ const pages = {
   ClientPortal: () => import('./pages/ClientPortal'),
   BookingRequests: () => import('./pages/BookingRequests'),
   Expenses: () => import('./pages/Expenses'),
+  Fuel: () => import('./pages/Fuel'),
   Invoices: () => import('./pages/Invoices'),
   InvoicePage: () => import('./pages/Invoice'),
   InspectionPage: () => import('./pages/InspectionPage'),
@@ -77,6 +78,7 @@ const PublicBooking = lazy(() => pages.PublicBooking().then((m) => ({ default: m
 const ClientPortal = lazy(() => pages.ClientPortal().then((m) => ({ default: m.ClientPortal })));
 const BookingRequests = lazy(() => pages.BookingRequests().then((m) => ({ default: m.BookingRequests })));
 const Expenses = lazy(() => pages.Expenses().then((m) => ({ default: m.Expenses })));
+const Fuel = lazy(() => pages.Fuel().then((m) => ({ default: m.Fuel })));
 const Invoices = lazy(() => pages.Invoices().then((m) => ({ default: m.Invoices })));
 const InvoicePage = lazy(() => pages.InvoicePage().then((m) => ({ default: m.InvoicePage })));
 const InspectionPage = lazy(() => pages.InspectionPage().then((m) => ({ default: m.InspectionPage })));
@@ -165,6 +167,7 @@ function App() {
         <Route path="alertes" element={<Navigate to="/" replace />} />
         <Route path="demandes" element={<BookingRequests />} />
         <Route path="depenses" element={<Expenses />} />
+        <Route path="carburant" element={<Fuel />} />
         <Route path="factures" element={<Invoices />} />
         <Route path="factures/:id" element={<InvoicePage />} />
         <Route path="*" element={<Dashboard />} />

@@ -342,6 +342,26 @@ export interface Expense {
   reservationId: string | null; // contrat concerné, utile pour une amende ou un plein refacturé
   chargedTo?: 'proprietaire' | 'chauffeur'; // VTC : qui paie cette dépense
   vtcContractId?: string | null;
+  // Carburant
+  liters?: number | null;
+  fullTank?: boolean; // plein complet : sert au calcul de consommation plein à plein
+  payment?: ExpensePayment | null;
+  fuelCardId?: string | null;
+}
+
+export type ExpensePayment = 'especes' | 'carte_carburant' | 'mobile_money' | 'virement' | 'autre';
+
+/** Carte carburant (TotalEnergies, Shell, Oryx…). Seuls les 4 derniers chiffres sont gardés. */
+export interface FuelCard {
+  id: string;
+  provider: string;
+  label: string | null;
+  last4: string;
+  vehicleId: string | null;
+  driverId: string | null;
+  monthlyLimit: number | null;
+  active: boolean;
+  createdAt: string;
 }
 
 export type VtcFormula = 'versement' | 'location_vente';
@@ -422,6 +442,7 @@ export interface Tables {
   reservation_portals: import('./portal').ReservationPortal;
   deposit_declarations: import('./portal').DepositDeclaration;
   driver_absences: import('./drivers').DriverAbsence;
+  fuel_cards: FuelCard;
   reservation_groups: import('./groups').ReservationGroup;
 }
 export type TableName = keyof Tables;

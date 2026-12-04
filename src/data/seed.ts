@@ -1,7 +1,7 @@
 import type { DepositDeclaration, ReservationPortal } from '../domain/portal';
 import type { DriverAbsence } from '../domain/drivers';
 import { billingSettings, buildInvoice, nextInvoiceNumber, type Invoice } from '../domain/billing';
-import type { Client, Driver, MaintenancePlan, VtcContract, VtcPayment, Expense, Incident, Package, Maintenance, Payment, Rate, Reservation, Tables, Vehicle, Season, VtcAdjustment } from '../domain/types';
+import type { Client, Driver, MaintenancePlan, VtcContract, VtcPayment, Expense, Incident, Package, Maintenance, Payment, Rate, Reservation, Tables, Vehicle, Season, VtcAdjustment, FuelCard } from '../domain/types';
 
 // Données d'exemple, recalées sur la date du jour pour que la démo soit toujours parlante.
 
@@ -115,7 +115,7 @@ export function seed(now = new Date()): Db {
     { id: 'm-2', vehicleId: 'v-tucson', label: 'Vidange', start: at(now, 1, 8), end: at(now, 1, 18), cost: 45000 },
   ];
 
-  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
+  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
 }
 
 /** Factures des réservations d'exemple, numérotées dans l'ordre de création. */
@@ -135,12 +135,19 @@ export function seedInvoices(db: { rates: Rate[]; vehicles: Vehicle[]; clients: 
 
 /** Quelques dépenses sur les trois derniers mois, pour des rapports parlants. */
 export function seedExpenses(now = new Date()): Expense[] {
-  const e = (id: string, vehicleId: string, d: number, kind: Expense['kind'], amount: number, label: string | null, mileage: number | null = null): Expense => ({
+  const e = (id: string, vehicleId: string, d: number, kind: Expense['kind'], amount: number, label: string | null, mileage: number | null = null, liters: number | null = null, fuelCardId: string | null = null): Expense => ({
     id, vehicleId, date: day(now, d), kind, amount, label, mileage, reservationId: null,
+    ...(kind === 'carburant' ? { liters, fullTank: true, payment: fuelCardId ? 'carte_carburant' as const : 'especes' as const, fuelCardId } : {}),
   });
   return [
-    e('e-1', 'v-hilux', -5, 'carburant', 52000, 'Plein gasoil, Total Ngor', 61050),
-    e('e-2', 'v-hiace', -2, 'carburant', 68000, 'Plein gasoil', 88020),
+    e('e-1', 'v-hilux', -5, 'carburant', 52000, 'Plein gasoil, Total Ngor', 61050, 68.4, 'fc-1'),
+    e('e-2', 'v-hiace', -2, 'carburant', 68000, 'Plein gasoil', 88020, 89.5, 'fc-2'),
+    // Historique du Hilux : consommation habituelle autour de 11 L/100, puis un écart à vérifier.
+    e('e-11', 'v-hilux', -26, 'carburant', 50000, 'Plein gasoil', 59100, 65.8, 'fc-1'),
+    e('e-12', 'v-hilux', -21, 'carburant', 43000, 'Plein gasoil', 59600, 56.6, 'fc-1'),
+    e('e-13', 'v-hilux', -16, 'carburant', 41000, 'Plein gasoil', 60080, 53.9, 'fc-1'),
+    e('e-14', 'v-hilux', -11, 'carburant', 42000, 'Plein gasoil', 60570, 55.3, 'fc-1'),
+    e('e-15', 'v-hiace', -12, 'carburant', 66000, 'Plein gasoil', 87250, 86.8, 'fc-2'),
     e('e-3', 'v-prado', -9, 'pneus', 340000, '4 pneus Bridgestone', 52400),
     e('e-4', 'v-dzire', -12, 'lavage', 5000, null),
     e('e-5', 'v-lc', -20, 'reparation', 95000, 'Alternateur', 97100),
@@ -149,6 +156,13 @@ export function seedExpenses(now = new Date()): Expense[] {
     e('e-8', 'v-picanto', -40, 'carburant', 25000, 'Plein super', 15100),
     e('e-9', 'v-hiace', -45, 'peage', 7000, 'Autoroute Dakar-AIBD aller-retour'),
     e('e-10', 'v-prado', -60, 'taxes', 60000, 'Vignette'),
+  ];
+}
+
+export function seedFuelCards(): FuelCard[] {
+  return [
+    { id: 'fc-1', provider: 'TotalEnergies', label: 'Hilux', last4: '4821', vehicleId: 'v-hilux', driverId: null, monthlyLimit: 250000, active: true, createdAt: '2026-01-05T09:00:00Z' },
+    { id: 'fc-2', provider: 'TotalEnergies', label: 'Hiace navettes', last4: '7390', vehicleId: 'v-hiace', driverId: null, monthlyLimit: 300000, active: true, createdAt: '2026-01-05T09:00:00Z' },
   ];
 }
 

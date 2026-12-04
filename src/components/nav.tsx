@@ -54,6 +54,7 @@ export const SECTIONS: Section[] = [
       { to: '/chauffeurs', label: 'Chauffeurs' },
       { to: '/maintenance', label: 'Entretiens' },
       { to: '/depenses', label: 'Dépenses' },
+      { to: '/carburant', label: 'Carburant' },
       { to: '/tarifs', label: 'Tarifs' },
     ],
   },

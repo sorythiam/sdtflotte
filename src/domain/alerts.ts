@@ -6,7 +6,8 @@ import { verificationOf } from './verification';
 import { balanceDue, cautionHeld, expiryAlerts, lateDays } from './rules';
 import { planDue } from './maintenancePlan';
 import { vtcBalance } from './vtc';
-import type { Client, Expense, Maintenance, MaintenancePlan, VtcContract, VtcPayment, Payment, Reservation, Role, Vehicle, VtcAdjustment } from './types';
+import { cardName, cardSpend, fuelAnomaly } from './fuel';
+import type { Client, Expense, FuelCard, Maintenance, MaintenancePlan, VtcContract, VtcPayment, Payment, Reservation, Role, Vehicle, VtcAdjustment } from './types';
 
 export type AlertLevel = 'urgent' | 'attention' | 'info';
 export type AlertKind =
@@ -26,7 +27,9 @@ export type AlertKind =
   | 'vtc_retard'
   | 'demande_en_ligne'
   | 'acompte_declare'
-  | 'permis_chauffeur';
+  | 'permis_chauffeur'
+  | 'conso_anormale'
+  | 'carte_plafond';
 
 export interface Alert {
   id: string; // stable : sert de clé et de repère dans l'email
@@ -51,6 +54,8 @@ export interface AlertInput {
   declarations?: { id: string; reservationId: string; status: string; amount: number; method: string; reference: string }[];
   /** Chauffeurs : permis expiré ou proche de l'expiration, mission avec un permis qui ne couvre pas la fin. */
   drivers?: { id: string; name: string; active: boolean; licenseExpiry: string | null }[];
+  /** Carburant : consommation anormale d'un véhicule, carte carburant au-dessus de son plafond du mois. */
+  fuel?: { expenses: Expense[]; cards: FuelCard[] };
   bookingRequests?: { id: string; status: string; name: string; companyName?: string | null; category: string; start: string; end: string; createdAt: string }[];
 }
 
@@ -275,6 +280,29 @@ export function buildAlerts(input: AlertInput, now: Date, offsetMin = -now.getTi
       title: `Acompte déclaré à vérifier : ${fcfa(d.amount)}`,
       detail: `${cName(r.clientId)} · ${d.method === 'wave' ? 'Wave' : 'Orange Money'} réf. ${d.reference} · contrat ${r.number}`,
     });
+  }
+
+  if (input.fuel) {
+    const recent = new Date(t - 30 * DAY).toISOString().slice(0, 10);
+    for (const v of input.vehicles) {
+      const a = fuelAnomaly(input.fuel.expenses, v.id);
+      if (!a || a.segment.date < recent) continue;
+      out.push({
+        id: `conso:${v.id}:${a.segment.date}`, kind: 'conso_anormale', level: 'attention', link: '/carburant', roles: FIN.concat('mecanicien'),
+        title: `Consommation anormale : ${vLabel(v.id)}`,
+        detail: `${a.segment.per100} L/100 km sur les ${a.segment.km} derniers km, contre ${a.usual} habituellement (+${a.excess} %) : fuite, panne ou plein détourné ?`,
+      });
+    }
+    const month = new Date(t + offsetMin * 60000).toISOString().slice(0, 7);
+    for (const c of input.fuel.cards.filter((x) => x.active && x.monthlyLimit)) {
+      const spent = cardSpend(input.fuel.expenses, c.id, month);
+      if (spent < (c.monthlyLimit ?? 0)) continue;
+      out.push({
+        id: `carte:${c.id}:${month}`, kind: 'carte_plafond', level: 'attention', link: '/carburant', roles: FIN,
+        title: `Carte carburant au-dessus du plafond : ${cardName(c)}`,
+        detail: `${fcfa(spent)} ce mois-ci pour un plafond de ${fcfa(c.monthlyLimit ?? 0)}${c.vehicleId ? ` · ${vLabel(c.vehicleId)}` : ''}`,
+      });
+    }
   }
 
   return out.sort((a, b) => rank[a.level] - rank[b.level] || a.title.localeCompare(b.title, 'fr'));
