@@ -327,7 +327,7 @@ const sectionTitle: Record<AlertLevel, string> = {
   attention: 'À suivre',
   info: 'Au programme aujourd’hui',
 };
-const sectionColor: Record<AlertLevel, string> = { urgent: '#B42318', attention: '#B54708', info: '#0B3954' };
+const sectionColor: Record<AlertLevel, string> = { urgent: '#B42318', attention: '#B54708', info: '#7A5600' };
 
 /** Contenu de l'email du matin. Renvoie null s'il n'y a rien à signaler. */
 export function digestEmail(orgName: string, alerts: Alert[], appUrl: string, dateLabel: string): { subject: string; text: string; html: string } | null {
@@ -354,8 +354,8 @@ export function digestEmail(orgName: string, alerts: Alert[], appUrl: string, da
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F5F0E6;font-family:Arial,Helvetica,sans-serif;color:#1D2939">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:24px 28px;background:#0B3954;border-radius:12px 12px 0 0;color:#ffffff">
-<div style="font-size:20px;font-weight:bold">yoon <span style="color:#E07B2E">fleet</span></div>
+<tr><td style="padding:24px 28px;background:#1F1A14;border-radius:12px 12px 0 0;color:#F0E9DB;border-bottom:4px dashed #F7C21B">
+<div style="font-size:20px;font-weight:bold">yoon <span style="color:#F7C21B">fleet</span></div>
 <div style="font-size:14px;opacity:.85;margin-top:4px">${esc(orgName)} · ${esc(dateLabel)}</div></td></tr>
 ${levels
   .map((l) => {
@@ -370,7 +370,7 @@ ${list
   .join('\n')}`;
   })
   .join('\n')}
-<tr><td style="padding:24px 28px"><a href="${esc(base)}/alertes" style="display:inline-block;background:#0B3954;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Ouvrir Yoon Fleet</a></td></tr>
+<tr><td style="padding:24px 28px"><a href="${esc(base)}/alertes" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Ouvrir Yoon Fleet</a></td></tr>
 <tr><td style="padding:0 28px 24px;font-size:12px;color:#667085">Vous recevez ce récapitulatif car il est activé dans votre compte. Pour l’arrêter : Paramètres, puis Notifications.</td></tr>
 </table></td></tr></table></body></html>`;
 
