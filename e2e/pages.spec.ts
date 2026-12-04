@@ -304,3 +304,44 @@ test('pneus : un changement saisi en dépense remet à zéro le suivi des pneus'
   expect(plan.lastKm).toBe(61200);
   check();
 });
+
+test('carburant : import d’un relevé de cartes, puis justificatif joint à une dépense', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'admin');
+  await page.goto('/carburant');
+  await page.getByRole('button', { name: 'Importer un relevé' }).click();
+  const csv = [
+    'Relevé TotalEnergies;;;;;',
+    'Date transaction;N° carte;Produit;Quantité;Montant TTC;N° transaction',
+    '01/12/2026 08:30;**** 4821;Gasoil;40,5;31 000;T-100',
+    '01/12/2026 09:00;**** 4821;Lavage;;3 000;T-101',
+    '02/12/2026;**** 9999;Gasoil;20;15 000;T-102',
+  ].join('\n');
+  await page.locator('input[type=file][accept=".xlsx,.csv"]').setInputFiles({ name: 'releve.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf-8') });
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('1 plein prêt à importer');
+  await expect(dialog).toContainText('1 ligne(s) à corriger');
+  await expect(dialog).toContainText('···· 9999');
+  await dialog.getByRole('button', { name: 'Importer 1 plein' }).click();
+  await expect(page.getByText('1 plein importé')).toBeVisible();
+
+  // Le même relevé une seconde fois : rien n'est doublé.
+  await page.getByRole('button', { name: 'Importer un relevé' }).click();
+  await page.locator('input[type=file][accept=".xlsx,.csv"]').setInputFiles({ name: 'releve.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf-8') });
+  await expect(page.getByRole('dialog')).toContainText('0 plein prêt à importer');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+
+  // Justificatif : photo du ticket jointe à un plein.
+  await page.getByRole('button', { name: 'Enregistrer un plein' }).click();
+  const d2 = page.getByRole('dialog');
+  await d2.getByRole('combobox', { name: 'Véhicule', exact: true }).selectOption('v-hiace');
+  await d2.getByLabel(/^Montant/).fill('20000');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+  await d2.getByLabel('Justificatif').setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: png });
+  await expect(d2.getByRole('img', { name: 'Justificatif' })).toBeVisible();
+  await d2.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Dépense ajoutée')).toBeVisible();
+  await page.goto('/depenses');
+  await expect(page.locator('table.data').getByText('Justificatif').first()).toBeVisible();
+  check();
+});

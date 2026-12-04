@@ -6,6 +6,10 @@ import { EXPENSE_KINDS, expenseLabel, expensesIn, summarizeExpenses, validateExp
 import { dateShort, money, num } from '../domain/format';
 import type { Expense, ExpenseKind, ExpensePayment } from '../domain/types';
 import { useData } from '../state/DataContext';
+import { useSignedUrls } from '../state/useSignedUrls';
+import { shrinkPhoto } from '../components/photos';
+
+const MAX_RECEIPT = 5 * 1024 * 1024;
 
 export type Range = 'mois' | 'mois-1' | '3mois' | 'annee' | 'tout';
 export const ranges: [Range, string][] = [
@@ -127,6 +131,7 @@ export function Expenses() {
                           <><br /><span className="muted">{[e.liters != null ? `${num(Number(e.liters))} L` : null, e.fuelCardId ? (() => { const c = data.fuel_cards.find((x) => x.id === e.fuelCardId); return c ? cardName(c) : 'Carte carburant'; })() : null].filter(Boolean).join(' · ')}</span></>
                         )}
                         {res && <><br /><span className="muted">Contrat {res.number}</span></>}
+                        {e.receiptPath && <><br /><span className="badge badge-muted">Justificatif</span></>}
                       </td>
                       <td className="right num">{e.mileage != null ? num(e.mileage) : ''}</td>
                       <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(e.amount)}</td>
@@ -205,9 +210,30 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
     .filter((r) => Math.abs(Date.parse(r.start) - Date.parse(f.date)) < 120 * 86400000)
     .sort((a, b) => b.start.localeCompare(a.start));
 
+  // Justificatif : envoyé au moment d'enregistrer, pour ne rien laisser traîner si on annule.
+  const [receipt, setReceipt] = useState<string | null>(expense?.receiptPath ?? null);
+  const [pending, setPending] = useState<{ blob: Blob; url: string; pdf: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const receiptUrl = useSignedUrls(receipt && !pending ? [receipt] : [], 'receipt')[receipt ?? ''];
+  async function pickReceipt(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      const pdf = file.type === 'application/pdf';
+      if (!pdf && !file.type.startsWith('image/')) return setError('Joignez une photo ou un PDF.');
+      const blob = pdf ? file : await shrinkPhoto(file, store.mode === 'demo' ? 900 : 1600, 0.8);
+      if (blob.size > MAX_RECEIPT) return setError('Fichier trop lourd : 5 Mo au plus.');
+      if (pending) URL.revokeObjectURL(pending.url);
+      setPending({ blob, url: URL.createObjectURL(blob), pdf });
+    } catch (ex) {
+      setError((ex as Error).message);
+    }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (busy) return;
     const row = {
       vehicleId: f.vehicleId,
       date: f.date,
@@ -220,10 +246,16 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
       fullTank: isFuel ? f.fullTank : true,
       payment: f.payment || null,
       fuelCardId: f.payment === 'carte_carburant' && f.fuelCardId ? f.fuelCardId : null,
+      receiptPath: receipt,
     };
     const err = validateExpense(row, today);
     if (err) return setError(err);
+    setBusy(true);
     try {
+      if (pending) {
+        if (navigator.onLine === false) throw new Error('Connexion requise pour joindre un justificatif.');
+        row.receiptPath = await store.uploadReceipt(pending.blob);
+      }
       if (expense) await store.update('expenses', expense.id, row);
       else await store.insert('expenses', row);
       // Le compteur saisi fait avancer celui du véhicule : les rappels d'entretien restent justes.
@@ -233,11 +265,15 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
         const km = row.mileage ?? data.vehicles.find((v) => v.id === row.vehicleId)?.mileage ?? null;
         await store.update('maintenance_plans', tyrePlan.id, { lastKm: km, lastDate: row.date });
       }
+      // Justificatif remplacé ou retiré : l'ancien fichier est supprimé.
+      if (expense?.receiptPath && expense.receiptPath !== row.receiptPath) await store.deleteReceipt(expense.receiptPath).catch(() => undefined);
       await refresh();
       toast(expense ? 'Dépense modifiée' : 'Dépense ajoutée');
       onClose();
     } catch (ex) {
       setError((ex as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -245,6 +281,7 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
     if (!expense) return;
     try {
       await store.remove('expenses', expense.id);
+      if (expense.receiptPath) await store.deleteReceipt(expense.receiptPath).catch(() => undefined);
       await refresh();
       toast('Dépense supprimée');
       onClose();
@@ -335,6 +372,26 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
             Amende à la charge du client : rattachez le contrat, puis facturez-la en frais sur la réservation pour qu’elle soit compensée dans la marge.
           </p>
         )}
+        <div className="field">
+          Justificatif (ticket, facture)
+          {pending || receipt ? (
+            <div className="row" style={{ gap: 10, alignItems: 'center' }}>
+              {pending ? (
+                pending.pdf ? <span className="badge">PDF prêt à envoyer</span> : <img src={pending.url} alt="Justificatif" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} />
+              ) : receiptUrl ? (
+                <a href={receiptUrl} target="_blank" rel="noreferrer">Voir le justificatif</a>
+              ) : (
+                <span className="muted small">Justificatif joint</span>
+              )}
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => { if (pending) URL.revokeObjectURL(pending.url); setPending(null); setReceipt(null); }}>Retirer</button>
+            </div>
+          ) : (
+            <label className="btn btn-sm" style={{ alignSelf: 'flex-start' }}>
+              Photographier ou joindre
+              <input type="file" accept="image/*,application/pdf" className="sr-only" aria-label="Justificatif" onChange={(e) => { void pickReceipt(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+          )}
+        </div>
         <ErrorBox error={error} />
         <div className="modal-foot">
           {expense && canDelete && (
@@ -346,7 +403,7 @@ export function ExpenseDialog({ expense, canDelete, defaultVehicle, defaultKind 
           )}
           <span style={{ flex: 1 }} />
           <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
-          <button className="btn btn-primary">Enregistrer</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
         </div>
       </form>
     </Modal>

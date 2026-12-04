@@ -62,6 +62,10 @@ export interface Store {
   inspectionPhotoUrls(paths: string[]): Promise<Record<string, string>>;
   // Pièces des clients (identité, permis, photo) : espace privé, liens temporaires
   uploadClientDocument(image: Blob, clientId: string): Promise<string>;
+  // Justificatifs des dépenses (ticket, facture) : espace privé, liens temporaires
+  uploadReceipt(file: Blob): Promise<string>;
+  receiptUrls(paths: string[]): Promise<Record<string, string>>;
+  deleteReceipt(path: string): Promise<void>;
   // Journal des actions (direction)
   listAudit(limit?: number): Promise<AuditEntry[]>;
   // Console de l'équipe Yoon Fleet : inscriptions et appels d'onboarding

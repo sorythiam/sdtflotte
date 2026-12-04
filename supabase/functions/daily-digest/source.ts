@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     if (recipients.length === 0) continue;
 
     const since = new Date(now.getTime() - 180 * 86400000).toISOString();
-    const [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices] = await Promise.all([
+    const [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices, fuelExpenses, fuelCards] = await Promise.all([
       sb.from('vehicles').select('*').eq('org_id', org.id),
       sb.from('clients').select('*').eq('org_id', org.id),
       sb.from('reservations').select('*').eq('org_id', org.id).or(`status.in.(reservee,en_cours),and(status.eq.terminee,end.gte.${since})`),
@@ -52,8 +52,13 @@ Deno.serve(async (req) => {
       sb.from('booking_requests').select('id, status, name, category, start, end, created_at').eq('org_id', org.id).eq('status', 'nouvelle'),
       sb.from('maintenance_plans').select('*').eq('org_id', org.id).eq('active', true),
       sb.from('invoices').select('reservation_id, total_ttc').eq('org_id', org.id),
+      // Carburant : un an de pleins suffit pour la consommation habituelle de chaque véhicule.
+      sb.from('expenses').select('id, vehicle_id, date, kind, amount, mileage, liters, full_tank, fuel_card_id').eq('org_id', org.id).eq('kind', 'carburant').gte('date', new Date(now.getTime() - 400 * 86400000).toISOString().slice(0, 10)),
+      sb.from('fuel_cards').select('*').eq('org_id', org.id).eq('active', true),
     ]);
     const failed = [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices].find((r) => r.error);
+    // Sans le module carburant (migration non appliquée), le récapitulatif part quand même.
+    const fuel = fuelExpenses.error || fuelCards.error ? undefined : { expenses: toApp(fuelExpenses.data) as never, cards: toApp(fuelCards.data) as never };
     if (failed) {
       report.push({ org: org.name, error: failed.error!.message });
       continue;
@@ -70,6 +75,7 @@ Deno.serve(async (req) => {
         bookingRequests: toApp(requests.data) as never,
         plans: toApp(plans.data) as never,
         invoices: toApp(invoices.data) as never,
+        fuel,
       },
       now,
       offset,

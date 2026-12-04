@@ -593,6 +593,22 @@ export class DemoStore implements Store {
 
   async deleteClientDocument(): Promise<void> {}
 
+  async uploadReceipt(file: Blob): Promise<string> {
+    // Démo : le justificatif reste dans le navigateur (une image réduite, ou le PDF tel quel).
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(new Error('Lecture du justificatif impossible.'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  async receiptUrls(paths: string[]): Promise<Record<string, string>> {
+    return Object.fromEntries(paths.map((p) => [p, p]));
+  }
+
+  async deleteReceipt(): Promise<void> {}
+
   async setDailyDigest(on: boolean): Promise<void> {
     if (!this.state.session) return;
     this.state.session.dailyDigest = on;

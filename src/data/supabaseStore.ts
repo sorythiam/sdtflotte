@@ -46,6 +46,7 @@ function friendly(e: { message?: string; code?: string } | null): Error {
 const PHOTO_BUCKET = 'vehicle-photos';
 const INSPECTION_BUCKET = 'inspection-photos';
 const CLIENT_DOC_BUCKET = 'client-documents';
+const RECEIPT_BUCKET = 'expense-receipts';
 
 export class SupabaseStore implements Store {
   readonly mode = 'supabase' as const;
@@ -416,6 +417,24 @@ export class SupabaseStore implements Store {
   async deleteClientDocument(path: string): Promise<void> {
     if (path.startsWith('data:')) return;
     await this.sb.storage.from(CLIENT_DOC_BUCKET).remove([path]);
+  }
+
+  async uploadReceipt(file: Blob): Promise<string> {
+    if (!this.orgId) throw new Error('Session expirée, reconnectez-vous.');
+    const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${this.orgId}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await this.sb.storage.from(RECEIPT_BUCKET).upload(path, file, { contentType: file.type || 'image/jpeg', upsert: false });
+    if (error) throw new Error(`Envoi du justificatif impossible : ${error.message}`);
+    return path;
+  }
+
+  async receiptUrls(paths: string[]): Promise<Record<string, string>> {
+    return this.signed(RECEIPT_BUCKET, paths);
+  }
+
+  async deleteReceipt(path: string): Promise<void> {
+    if (path.startsWith('data:')) return;
+    await this.sb.storage.from(RECEIPT_BUCKET).remove([path]);
   }
 
   private async signed(bucket: string, paths: string[]): Promise<Record<string, string>> {

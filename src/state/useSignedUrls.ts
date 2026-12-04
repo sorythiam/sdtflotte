@@ -6,7 +6,7 @@ import { useData } from './DataContext';
  * Adresses affichables des photos d'état des lieux : liens temporaires pour les photos envoyées,
  * images lues dans le téléphone pour celles encore en attente d'envoi.
  */
-export function useSignedUrls(paths: string[], bucket: 'inspection' | 'client' = 'inspection'): Record<string, string> {
+export function useSignedUrls(paths: string[], bucket: 'inspection' | 'client' | 'receipt' = 'inspection'): Record<string, string> {
   const { store } = useData();
   const key = paths.join('|');
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -26,7 +26,7 @@ export function useSignedUrls(paths: string[], bucket: 'inspection' | 'client' =
       }),
     ).then((pairs) => live && setUrls((prev) => ({ ...prev, ...Object.fromEntries(pairs.filter(([, u]) => u)) })));
     if (remote.length && navigator.onLine !== false) {
-      (bucket === 'client' ? store.clientDocumentUrls(remote) : store.inspectionPhotoUrls(remote)).then((u) => live && setUrls((prev) => ({ ...prev, ...u }))).catch(() => undefined);
+      (bucket === 'client' ? store.clientDocumentUrls(remote) : bucket === 'receipt' ? store.receiptUrls(remote) : store.inspectionPhotoUrls(remote)).then((u) => live && setUrls((prev) => ({ ...prev, ...u }))).catch(() => undefined);
     }
     return () => {
       live = false;

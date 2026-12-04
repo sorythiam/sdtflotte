@@ -189,6 +189,80 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
   };
 }
 
+// src/domain/fuel.ts
+var PAYMENTS = [
+  ["especes", "Esp\xE8ces"],
+  ["carte_carburant", "Carte carburant"],
+  ["mobile_money", "Mobile money"],
+  ["virement", "Virement"],
+  ["autre", "Autre"]
+];
+var paymentLabel = Object.fromEntries(PAYMENTS);
+var ANOMALY_RATIO = 1.25;
+var MIN_HISTORY = 3;
+var MAX_SEGMENT_KM = 5e3;
+var isFuel = (e) => e.kind === "carburant";
+var liters = (e) => e.liters == null ? null : Number(e.liters);
+function fuelSegments(expenses, vehicleId) {
+  const fills = expenses.filter((e) => isFuel(e) && e.vehicleId === vehicleId).sort((a, b) => a.date.localeCompare(b.date) || (a.mileage ?? 0) - (b.mileage ?? 0));
+  const out = [];
+  let anchor = null;
+  let accL = 0;
+  let accAmount = 0;
+  for (const f of fills) {
+    const l = liters(f);
+    if (l == null || f.mileage == null) {
+      anchor = null;
+      continue;
+    }
+    if (anchor && f.mileage <= (anchor.mileage ?? 0)) {
+      anchor = f.fullTank === false ? null : f;
+      accL = 0;
+      accAmount = 0;
+      continue;
+    }
+    if (!anchor) {
+      if (f.fullTank !== false) {
+        anchor = f;
+        accL = 0;
+        accAmount = 0;
+      }
+      continue;
+    }
+    accL += l;
+    accAmount += f.amount;
+    if (f.fullTank !== false) {
+      const km = f.mileage - (anchor.mileage ?? 0);
+      if (km > 0 && km <= MAX_SEGMENT_KM && accL > 0) {
+        out.push({ vehicleId, fromKm: anchor.mileage ?? 0, toKm: f.mileage, km, liters: round2(accL), amount: accAmount, date: f.date, per100: round1(accL / km * 100) });
+      }
+      anchor = f;
+      accL = 0;
+      accAmount = 0;
+    }
+  }
+  return out;
+}
+function fuelAnomaly(expenses, vehicleId) {
+  const segs = fuelSegments(expenses, vehicleId);
+  if (segs.length < MIN_HISTORY + 1) return null;
+  const last = segs[segs.length - 1];
+  const usual = median(segs.slice(0, -1).slice(-10).map((s) => s.per100));
+  if (usual <= 0 || last.per100 < usual * ANOMALY_RATIO) return null;
+  return { vehicleId, segment: last, usual, excess: Math.round((last.per100 / usual - 1) * 100) };
+}
+function cardSpend(expenses, cardId, month) {
+  return expenses.filter((e) => e.fuelCardId === cardId && e.date.startsWith(month)).reduce((n, e) => n + e.amount, 0);
+}
+var cardName = (c) => `${c.provider} \xB7\xB7\xB7\xB7 ${c.last4}${c.label ? ` \xB7 ${c.label}` : ""}`;
+function median(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+var round1 = (n) => Math.round(n * 10) / 10;
+var round2 = (n) => Math.round(n * 100) / 100;
+
 // src/domain/alerts.ts
 var DAY2 = 864e5;
 var OPS = ["direction", "agent"];
@@ -475,6 +549,36 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       detail: `${cName(r.clientId)} \xB7 ${d.method === "wave" ? "Wave" : "Orange Money"} r\xE9f. ${d.reference} \xB7 contrat ${r.number}`
     });
   }
+  if (input.fuel) {
+    const recent = new Date(t - 30 * DAY2).toISOString().slice(0, 10);
+    for (const v of input.vehicles) {
+      const a = fuelAnomaly(input.fuel.expenses, v.id);
+      if (!a || a.segment.date < recent) continue;
+      out.push({
+        id: `conso:${v.id}:${a.segment.date}`,
+        kind: "conso_anormale",
+        level: "attention",
+        link: "/carburant",
+        roles: FIN.concat("mecanicien"),
+        title: `Consommation anormale : ${vLabel(v.id)}`,
+        detail: `${a.segment.per100} L/100 km sur les ${a.segment.km} derniers km, contre ${a.usual} habituellement (+${a.excess} %) : fuite, panne ou plein d\xE9tourn\xE9 ?`
+      });
+    }
+    const month = new Date(t + offsetMin * 6e4).toISOString().slice(0, 7);
+    for (const c of input.fuel.cards.filter((x) => x.active && x.monthlyLimit)) {
+      const spent = cardSpend(input.fuel.expenses, c.id, month);
+      if (spent < (c.monthlyLimit ?? 0)) continue;
+      out.push({
+        id: `carte:${c.id}:${month}`,
+        kind: "carte_plafond",
+        level: "attention",
+        link: "/carburant",
+        roles: FIN,
+        title: `Carte carburant au-dessus du plafond : ${cardName(c)}`,
+        detail: `${fcfa(spent)} ce mois-ci pour un plafond de ${fcfa(c.monthlyLimit ?? 0)}${c.vehicleId ? ` \xB7 ${vLabel(c.vehicleId)}` : ""}`
+      });
+    }
+  }
   return out.sort((a, b) => rank[a.level] - rank[b.level] || a.title.localeCompare(b.title, "fr"));
 }
 function defaultDailyDigest(role) {
@@ -555,7 +659,7 @@ Deno.serve(async (req) => {
     const recipients = (members ?? []).filter((m) => m.email && (m.daily_digest ?? defaultDailyDigest(m.role)));
     if (recipients.length === 0) continue;
     const since = new Date(now.getTime() - 180 * 864e5).toISOString();
-    const [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices] = await Promise.all([
+    const [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices, fuelExpenses, fuelCards] = await Promise.all([
       sb.from("vehicles").select("*").eq("org_id", org.id),
       sb.from("clients").select("*").eq("org_id", org.id),
       sb.from("reservations").select("*").eq("org_id", org.id).or(`status.in.(reservee,en_cours),and(status.eq.terminee,end.gte.${since})`),
@@ -563,9 +667,13 @@ Deno.serve(async (req) => {
       sb.from("maintenances").select("*").eq("org_id", org.id).gte("start", new Date(now.getTime() - 2 * 864e5).toISOString()),
       sb.from("booking_requests").select("id, status, name, category, start, end, created_at").eq("org_id", org.id).eq("status", "nouvelle"),
       sb.from("maintenance_plans").select("*").eq("org_id", org.id).eq("active", true),
-      sb.from("invoices").select("reservation_id, total_ttc").eq("org_id", org.id)
+      sb.from("invoices").select("reservation_id, total_ttc").eq("org_id", org.id),
+      // Carburant : un an de pleins suffit pour la consommation habituelle de chaque véhicule.
+      sb.from("expenses").select("id, vehicle_id, date, kind, amount, mileage, liters, full_tank, fuel_card_id").eq("org_id", org.id).eq("kind", "carburant").gte("date", new Date(now.getTime() - 400 * 864e5).toISOString().slice(0, 10)),
+      sb.from("fuel_cards").select("*").eq("org_id", org.id).eq("active", true)
     ]);
     const failed = [vehicles, clients, reservations, payments, maintenances, requests, plans, invoices].find((r) => r.error);
+    const fuel = fuelExpenses.error || fuelCards.error ? void 0 : { expenses: toApp(fuelExpenses.data), cards: toApp(fuelCards.data) };
     if (failed) {
       report.push({ org: org.name, error: failed.error.message });
       continue;
@@ -580,7 +688,8 @@ Deno.serve(async (req) => {
         maintenances: toApp(maintenances.data),
         bookingRequests: toApp(requests.data),
         plans: toApp(plans.data),
-        invoices: toApp(invoices.data)
+        invoices: toApp(invoices.data),
+        fuel
       },
       now,
       offset

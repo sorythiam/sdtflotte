@@ -116,3 +116,21 @@ describe('récapitulatif email', () => {
     expect(e.text).toContain('Retour en retard');
   });
 });
+
+describe('alertes carburant', () => {
+  const fill = (date: string, mileage: number, liters: number, amount = 40000, fuelCardId: string | null = null) => ({
+    id: `f-${date}`, vehicleId: 'v1', date, kind: 'carburant' as const, amount, label: null, mileage, reservationId: null, liters, fullTank: true, fuelCardId,
+  });
+  it('consommation anormale récente et carte au-dessus de son plafond, pour la direction et le comptable', () => {
+    const expenses = [
+      fill('2026-10-01', 10000, 40), fill('2026-10-08', 10500, 40), fill('2026-10-15', 11000, 40), fill('2026-10-22', 11500, 40),
+      fill('2026-11-10', 12000, 56, 150000, 'card'), { ...fill('2026-11-15', 0, 0, 80000, 'card'), mileage: null, liters: null },
+    ];
+    const cards = [{ id: 'card', provider: 'Shell', label: null, last4: '1234', vehicleId: 'v1', driverId: null, monthlyLimit: 200000, active: true, createdAt: '' }];
+    const all = buildAlerts({ vehicles: [v('v1')], clients: [], reservations: [], payments: [], maintenances: [], fuel: { expenses, cards } }, NOW, 0);
+    expect(all.map((a) => a.kind)).toEqual(expect.arrayContaining(['conso_anormale', 'carte_plafond']));
+    expect(alertsFor(all, 'comptable').map((a) => a.kind)).toEqual(expect.arrayContaining(['conso_anormale', 'carte_plafond']));
+    expect(alertsFor(all, 'agent').some((a) => a.kind === 'carte_plafond')).toBe(false);
+    expect(digestEmail('SDT', alertsFor(all, 'direction'), 'https://www.yoonfleet.com', '21/11/2026')?.text).toContain('Consommation anormale');
+  });
+});

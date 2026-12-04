@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
+import { FuelImportDialog } from '../components/FuelImportDialog';
 import { byGrade, cardSpend, fuelAnomaly, gradeLabel, gradeOf, fuelByVehicle, mileageIssues, validateFuelCard } from '../domain/fuel';
 import { money, num } from '../domain/format';
 import type { FuelCard } from '../domain/types';
@@ -20,6 +21,7 @@ export function Fuel() {
   const { data, now, can } = useData();
   const [range, setRange] = useState<Range>('mois');
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [card, setCard] = useState<FuelCard | 'new' | null>(null);
   const canWrite = can('direction', 'agent', 'comptable', 'mecanicien');
   const canCards = can('direction', 'comptable');
@@ -58,9 +60,12 @@ export function Fuel() {
           </p>
         </div>
         {canWrite && (
-          <button className="btn btn-primary" onClick={() => setAdding(true)} disabled={data.vehicles.length === 0}>
-            Enregistrer un plein
-          </button>
+          <div className="row" style={{ gap: 8 }}>
+            {canCards && <button className="btn" onClick={() => setImporting(true)} disabled={data.vehicles.length === 0}>Importer un relevé</button>}
+            <button className="btn btn-primary" onClick={() => setAdding(true)} disabled={data.vehicles.length === 0}>
+              Enregistrer un plein
+            </button>
+          </div>
         )}
       </header>
 
@@ -190,6 +195,7 @@ export function Fuel() {
       </section>
 
       {adding && <ExpenseDialog expense={null} canDelete={false} defaultVehicle="" defaultKind="carburant" onClose={() => setAdding(false)} />}
+      {importing && <FuelImportDialog onClose={() => setImporting(false)} />}
       {card && <CardDialog card={card === 'new' ? null : card} onClose={() => setCard(null)} />}
     </>
   );

@@ -347,6 +347,8 @@ export interface Expense {
   fullTank?: boolean; // plein complet : sert au calcul de consommation plein à plein
   payment?: ExpensePayment | null;
   fuelCardId?: string | null;
+  receiptPath?: string | null; // justificatif : photo du ticket ou facture PDF (espace privé)
+  importRef?: string | null; // ligne de relevé de carte carburant importée
 }
 
 export type ExpensePayment = 'especes' | 'carte_carburant' | 'mobile_money' | 'virement' | 'autre';
