@@ -634,6 +634,92 @@ ${list.map(
   return { subject, text, html };
 }
 
+// src/domain/activation.ts
+var NUDGE_DAYS = [3, 10, 30];
+var NUDGE_GAP_DAYS = 7;
+function nextNudge(c, now) {
+  const DAY3 = 864e5;
+  const last = Date.parse(c.lastSignInAt ?? c.memberSince);
+  const lastSent = c.sent.reduce((m, s) => Math.max(m, Date.parse(s.sentAt)), 0);
+  if (lastSent && last > lastSent) return null;
+  const idle = (now.getTime() - last) / DAY3;
+  const step = c.sent.length + 1;
+  if (step > NUDGE_DAYS.length) return null;
+  if (idle < NUDGE_DAYS[step - 1]) return null;
+  if (lastSent && now.getTime() - lastSent < NUDGE_GAP_DAYS * DAY3) return null;
+  return step;
+}
+var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var SUBJECTS = {
+  1: (org, first) => `${first ? `${first}, votre` : "Votre"} espace Yoon Fleet ${org} vous attend`,
+  2: (org) => `${org} : vos locations, vos paiements et votre flotte au m\xEAme endroit`,
+  3: (org) => `Toujours partant pour g\xE9rer ${org} sur Yoon Fleet ?`
+};
+var INTROS = {
+  1: "Votre compte est pr\xEAt, mais vous ne l\u2019avez pas encore utilis\xE9. En quelques minutes, vous avez toute l\u2019activit\xE9 sous les yeux, depuis votre t\xE9l\xE9phone.",
+  2: "Les agences qui utilisent Yoon Fleet chaque jour gagnent surtout du temps et de la tranquillit\xE9 : plus de cahier, plus de double r\xE9servation, plus de caution oubli\xE9e.",
+  3: "C\u2019est notre dernier message de rappel. Votre espace reste ouvert : il vous suffit de vous connecter."
+};
+var BENEFITS = [
+  ["Aujourd\u2019hui en un coup d\u2019\u0153il", "qui part, qui rentre, qui est en retard et qui n\u2019a pas pay\xE9."],
+  ["Z\xE9ro double r\xE9servation", "le planning bloque un v\xE9hicule d\xE9j\xE0 lou\xE9."],
+  ["Contrats et \xE9tats des lieux photo", "sign\xE9s par le client au d\xE9part et au retour : fini les rayures contest\xE9es."],
+  ["Paiements suivis", "acomptes Wave et Orange Money, soldes, cautions \xE0 rendre, relances WhatsApp en un clic."],
+  ["Flotte sous contr\xF4le", "entretiens, pneus, carburant et rentabilit\xE9 de chaque v\xE9hicule."]
+];
+var STEPS = ["Ouvrez l\u2019\xE9cran \xAB Aujourd\u2019hui \xBB pour voir la journ\xE9e.", "Enregistrez une r\xE9servation en moins d\u2019une minute.", "Recevez chaque matin vos d\xE9parts, retours et impay\xE9s par e-mail (r\xE9glable dans Param\xE8tres)."];
+function nudgeEmail(p) {
+  const base = p.appUrl.replace(/\/$/, "");
+  const first = p.firstName?.trim() || null;
+  const hello = first ? `Bonjour ${first},` : "Bonjour,";
+  const login = `${base}/?connexion=1`;
+  const subject = SUBJECTS[p.step]?.(p.orgName, first) ?? SUBJECTS[1](p.orgName, first);
+  const intro = INTROS[p.step] ?? INTROS[1];
+  const by = p.invitedBy ? `${p.invitedBy} a cr\xE9\xE9 votre acc\xE8s \xE0 l\u2019espace ${p.orgName}.` : `Un acc\xE8s \xE0 l\u2019espace ${p.orgName} a \xE9t\xE9 cr\xE9\xE9 pour vous.`;
+  const text = [
+    hello,
+    "",
+    `${by} ${intro}`,
+    "",
+    "Ce que Yoon Fleet fait pour vous :",
+    ...BENEFITS.map(([t, d]) => `- ${t} : ${d}`),
+    "",
+    "Pour bien d\xE9marrer :",
+    ...STEPS.map((s, i) => `${i + 1}. ${s}`),
+    "",
+    `Se connecter : ${login}`,
+    `Identifiant : ${p.email}`,
+    "Mot de passe oubli\xE9 ? Utilisez \xAB Mot de passe oubli\xE9 \xBB sur la page de connexion.",
+    "",
+    "Une question ? R\xE9pondez simplement \xE0 cet e-mail.",
+    "",
+    "L\u2019\xE9quipe Yoon Fleet",
+    "",
+    `Vous recevez ce message car un compte Yoon Fleet a \xE9t\xE9 cr\xE9\xE9 pour vous par ${p.orgName}. ${p.step >= 3 ? "C\u2019est le dernier rappel." : "Nous ne vous \xE9crirons plus d\xE8s votre premi\xE8re connexion."}`
+  ].join("\n");
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc2(p.orgName)}</div></td></tr>
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 12px;font-size:16px">${esc2(hello)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">${esc2(by)} ${esc2(intro)}</p>
+</td></tr>
+<tr><td style="padding:4px 28px 8px"><a href="${esc2(login)}"><img src="${esc2(base)}/email/apercu.jpg" width="544" alt="Le tableau de bord Yoon Fleet : v\xE9hicules disponibles, retours du jour, encaissements et alertes" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
+<tr><td style="padding:16px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ce que Yoon Fleet fait pour vous</div></td></tr>
+${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-left:4px solid #F7C21B;padding:2px 0 2px 12px;font-size:14px;line-height:1.5"><strong>${esc2(t)}</strong> : ${esc2(d)}</div></td></tr>`).join("\n")}
+<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Pour bien d\xE9marrer, 5 minutes suffisent</div></td></tr>
+<tr><td style="padding:4px 28px 8px"><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">${STEPS.map((s) => `<li>${esc2(s)}</li>`).join("")}</ol></td></tr>
+<tr><td style="padding:20px 28px 8px"><a href="${esc2(login)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ouvrir mon espace Yoon Fleet</a>
+<div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc2(p.email)}</strong> \xB7 mot de passe oubli\xE9 ? Utilisez \xAB Mot de passe oubli\xE9 \xBB sur la page de connexion.</div></td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">Une question ? R\xE9pondez simplement \xE0 cet e-mail, nous vous aidons \xE0 d\xE9marrer.<br><br>L\u2019\xE9quipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car un compte Yoon Fleet a \xE9t\xE9 cr\xE9\xE9 pour vous par ${esc2(p.orgName)}. ${p.step >= 3 ? "C\u2019est le dernier rappel." : "Nous ne vous \xE9crirons plus d\xE8s votre premi\xE8re connexion."}</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+
 // supabase/functions/daily-digest/source.ts
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toApp = (rows) => (rows ?? []).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [camel(k), v])));
@@ -654,7 +740,7 @@ Deno.serve(async (req) => {
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
   const report = [];
-  for (const org of orgs ?? []) {
+  for (const org of body.only === "nudges" ? [] : orgs ?? []) {
     const { data: members } = await sb.from("memberships").select("user_id, email, role, daily_digest").eq("org_id", org.id);
     const recipients = (members ?? []).filter((m) => m.email && (m.daily_digest ?? defaultDailyDigest(m.role)));
     if (recipients.length === 0) continue;
@@ -724,6 +810,43 @@ Deno.serve(async (req) => {
       }
       await sb.from("digest_log").update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day2 });
       report.push({ org: org.name, to: m.email, subject: mail.subject, sent: true });
+    }
+  }
+  for (const org of body.only === "digest" ? [] : orgs ?? []) {
+    const [{ data: members, error: mErr }, { data: logs, error: lErr }] = await Promise.all([
+      sb.from("memberships").select("user_id, email, created_at, first_name").eq("org_id", org.id),
+      sb.from("nudge_log").select("user_id, step, sent_at").eq("org_id", org.id)
+    ]);
+    if (mErr || lErr) {
+      report.push({ org: org.name, nudges: `indisponible : ${(mErr ?? lErr).message}` });
+      continue;
+    }
+    for (const m of members ?? []) {
+      if (!m.email || body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase()) continue;
+      const { data: u } = await sb.auth.admin.getUserById(m.user_id);
+      const sent = (logs ?? []).filter((l) => l.user_id === m.user_id).map((l) => ({ step: l.step, sentAt: l.sent_at }));
+      const step = nextNudge({ userId: m.user_id, email: m.email, lastSignInAt: u?.user?.last_sign_in_at ?? null, memberSince: m.created_at, sent }, now);
+      if (!step) continue;
+      const mail = nudgeEmail({ step, orgName: org.name, email: m.email, firstName: m.first_name, appUrl });
+      if (dryRun) {
+        report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, simulated: true });
+        continue;
+      }
+      const { data: claimed } = await sb.from("nudge_log").upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: "user_id,step", ignoreDuplicates: true }).select("user_id");
+      if (!claimed?.length) continue;
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get("SUPPORT_EMAIL") ?? "contact@yoonfleet.com", subject: mail.subject, html: mail.html, text: mail.text })
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        await sb.from("nudge_log").delete().match({ user_id: m.user_id, step });
+        report.push({ org: org.name, to: m.email, nudge: step, error: out.message ?? `HTTP ${res.status}` });
+        continue;
+      }
+      await sb.from("nudge_log").update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
+      report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, sent: true });
     }
   }
   return json({ dryRun, at: now.toISOString(), results: report });

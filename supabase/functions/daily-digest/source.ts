@@ -3,11 +3,13 @@
 // pour réutiliser exactement les mêmes règles que l'application (src/domain/alerts.ts).
 //
 // Appel : POST, en-tête x-cron-secret (secret rangé dans le coffre Supabase).
-// Corps facultatif : { "dryRun": true, "orgId": "..." }.
+// Corps facultatif : { "dryRun": true, "orgId": "...", "only": "digest" | "nudges", "userEmail": "..." }.
+// Après le récapitulatif, relance les membres qui n'utilisent pas leur compte (src/domain/activation.ts).
 // Sans RESEND_API_KEY, la fonction calcule tout mais n'envoie rien (simulation).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { alertsFor, buildAlerts, COUNTRY_UTC_OFFSET, defaultDailyDigest, digestEmail, localDay } from '../../../src/domain/alerts';
+import { nextNudge, nudgeEmail } from '../../../src/domain/activation';
 import type { Role } from '../../../src/domain/types';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (req: Request) => Promise<Response>): void };
@@ -24,7 +26,7 @@ Deno.serve(async (req) => {
   const { data: ok } = await sb.rpc('daily_digest_secret_ok', { p: req.headers.get('x-cron-secret') ?? '' });
   if (ok !== true) return json({ error: 'Non autorisé' }, 401);
 
-  const body = (await req.json().catch(() => ({}))) as { dryRun?: boolean; orgId?: string };
+  const body = (await req.json().catch(() => ({}))) as { dryRun?: boolean; orgId?: string; only?: 'digest' | 'nudges'; userEmail?: string };
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const dryRun = body.dryRun === true || !apiKey;
   const from = Deno.env.get('ALERTS_FROM') ?? 'Yoon Fleet <onboarding@resend.dev>';
@@ -37,7 +39,7 @@ Deno.serve(async (req) => {
   if (error) return json({ error: error.message }, 500);
 
   const report: unknown[] = [];
-  for (const org of orgs ?? []) {
+  for (const org of body.only === 'nudges' ? [] : orgs ?? []) {
     const { data: members } = await sb.from('memberships').select('user_id, email, role, daily_digest').eq('org_id', org.id);
     const recipients = (members ?? []).filter((m) => m.email && (m.daily_digest ?? defaultDailyDigest(m.role as Role)));
     if (recipients.length === 0) continue;
@@ -115,6 +117,48 @@ Deno.serve(async (req) => {
       }
       await sb.from('digest_log').update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day });
       report.push({ org: org.name, to: m.email, subject: mail.subject, sent: true });
+    }
+  }
+
+  // Relances d'activation : au plus trois e-mails à un membre qui ne se connecte pas.
+  for (const org of body.only === 'digest' ? [] : orgs ?? []) {
+    const [{ data: members, error: mErr }, { data: logs, error: lErr }] = await Promise.all([
+      sb.from('memberships').select('user_id, email, created_at, first_name').eq('org_id', org.id),
+      sb.from('nudge_log').select('user_id, step, sent_at').eq('org_id', org.id),
+    ]);
+    if (mErr || lErr) {
+      report.push({ org: org.name, nudges: `indisponible : ${(mErr ?? lErr)!.message}` });
+      continue;
+    }
+    for (const m of members ?? []) {
+      if (!m.email || (body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase())) continue;
+      const { data: u } = await sb.auth.admin.getUserById(m.user_id);
+      const sent = (logs ?? []).filter((l) => l.user_id === m.user_id).map((l) => ({ step: l.step as number, sentAt: l.sent_at as string }));
+      const step = nextNudge({ userId: m.user_id, email: m.email, lastSignInAt: u?.user?.last_sign_in_at ?? null, memberSince: m.created_at, sent }, now);
+      if (!step) continue;
+      const mail = nudgeEmail({ step, orgName: org.name, email: m.email, firstName: m.first_name, appUrl });
+      if (dryRun) {
+        report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, simulated: true });
+        continue;
+      }
+      const { data: claimed } = await sb
+        .from('nudge_log')
+        .upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: 'user_id,step', ignoreDuplicates: true })
+        .select('user_id');
+      if (!claimed?.length) continue;
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get('SUPPORT_EMAIL') ?? 'contact@yoonfleet.com', subject: mail.subject, html: mail.html, text: mail.text }),
+      });
+      const out = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+      if (!res.ok) {
+        await sb.from('nudge_log').delete().match({ user_id: m.user_id, step });
+        report.push({ org: org.name, to: m.email, nudge: step, error: out.message ?? `HTTP ${res.status}` });
+        continue;
+      }
+      await sb.from('nudge_log').update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
+      report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, sent: true });
     }
   }
 
