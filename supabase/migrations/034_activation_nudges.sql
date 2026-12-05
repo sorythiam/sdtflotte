@@ -1,5 +1,5 @@
 -- Yoon Fleet — relances d'activation : un membre qui n'utilise pas son compte reçoit au plus
--- trois e-mails (J+3, J+10, J+30). Le journal évite tout double envoi. Prénom facultatif pour personnaliser.
+-- trois e-mails (J+3, J+10, J+17). Le journal évite tout double envoi. Prénom facultatif pour personnaliser.
 
 alter table public.memberships
   add column if not exists first_name text check (first_name is null or length(first_name) <= 60);

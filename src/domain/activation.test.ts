@@ -18,7 +18,8 @@ describe('relances d’activation', () => {
     expect(nextNudge(cand(11), NOW)).toBe(1);
     expect(nextNudge(cand(11, [[1, 3]]), NOW)).toBeNull();
     expect(nextNudge(cand(11, [[1, 8]]), NOW)).toBe(2);
-    expect(nextNudge(cand(31, [[1, 20], [2, 10]]), NOW)).toBe(3);
+    expect(nextNudge(cand(18, [[1, 15], [2, 8]]), NOW)).toBe(3);
+    expect(nextNudge(cand(16, [[1, 13], [2, 7]]), NOW)).toBeNull();
   });
   it('s’arrête après trois relances, ou dès que la personne se connecte', () => {
     expect(nextNudge(cand(60, [[1, 50], [2, 40], [3, 20]]), NOW)).toBeNull();

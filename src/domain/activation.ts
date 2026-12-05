@@ -1,7 +1,7 @@
 // Relances d'activation : un membre de l'équipe qui n'utilise pas son compte reçoit au plus
-// trois e-mails (J+3, J+10, J+30 sans connexion), avec ce que Yoon Fleet lui apporte.
+// trois e-mails (J+3, J+10, J+17 sans connexion, une semaine d'écart), avec ce que Yoon Fleet lui apporte.
 
-export const NUDGE_DAYS = [3, 10, 30] as const;
+export const NUDGE_DAYS = [3, 10, 17] as const;
 /** Délai minimum entre deux relances, même si plusieurs paliers sont atteints d'un coup. */
 export const NUDGE_GAP_DAYS = 7;
 

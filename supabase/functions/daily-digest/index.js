@@ -635,7 +635,7 @@ ${list.map(
 }
 
 // src/domain/activation.ts
-var NUDGE_DAYS = [3, 10, 30];
+var NUDGE_DAYS = [3, 10, 17];
 var NUDGE_GAP_DAYS = 7;
 function nextNudge(c, now) {
   const DAY3 = 864e5;
