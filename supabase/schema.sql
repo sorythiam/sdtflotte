@@ -15,7 +15,7 @@ create table public.organizations (
   currency text not null default 'XOF',
   plan text not null default 'pro' check (plan in ('essentiel', 'pro', 'entreprise')),
   vehicle_quota int not null default 5 check (vehicle_quota > 0),
-  trial_ends_at timestamptz default (now() + interval '30 days'),
+  trial_ends_at timestamptz default (now() + interval '20 days'),
   created_at timestamptz not null default now()
 );
 

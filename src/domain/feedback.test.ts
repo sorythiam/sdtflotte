@@ -30,9 +30,10 @@ describe('avis des loueurs', () => {
 
   it('invite à donner son avis après 10 jours d’utilisation, une seule fois', () => {
     const now = new Date('2026-12-20T10:00:00Z');
-    expect(shouldAskFeedback('2027-01-15T10:00:00Z', now, false)).toBe(false); // 4 jours d'essai
-    expect(shouldAskFeedback('2027-01-05T10:00:00Z', now, false)).toBe(true); // 14 jours
-    expect(shouldAskFeedback('2027-01-05T10:00:00Z', now, true)).toBe(false);
+    // Essai de 20 jours : fin le 5 janvier = début le 16 décembre (4 jours d'utilisation).
+    expect(shouldAskFeedback('2027-01-05T10:00:00Z', now, false)).toBe(false);
+    expect(shouldAskFeedback('2026-12-26T10:00:00Z', now, false)).toBe(true); // 14 jours
+    expect(shouldAskFeedback('2026-12-26T10:00:00Z', now, true)).toBe(false);
   });
 
   it('calcule la satisfaction : part de 4 et 5, la note la plus récente par entreprise', () => {

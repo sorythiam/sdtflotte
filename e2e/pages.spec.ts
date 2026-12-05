@@ -151,8 +151,8 @@ test('la page d’accueil mène à l’inscription, qui demande le nom et le Wha
   await page.goto('/?utm_source=facebook&utm_campaign=lancement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre flotte, sur la bonne route.');
   await expect(page.getByText('Pensé pour le terrain :')).toBeVisible();
-  await page.getByRole('link', { name: 'Essai gratuit 30 jours' }).click();
-  await expect(page.getByRole('tab', { name: 'Essai gratuit 30 jours' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('link', { name: 'Essai gratuit 20 jours' }).click();
+  await expect(page.getByRole('tab', { name: 'Essai gratuit 20 jours' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByLabel('Numéro WhatsApp')).toBeVisible();
   await expect(page.getByLabel('Votre nom')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('yoonfleet-utm'))).toBe('facebook|lancement');
@@ -164,7 +164,7 @@ test('un loueur guinéen choisit le franc guinéen : abonnement en GNF, réglé 
   await page.goto('/?essai=1');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole('tab', { name: 'Essai gratuit 30 jours' }).click();
+  await page.getByRole('tab', { name: 'Essai gratuit 20 jours' }).click();
   await page.getByLabel('Nom de votre entreprise').fill('Conakry Auto');
   await page.getByLabel('Pays').selectOption('GN');
   await expect(page.getByLabel('Devise')).toHaveValue('GNF');

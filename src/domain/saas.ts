@@ -9,6 +9,9 @@ const DAY = 86400000;
 
 /** Jours accordés après l'échéance avant que le compte passe en lecture seule. */
 export const GRACE_DAYS = 7;
+/** Essai gratuit : durée et nombre de véhicules (la base applique les mêmes valeurs, migration 035). */
+export const TRIAL_DAYS = 20;
+export const TRIAL_VEHICLES = 5;
 /** Rappel de renouvellement : annuel 30 jours avant, mensuel 5 jours avant. */
 export const NOTICE_DAYS: Record<Billing, number> = { annuel: 30, mensuel: 5 };
 /** TVA sur l'abonnement : taux normal du pays de la société éditrice. */

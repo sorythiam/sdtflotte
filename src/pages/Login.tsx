@@ -1,3 +1,4 @@
+import { TRIAL_DAYS } from '../domain/saas';
 import { useEffect, useState, type FormEvent } from 'react';
 import { utmFrom } from '../domain/platform';
 import { COUNTRIES } from '../domain/countries';
@@ -147,7 +148,7 @@ export function Login() {
             </button>
           ) : (
             <button type="button" role="tab" aria-selected={tab === 'signup'} onClick={() => setTab('signup')}>
-              Essai gratuit 30 jours
+              Essai gratuit {TRIAL_DAYS} jours
             </button>
           )}
         </div>

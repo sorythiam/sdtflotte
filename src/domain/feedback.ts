@@ -1,3 +1,4 @@
+import { TRIAL_DAYS } from './saas';
 // Avis des loueurs. Deux mesures classiques :
 // - adéquation produit-marché (PMF) : part de « très déçu » si Yoon Fleet disparaissait ;
 //   au-delà de 40 %, le produit a trouvé son marché ;
@@ -65,7 +66,7 @@ export function npsScore(rows: FeedbackRow[]): { score: number | null; answered:
 /** Invitation à donner son avis : après 10 jours d'utilisation, puis plus jamais une fois répondu ou fermée. */
 export function shouldAskFeedback(trialEndsAt: string | null | undefined, now: Date, dismissed: boolean): boolean {
   if (dismissed || !trialEndsAt) return false;
-  const started = Date.parse(trialEndsAt) - 30 * 86400000;
+  const started = Date.parse(trialEndsAt) - TRIAL_DAYS * 86400000;
   return now.getTime() - started >= 10 * 86400000;
 }
 

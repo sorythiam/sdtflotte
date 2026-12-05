@@ -1,3 +1,4 @@
+import { TRIAL_DAYS, TRIAL_VEHICLES } from '../domain/saas';
 import { useEffect } from 'react';
 import { Logo } from '../components/ui';
 import { utmFrom } from '../domain/platform';
@@ -22,7 +23,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Faut-il un ordinateur ?', a: 'Non. Yoon Fleet fonctionne sur téléphone, tablette et ordinateur. Les états des lieux se font même sans réseau et partent dès que la connexion revient.' },
   { q: 'Je n’ai pas le temps de tout saisir.', a: 'Un conseiller vous appelle après l’inscription et saisit vos véhicules avec vous, à partir de votre Excel ou de votre cahier. Comptez vingt minutes.' },
   { q: 'Mes données m’appartiennent-elles ?', a: 'Oui. Vous les exportez à tout moment : clients, contrats, factures et journal comptable SYSCOHADA, pour Sage ou Odoo.' },
-  { q: 'Et après l’essai ?', a: 'Vous choisissez une formule et payez par Wave, Orange Money ou carte. Sans abonnement, l’accès est suspendu mais vos données sont conservées : elles réapparaissent dès le paiement. Aucune carte bancaire n’est demandée pour l’essai.' },
+  { q: 'Et après l’essai ?', a: `Vous choisissez une formule et payez par Wave, Orange Money ou carte. Sans abonnement, l’accès est suspendu mais vos données sont conservées : elles réapparaissent dès le paiement. Aucune carte bancaire n’est demandée pour l’essai, qui dure ${TRIAL_DAYS} jours et couvre jusqu’à ${TRIAL_VEHICLES} véhicules.` },
   { q: 'Dans quels pays ?', a: 'Yoon Fleet s’utilise en ligne, depuis n’importe quel pays. À l’inscription, vous choisissez votre devise ; toute l’application travaille ensuite dans cette devise. Devises disponibles aujourd’hui : franc CFA (XOF et XAF), franc guinéen (GNF) et ouguiya (MRU). D’autres arrivent.' },
 ];
 
@@ -70,7 +71,7 @@ export function Landing() {
               Réservations, contrats, états des lieux, paiements Wave et Orange Money, chauffeurs et rentabilité : toute votre agence de location dans votre téléphone.
             </p>
             <div className="lp-cta">
-              <a href={trial} className="btn btn-primary">Essai gratuit 30 jours</a>
+              <a href={trial} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
               {wa && <a href={wa} className="btn" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a>}
             </div>
             <p className="lp-small">Sans carte bancaire. Un conseiller vous appelle pour configurer votre espace avec vous.</p>
@@ -155,7 +156,7 @@ export function Landing() {
 
         <section className="lp-final">
           <h2>Essayez Yoon Fleet sur vos vrais véhicules</h2>
-          <p>30 jours gratuits, accompagnés par un conseiller.</p>
+          <p>{TRIAL_DAYS} jours gratuits jusqu’à {TRIAL_VEHICLES} véhicules, accompagnés par un conseiller. Sans carte bancaire.</p>
           <p className="lp-mail">Une question ? Écrivez-nous à <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
           <div className="lp-cta lp-center">
             <a href={trial} className="btn btn-primary">Créer mon espace</a>
