@@ -673,6 +673,7 @@ function nudgeEmail(p) {
   const first = p.firstName?.trim() || null;
   const hello = first ? `Bonjour ${first},` : "Bonjour,";
   const login = `${base}/?connexion=1`;
+  const reset = `${base}/?oubli=1&email=${encodeURIComponent(p.email)}`;
   const subject = SUBJECTS[p.step]?.(p.orgName, first) ?? SUBJECTS[1](p.orgName, first);
   const intro = INTROS[p.step] ?? INTROS[1];
   const by = p.invitedBy ? `${p.invitedBy} a cr\xE9\xE9 votre acc\xE8s \xE0 l\u2019espace ${p.orgName}.` : `Un acc\xE8s \xE0 l\u2019espace ${p.orgName} a \xE9t\xE9 cr\xE9\xE9 pour vous.`;
@@ -689,7 +690,9 @@ function nudgeEmail(p) {
     "",
     `Se connecter : ${login}`,
     `Identifiant : ${p.email}`,
-    "Mot de passe oubli\xE9 ? Utilisez \xAB Mot de passe oubli\xE9 \xBB sur la page de connexion.",
+    "",
+    `Vous ne retrouvez plus votre mot de passe ? Recevez un lien pour en choisir un nouveau : ${reset}`,
+    "Votre espace vous attend avec toutes ses donn\xE9es.",
     "",
     "Une question ? R\xE9pondez simplement \xE0 cet e-mail.",
     "",
@@ -713,7 +716,8 @@ ${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-
 <tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Pour bien d\xE9marrer, 5 minutes suffisent</div></td></tr>
 <tr><td style="padding:4px 28px 8px"><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">${STEPS.map((s) => `<li>${esc2(s)}</li>`).join("")}</ol></td></tr>
 <tr><td style="padding:20px 28px 8px"><a href="${esc2(login)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ouvrir mon espace Yoon Fleet</a>
-<div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc2(p.email)}</strong> \xB7 mot de passe oubli\xE9 ? Utilisez \xAB Mot de passe oubli\xE9 \xBB sur la page de connexion.</div></td></tr>
+<div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc2(p.email)}</strong></div></td></tr>
+<tr><td style="padding:8px 28px 4px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5"><strong>Vous ne retrouvez plus votre mot de passe ?</strong> Pas besoin de cr\xE9er un nouveau compte : <a href="${esc2(reset)}" style="color:#7A5600;font-weight:bold">recevez un lien pour en choisir un nouveau</a>. Votre espace vous attend avec toutes ses donn\xE9es.</div></td></tr>
 <tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">Une question ? R\xE9pondez simplement \xE0 cet e-mail, nous vous aidons \xE0 d\xE9marrer.<br><br>L\u2019\xE9quipe Yoon Fleet</td></tr>
 <tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car un compte Yoon Fleet a \xE9t\xE9 cr\xE9\xE9 pour vous par ${esc2(p.orgName)}. ${p.step >= 3 ? "C\u2019est le dernier rappel." : "Nous ne vous \xE9crirons plus d\xE8s votre premi\xE8re connexion."}</td></tr>
 </table></td></tr></table></body></html>`;

@@ -58,6 +58,7 @@ export function nudgeEmail(p: { step: number; orgName: string; email: string; fi
   const first = p.firstName?.trim() || null;
   const hello = first ? `Bonjour ${first},` : 'Bonjour,';
   const login = `${base}/?connexion=1`;
+  const reset = `${base}/?oubli=1&email=${encodeURIComponent(p.email)}`;
   const subject = SUBJECTS[p.step]?.(p.orgName, first) ?? SUBJECTS[1](p.orgName, first);
   const intro = INTROS[p.step] ?? INTROS[1];
   const by = p.invitedBy ? `${p.invitedBy} a créé votre accès à l’espace ${p.orgName}.` : `Un accès à l’espace ${p.orgName} a été créé pour vous.`;
@@ -75,7 +76,9 @@ export function nudgeEmail(p: { step: number; orgName: string; email: string; fi
     '',
     `Se connecter : ${login}`,
     `Identifiant : ${p.email}`,
-    'Mot de passe oublié ? Utilisez « Mot de passe oublié » sur la page de connexion.',
+    '',
+    `Vous ne retrouvez plus votre mot de passe ? Recevez un lien pour en choisir un nouveau : ${reset}`,
+    'Votre espace vous attend avec toutes ses données.',
     '',
     'Une question ? Répondez simplement à cet e-mail.',
     '',
@@ -100,7 +103,8 @@ ${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-
 <tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Pour bien démarrer, 5 minutes suffisent</div></td></tr>
 <tr><td style="padding:4px 28px 8px"><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">${STEPS.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></td></tr>
 <tr><td style="padding:20px 28px 8px"><a href="${esc(login)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ouvrir mon espace Yoon Fleet</a>
-<div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc(p.email)}</strong> · mot de passe oublié ? Utilisez « Mot de passe oublié » sur la page de connexion.</div></td></tr>
+<div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc(p.email)}</strong></div></td></tr>
+<tr><td style="padding:8px 28px 4px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5"><strong>Vous ne retrouvez plus votre mot de passe ?</strong> Pas besoin de créer un nouveau compte : <a href="${esc(reset)}" style="color:#7A5600;font-weight:bold">recevez un lien pour en choisir un nouveau</a>. Votre espace vous attend avec toutes ses données.</div></td></tr>
 <tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">Une question ? Répondez simplement à cet e-mail, nous vous aidons à démarrer.<br><br>L’équipe Yoon Fleet</td></tr>
 <tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car un compte Yoon Fleet a été créé pour vous par ${esc(p.orgName)}. ${p.step >= 3 ? 'C’est le dernier rappel.' : 'Nous ne vous écrirons plus dès votre première connexion.'}</td></tr>
 </table></td></tr></table></body></html>`;

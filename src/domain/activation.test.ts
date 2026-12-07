@@ -31,6 +31,9 @@ describe('relances d’activation', () => {
     expect(m.text).toContain('Bonjour Coura,');
     expect(m.text).toContain('https://www.yoonfleet.com/?connexion=1');
     expect(m.html).toContain('coura@sdt.sn');
+    // Mot de passe oublié : lien direct vers la réinitialisation, adresse pré-remplie.
+    expect(m.text).toContain('https://www.yoonfleet.com/?oubli=1&email=coura%40sdt.sn');
+    expect(m.html).toContain('Pas besoin de créer un nouveau compte');
     expect(nudgeEmail({ step: 3, orgName: 'SDT', email: 'x@y.sn', appUrl: 'https://www.yoonfleet.com' }).text).toContain('dernier rappel');
   });
 });

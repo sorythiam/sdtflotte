@@ -23,7 +23,8 @@ export function Login() {
   const [currency, setCurrencyCode] = useState<CurrencyCode>('XOF');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [forgot, setForgot] = useState(false);
+  // Lien « mot de passe oublié » des e-mails : ouvre directement la réinitialisation.
+  const [forgot, setForgot] = useState(params.has('oubli'));
   const [sent, setSent] = useState(false);
   const demo = store.mode === 'demo';
 

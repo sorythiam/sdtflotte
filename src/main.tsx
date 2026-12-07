@@ -127,7 +127,7 @@ function App() {
   if (!session) {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
     const q = new URLSearchParams(window.location.search);
-    const wantsForm = ['connexion', 'essai', 'invitation', 'email'].some((k) => q.has(k)) || window.location.hash.includes('access_token');
+    const wantsForm = ['connexion', 'essai', 'invitation', 'email', 'oubli'].some((k) => q.has(k)) || window.location.hash.includes('access_token');
     if (pathname === '/' && !wantsForm) return <Landing />;
     return <Login />;
   }

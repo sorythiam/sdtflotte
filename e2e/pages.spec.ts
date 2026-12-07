@@ -345,3 +345,9 @@ test('carburant : import d’un relevé de cartes, puis justificatif joint à un
   await expect(page.locator('table.data').getByText('Justificatif').first()).toBeVisible();
   check();
 });
+
+test('lien « mot de passe oublié » des e-mails : réinitialisation ouverte, adresse pré-remplie', async ({ page }) => {
+  await page.goto('/?oubli=1&email=coura%40sdt.sn');
+  await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
+  await expect(page.locator('input[type=email]')).toHaveValue('coura@sdt.sn');
+});
