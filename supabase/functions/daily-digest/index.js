@@ -723,6 +723,58 @@ ${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
+function welcomeEmail(p) {
+  const base = p.appUrl.replace(/\/$/, "");
+  const name = p.contactName?.trim() || null;
+  const hello = name ? `Bonjour ${name},` : "Bonjour,";
+  const links = [
+    ["Ajoutez votre premier v\xE9hicule", `${base}/vehicules`, "1 minute : la marque, le mod\xE8le, l\u2019immatriculation et le prix par jour."],
+    ["Enregistrez une r\xE9servation", `${base}/reservations`, "le planning se remplit et bloque les doubles r\xE9servations."],
+    ["Invitez un coll\xE8gue", `${base}/equipe`, "chacun garde son propre acc\xE8s, avec les bons droits."]
+  ];
+  const days = `${p.daysLeft} jour${p.daysLeft > 1 ? "s" : ""}`;
+  const subject = `${name ? `${name}, on` : "On"} configure votre espace ${p.orgName} ensemble ?`;
+  const text = [
+    hello,
+    "",
+    `Bienvenue sur Yoon Fleet. Votre essai gratuit a commenc\xE9 : il vous reste ${days} pour tout essayer, sans engagement.`,
+    "",
+    "Le plus long, c\u2019est la premi\xE8re saisie. Nous pouvons la faire avec vous :",
+    "- Envoyez-nous la liste de vos v\xE9hicules (une photo de votre cahier, un fichier Excel ou un simple message) en r\xE9pondant \xE0 cet e-mail : nous vous renvoyons un fichier pr\xEAt \xE0 importer en un clic.",
+    "- Vous pr\xE9f\xE9rez qu\u2019on vous guide ? R\xE9pondez \xAB Appelez-moi \xBB : un conseiller vous appelle pour 15 minutes, au num\xE9ro indiqu\xE9 \xE0 l\u2019inscription.",
+    "",
+    "Ou commencez seule ou seul, en trois \xE9tapes :",
+    ...links.map(([t, u, d], i) => `${i + 1}. ${t} : ${d} ${u}`),
+    "",
+    `Votre entreprise utilise peut-\xEAtre d\xE9j\xE0 Yoon Fleet ? Si un coll\xE8gue vous a d\xE9j\xE0 ouvert un acc\xE8s, inutile de tout ressaisir : retrouvez cet espace avec \xAB Mot de passe oubli\xE9 \xBB : ${base}/?oubli=1`,
+    "",
+    "\xC0 tr\xE8s vite,",
+    "L\u2019\xE9quipe Yoon Fleet"
+  ].join("\n");
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc2(p.orgName)} \xB7 essai gratuit, ${esc2(days)} restants</div></td></tr>
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 12px;font-size:16px">${esc2(hello)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Bienvenue sur Yoon Fleet. Votre essai gratuit a commenc\xE9 : il vous reste <strong>${esc2(days)}</strong> pour tout essayer, sans engagement.</p>
+</td></tr>
+<tr><td style="padding:8px 28px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px">
+<div style="font-size:15px;font-weight:bold;margin-bottom:8px">Le plus long, c\u2019est la premi\xE8re saisie. Nous pouvons la faire avec vous.</div>
+<div style="font-size:14px;line-height:1.55;margin-bottom:8px"><strong>Envoyez-nous la liste de vos v\xE9hicules</strong> (une photo de votre cahier, un fichier Excel ou un simple message) en r\xE9pondant \xE0 cet e-mail : nous vous renvoyons un fichier pr\xEAt \xE0 importer en un clic.</div>
+<div style="font-size:14px;line-height:1.55">Vous pr\xE9f\xE9rez qu\u2019on vous guide ? R\xE9pondez <strong>\xAB Appelez-moi \xBB</strong> : un conseiller vous appelle pour 15 minutes, au num\xE9ro indiqu\xE9 \xE0 l\u2019inscription.</div>
+</div></td></tr>
+<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ou commencez en trois \xE9tapes</div></td></tr>
+${links.map(([t, u, d], i) => `<tr><td style="padding:6px 28px"><a href="${esc2(u)}" style="display:block;text-decoration:none;color:#1F1A14;border-left:4px solid #F7C21B;padding:4px 0 4px 12px;font-size:14px;line-height:1.5"><strong>${i + 1}. ${esc2(t)}</strong> : ${esc2(d)}</a></td></tr>`).join("\n")}
+<tr><td style="padding:20px 28px 8px"><a href="${esc2(links[0][1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ajouter mon premier v\xE9hicule</a></td></tr>
+<tr><td style="padding:16px 28px 8px;font-size:13px;line-height:1.5;color:#5C5244">Votre entreprise utilise peut-\xEAtre d\xE9j\xE0 Yoon Fleet ? Si un coll\xE8gue vous a d\xE9j\xE0 ouvert un acc\xE8s, inutile de tout ressaisir : <a href="${esc2(base)}/?oubli=1" style="color:#7A5600;font-weight:bold">retrouvez cet espace avec \xAB Mot de passe oubli\xE9 \xBB</a>.</td></tr>
+<tr><td style="padding:12px 28px 24px;font-size:14px;line-height:1.5">\xC0 tr\xE8s vite,<br>L\u2019\xE9quipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car vous venez de cr\xE9er l\u2019espace ${esc2(p.orgName)} sur Yoon Fleet. Identifiant : ${esc2(p.email)}.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
 
 // supabase/functions/daily-digest/source.ts
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
@@ -739,7 +791,7 @@ Deno.serve(async (req) => {
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
   const now = /* @__PURE__ */ new Date();
-  let q = sb.from("organizations").select("id, name, country");
+  let q = sb.from("organizations").select("id, name, country, created_at, trial_ends_at, contact_name");
   if (body.orgId) q = q.eq("id", body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
@@ -816,11 +868,31 @@ Deno.serve(async (req) => {
       report.push({ org: org.name, to: m.email, subject: mail.subject, sent: true });
     }
   }
+  async function send(org, m, step, mail) {
+    const kind = step === 0 ? { welcome: true } : { nudge: step };
+    if (dryRun) return { org: org.name, to: m.email, ...kind, subject: mail.subject, simulated: true };
+    const { data: claimed } = await sb.from("nudge_log").upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: "user_id,step", ignoreDuplicates: true }).select("user_id");
+    if (!claimed?.length) return { org: org.name, to: m.email, ...kind, skipped: "d\xE9j\xE0 envoy\xE9" };
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get("SUPPORT_EMAIL") ?? "contact@yoonfleet.com", subject: mail.subject, html: mail.html, text: mail.text })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      await sb.from("nudge_log").delete().match({ user_id: m.user_id, step });
+      return { org: org.name, to: m.email, ...kind, error: out.message ?? `HTTP ${res.status}` };
+    }
+    await sb.from("nudge_log").update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
+    return { org: org.name, to: m.email, ...kind, subject: mail.subject, sent: true };
+  }
   for (const org of body.only === "digest" ? [] : orgs ?? []) {
     const [{ data: members, error: mErr }, { data: logs, error: lErr }] = await Promise.all([
-      sb.from("memberships").select("user_id, email, created_at, first_name").eq("org_id", org.id),
+      sb.from("memberships").select("user_id, email, role, created_at, first_name").eq("org_id", org.id),
       sb.from("nudge_log").select("user_id, step, sent_at").eq("org_id", org.id)
     ]);
+    const age2 = now.getTime() - Date.parse(org.created_at);
+    const { count: vehicleCount } = await sb.from("vehicles").select("id", { count: "exact", head: true }).eq("org_id", org.id);
     if (mErr || lErr) {
       report.push({ org: org.name, nudges: `indisponible : ${(mErr ?? lErr).message}` });
       continue;
@@ -828,29 +900,19 @@ Deno.serve(async (req) => {
     for (const m of members ?? []) {
       if (!m.email || body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase()) continue;
       const { data: u } = await sb.auth.admin.getUserById(m.user_id);
-      const sent = (logs ?? []).filter((l) => l.user_id === m.user_id).map((l) => ({ step: l.step, sentAt: l.sent_at }));
+      const mine = (logs ?? []).filter((l) => l.user_id === m.user_id);
+      if (m.role === "admin" && vehicleCount === 0 && age2 >= 20 * 36e5 && age2 <= 7 * 864e5 && !mine.some((l) => l.step === 0)) {
+        const daysLeft = org.trial_ends_at ? Math.max(0, Math.ceil((Date.parse(org.trial_ends_at) - now.getTime()) / 864e5)) : 0;
+        const mail2 = welcomeEmail({ orgName: org.name, email: m.email, contactName: org.contact_name, daysLeft, appUrl });
+        report.push(await send(org, m, 0, mail2));
+      }
+      const welcomed = mine.find((l) => l.step === 0);
+      if (welcomed && now.getTime() - Date.parse(welcomed.sent_at) < 7 * 864e5) continue;
+      const sent = mine.filter((l) => l.step >= 1).map((l) => ({ step: l.step, sentAt: l.sent_at }));
       const step = nextNudge({ userId: m.user_id, email: m.email, lastSignInAt: u?.user?.last_sign_in_at ?? null, memberSince: m.created_at, sent }, now);
       if (!step) continue;
       const mail = nudgeEmail({ step, orgName: org.name, email: m.email, firstName: m.first_name, appUrl });
-      if (dryRun) {
-        report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, simulated: true });
-        continue;
-      }
-      const { data: claimed } = await sb.from("nudge_log").upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: "user_id,step", ignoreDuplicates: true }).select("user_id");
-      if (!claimed?.length) continue;
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get("SUPPORT_EMAIL") ?? "contact@yoonfleet.com", subject: mail.subject, html: mail.html, text: mail.text })
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        await sb.from("nudge_log").delete().match({ user_id: m.user_id, step });
-        report.push({ org: org.name, to: m.email, nudge: step, error: out.message ?? `HTTP ${res.status}` });
-        continue;
-      }
-      await sb.from("nudge_log").update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
-      report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, sent: true });
+      report.push(await send(org, m, step, mail));
     }
   }
   return json({ dryRun, at: now.toISOString(), results: report });

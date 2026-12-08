@@ -9,7 +9,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { alertsFor, buildAlerts, COUNTRY_UTC_OFFSET, defaultDailyDigest, digestEmail, localDay } from '../../../src/domain/alerts';
-import { nextNudge, nudgeEmail } from '../../../src/domain/activation';
+import { nextNudge, nudgeEmail, welcomeEmail } from '../../../src/domain/activation';
 import type { Role } from '../../../src/domain/types';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (req: Request) => Promise<Response>): void };
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
   const now = new Date();
 
-  let q = sb.from('organizations').select('id, name, country');
+  let q = sb.from('organizations').select('id, name, country, created_at, trial_ends_at, contact_name');
   if (body.orgId) q = q.eq('id', body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
@@ -120,12 +120,38 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Envoi d'une relance ou de l'accueil (étape 0), noté au journal avant l'envoi pour ne jamais doubler.
+  async function send(org: { id: string; name: string }, m: { user_id: string; email: string }, step: number, mail: { subject: string; html: string; text: string }) {
+    const kind = step === 0 ? { welcome: true } : { nudge: step };
+    if (dryRun) return { org: org.name, to: m.email, ...kind, subject: mail.subject, simulated: true };
+    const { data: claimed } = await sb
+      .from('nudge_log')
+      .upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: 'user_id,step', ignoreDuplicates: true })
+      .select('user_id');
+    if (!claimed?.length) return { org: org.name, to: m.email, ...kind, skipped: 'déjà envoyé' };
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get('SUPPORT_EMAIL') ?? 'contact@yoonfleet.com', subject: mail.subject, html: mail.html, text: mail.text }),
+    });
+    const out = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok) {
+      await sb.from('nudge_log').delete().match({ user_id: m.user_id, step });
+      return { org: org.name, to: m.email, ...kind, error: out.message ?? `HTTP ${res.status}` };
+    }
+    await sb.from('nudge_log').update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
+    return { org: org.name, to: m.email, ...kind, subject: mail.subject, sent: true };
+  }
+
   // Relances d'activation : au plus trois e-mails à un membre qui ne se connecte pas.
   for (const org of body.only === 'digest' ? [] : orgs ?? []) {
     const [{ data: members, error: mErr }, { data: logs, error: lErr }] = await Promise.all([
-      sb.from('memberships').select('user_id, email, created_at, first_name').eq('org_id', org.id),
+      sb.from('memberships').select('user_id, email, role, created_at, first_name').eq('org_id', org.id),
       sb.from('nudge_log').select('user_id, step, sent_at').eq('org_id', org.id),
     ]);
+    // Accueil : le lendemain de l'inscription (20 h à 7 jours), à l'administrateur d'un espace encore vide.
+    const age = now.getTime() - Date.parse(org.created_at);
+    const { count: vehicleCount } = await sb.from('vehicles').select('id', { count: 'exact', head: true }).eq('org_id', org.id);
     if (mErr || lErr) {
       report.push({ org: org.name, nudges: `indisponible : ${(mErr ?? lErr)!.message}` });
       continue;
@@ -133,32 +159,20 @@ Deno.serve(async (req) => {
     for (const m of members ?? []) {
       if (!m.email || (body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase())) continue;
       const { data: u } = await sb.auth.admin.getUserById(m.user_id);
-      const sent = (logs ?? []).filter((l) => l.user_id === m.user_id).map((l) => ({ step: l.step as number, sentAt: l.sent_at as string }));
+      const mine = (logs ?? []).filter((l) => l.user_id === m.user_id);
+      if (m.role === 'admin' && vehicleCount === 0 && age >= 20 * 3600000 && age <= 7 * 86400000 && !mine.some((l) => l.step === 0)) {
+        const daysLeft = org.trial_ends_at ? Math.max(0, Math.ceil((Date.parse(org.trial_ends_at) - now.getTime()) / 86400000)) : 0;
+        const mail = welcomeEmail({ orgName: org.name, email: m.email, contactName: org.contact_name, daysLeft, appUrl });
+        report.push(await send(org, m, 0, mail));
+      }
+      // Pas de relance dans la semaine qui suit l'accueil.
+      const welcomed = mine.find((l) => l.step === 0);
+      if (welcomed && now.getTime() - Date.parse(welcomed.sent_at) < 7 * 86400000) continue;
+      const sent = mine.filter((l) => l.step >= 1).map((l) => ({ step: l.step as number, sentAt: l.sent_at as string }));
       const step = nextNudge({ userId: m.user_id, email: m.email, lastSignInAt: u?.user?.last_sign_in_at ?? null, memberSince: m.created_at, sent }, now);
       if (!step) continue;
       const mail = nudgeEmail({ step, orgName: org.name, email: m.email, firstName: m.first_name, appUrl });
-      if (dryRun) {
-        report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, simulated: true });
-        continue;
-      }
-      const { data: claimed } = await sb
-        .from('nudge_log')
-        .upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: 'user_id,step', ignoreDuplicates: true })
-        .select('user_id');
-      if (!claimed?.length) continue;
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [m.email], reply_to: Deno.env.get('SUPPORT_EMAIL') ?? 'contact@yoonfleet.com', subject: mail.subject, html: mail.html, text: mail.text }),
-      });
-      const out = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-      if (!res.ok) {
-        await sb.from('nudge_log').delete().match({ user_id: m.user_id, step });
-        report.push({ org: org.name, to: m.email, nudge: step, error: out.message ?? `HTTP ${res.status}` });
-        continue;
-      }
-      await sb.from('nudge_log').update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
-      report.push({ org: org.name, to: m.email, nudge: step, subject: mail.subject, sent: true });
+      report.push(await send(org, m, step, mail));
     }
   }
 
