@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
       sb.from('memberships').select('user_id, email, role, created_at, first_name').eq('org_id', org.id),
       sb.from('nudge_log').select('user_id, step, sent_at').eq('org_id', org.id),
     ]);
-    // Accueil : le lendemain de l'inscription (20 h à 7 jours), à l'administrateur d'un espace encore vide.
+    // Accueil : le lendemain de l'inscription (entre 20 h et 3 jours), à l'administrateur d'un espace encore vide.
     const age = now.getTime() - Date.parse(org.created_at);
     const { count: vehicleCount } = await sb.from('vehicles').select('id', { count: 'exact', head: true }).eq('org_id', org.id);
     if (mErr || lErr) {
@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
       if (!m.email || (body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase())) continue;
       const { data: u } = await sb.auth.admin.getUserById(m.user_id);
       const mine = (logs ?? []).filter((l) => l.user_id === m.user_id);
-      if (m.role === 'admin' && vehicleCount === 0 && age >= 20 * 3600000 && age <= 7 * 86400000 && !mine.some((l) => l.step === 0)) {
+      if (m.role === 'admin' && vehicleCount === 0 && age >= 20 * 3600000 && age <= 3 * 86400000 && !mine.some((l) => l.step === 0)) {
         const daysLeft = org.trial_ends_at ? Math.max(0, Math.ceil((Date.parse(org.trial_ends_at) - now.getTime()) / 86400000)) : 0;
         const mail = welcomeEmail({ orgName: org.name, email: m.email, contactName: org.contact_name, daysLeft, appUrl });
         report.push(await send(org, m, 0, mail));

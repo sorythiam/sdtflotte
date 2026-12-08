@@ -901,7 +901,7 @@ Deno.serve(async (req) => {
       if (!m.email || body.userEmail && m.email.toLowerCase() !== body.userEmail.toLowerCase()) continue;
       const { data: u } = await sb.auth.admin.getUserById(m.user_id);
       const mine = (logs ?? []).filter((l) => l.user_id === m.user_id);
-      if (m.role === "admin" && vehicleCount === 0 && age2 >= 20 * 36e5 && age2 <= 7 * 864e5 && !mine.some((l) => l.step === 0)) {
+      if (m.role === "admin" && vehicleCount === 0 && age2 >= 20 * 36e5 && age2 <= 3 * 864e5 && !mine.some((l) => l.step === 0)) {
         const daysLeft = org.trial_ends_at ? Math.max(0, Math.ceil((Date.parse(org.trial_ends_at) - now.getTime()) / 864e5)) : 0;
         const mail2 = welcomeEmail({ orgName: org.name, email: m.email, contactName: org.contact_name, daysLeft, appUrl });
         report.push(await send(org, m, 0, mail2));
