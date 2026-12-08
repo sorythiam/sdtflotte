@@ -111,3 +111,64 @@ ${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-
 
   return { subject, text, html };
 }
+
+/**
+ * E-mail d'accueil, le lendemain de l'inscription, à l'administrateur d'un espace encore vide :
+ * proposer de l'aide (saisie des véhicules à notre charge, appel de 15 minutes) et rappeler,
+ * pour tous, qu'un collègue a peut-être déjà ouvert un espace pour l'entreprise.
+ */
+export function welcomeEmail(p: { orgName: string; email: string; contactName?: string | null; daysLeft: number; appUrl: string }) {
+  const base = p.appUrl.replace(/\/$/, '');
+  const name = p.contactName?.trim() || null;
+  const hello = name ? `Bonjour ${name},` : 'Bonjour,';
+  const links: [string, string, string][] = [
+    ['Ajoutez votre premier véhicule', `${base}/vehicules`, '1 minute : la marque, le modèle, l’immatriculation et le prix par jour.'],
+    ['Enregistrez une réservation', `${base}/reservations`, 'le planning se remplit et bloque les doubles réservations.'],
+    ['Invitez un collègue', `${base}/equipe`, 'chacun garde son propre accès, avec les bons droits.'],
+  ];
+  const days = `${p.daysLeft} jour${p.daysLeft > 1 ? 's' : ''}`;
+  const subject = `${name ? `${name}, on` : 'On'} configure votre espace ${p.orgName} ensemble ?`;
+
+  const text = [
+    hello,
+    '',
+    `Bienvenue sur Yoon Fleet. Votre essai gratuit a commencé : il vous reste ${days} pour tout essayer, sans engagement.`,
+    '',
+    'Le plus long, c’est la première saisie. Nous pouvons la faire avec vous :',
+    '- Envoyez-nous la liste de vos véhicules (une photo de votre cahier, un fichier Excel ou un simple message) en répondant à cet e-mail : nous vous renvoyons un fichier prêt à importer en un clic.',
+    '- Vous préférez qu’on vous guide ? Répondez « Appelez-moi » : un conseiller vous appelle pour 15 minutes, au numéro indiqué à l’inscription.',
+    '',
+    'Ou commencez seule ou seul, en trois étapes :',
+    ...links.map(([t, u, d], i) => `${i + 1}. ${t} : ${d} ${u}`),
+    '',
+    `Votre entreprise utilise peut-être déjà Yoon Fleet ? Si un collègue vous a déjà ouvert un accès, inutile de tout ressaisir : retrouvez cet espace avec « Mot de passe oublié » : ${base}/?oubli=1`,
+    '',
+    'À très vite,',
+    'L’équipe Yoon Fleet',
+  ].join('\n');
+
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} · essai gratuit, ${esc(days)} restants</div></td></tr>
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Bienvenue sur Yoon Fleet. Votre essai gratuit a commencé : il vous reste <strong>${esc(days)}</strong> pour tout essayer, sans engagement.</p>
+</td></tr>
+<tr><td style="padding:8px 28px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px">
+<div style="font-size:15px;font-weight:bold;margin-bottom:8px">Le plus long, c’est la première saisie. Nous pouvons la faire avec vous.</div>
+<div style="font-size:14px;line-height:1.55;margin-bottom:8px"><strong>Envoyez-nous la liste de vos véhicules</strong> (une photo de votre cahier, un fichier Excel ou un simple message) en répondant à cet e-mail : nous vous renvoyons un fichier prêt à importer en un clic.</div>
+<div style="font-size:14px;line-height:1.55">Vous préférez qu’on vous guide ? Répondez <strong>« Appelez-moi »</strong> : un conseiller vous appelle pour 15 minutes, au numéro indiqué à l’inscription.</div>
+</div></td></tr>
+<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ou commencez en trois étapes</div></td></tr>
+${links.map(([t, u, d], i) => `<tr><td style="padding:6px 28px"><a href="${esc(u)}" style="display:block;text-decoration:none;color:#1F1A14;border-left:4px solid #F7C21B;padding:4px 0 4px 12px;font-size:14px;line-height:1.5"><strong>${i + 1}. ${esc(t)}</strong> : ${esc(d)}</a></td></tr>`).join('\n')}
+<tr><td style="padding:20px 28px 8px"><a href="${esc(links[0][1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ajouter mon premier véhicule</a></td></tr>
+<tr><td style="padding:16px 28px 8px;font-size:13px;line-height:1.5;color:#5C5244">Votre entreprise utilise peut-être déjà Yoon Fleet ? Si un collègue vous a déjà ouvert un accès, inutile de tout ressaisir : <a href="${esc(base)}/?oubli=1" style="color:#7A5600;font-weight:bold">retrouvez cet espace avec « Mot de passe oublié »</a>.</td></tr>
+<tr><td style="padding:12px 28px 24px;font-size:14px;line-height:1.5">À très vite,<br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car vous venez de créer l’espace ${esc(p.orgName)} sur Yoon Fleet. Identifiant : ${esc(p.email)}.</td></tr>
+</table></td></tr></table></body></html>`;
+
+  return { subject, text, html };
+}
