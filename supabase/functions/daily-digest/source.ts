@@ -4,12 +4,13 @@
 //
 // Appel : POST, en-tête x-cron-secret (secret rangé dans le coffre Supabase).
 // Corps facultatif : { "dryRun": true, "orgId": "...", "only": "digest" | "nudges", "userEmail": "..." }.
+// Annonce ponctuelle : { "only": "booking-link", "userEmail": "...", "cc": "..." } (un seul destinataire, jamais en masse).
 // Après le récapitulatif, relance les membres qui n'utilisent pas leur compte (src/domain/activation.ts).
 // Sans RESEND_API_KEY, la fonction calcule tout mais n'envoie rien (simulation).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { alertsFor, buildAlerts, COUNTRY_UTC_OFFSET, defaultDailyDigest, digestEmail, localDay } from '../../../src/domain/alerts';
-import { nextNudge, nudgeEmail, welcomeEmail } from '../../../src/domain/activation';
+import { bookingLinkEmail, nextNudge, nudgeEmail, welcomeEmail } from '../../../src/domain/activation';
 import type { Role } from '../../../src/domain/types';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (req: Request) => Promise<Response>): void };
@@ -26,19 +27,40 @@ Deno.serve(async (req) => {
   const { data: ok } = await sb.rpc('daily_digest_secret_ok', { p: req.headers.get('x-cron-secret') ?? '' });
   if (ok !== true) return json({ error: 'Non autorisé' }, 401);
 
-  const body = (await req.json().catch(() => ({}))) as { dryRun?: boolean; orgId?: string; only?: 'digest' | 'nudges'; userEmail?: string };
+  const body = (await req.json().catch(() => ({}))) as { dryRun?: boolean; orgId?: string; only?: 'digest' | 'nudges' | 'booking-link'; userEmail?: string; cc?: string };
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const dryRun = body.dryRun === true || !apiKey;
   const from = Deno.env.get('ALERTS_FROM') ?? 'Yoon Fleet <onboarding@resend.dev>';
   const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
   const now = new Date();
 
-  let q = sb.from('organizations').select('id, name, country, created_at, trial_ends_at, contact_name');
+  let q = sb.from('organizations').select('id, name, country, created_at, trial_ends_at, contact_name, booking_slug, booking_enabled');
   if (body.orgId) q = q.eq('id', body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
 
   const report: unknown[] = [];
+
+  // Annonce du lien de réservation : un destinataire désigné, sans journal ni répétition automatique.
+  if (body.only === 'booking-link') {
+    if (!body.userEmail) return json({ error: 'userEmail requis' }, 400);
+    const { data: ms } = await sb.from('memberships').select('org_id, email, first_name').ilike('email', body.userEmail);
+    for (const m of ms ?? []) {
+      const org = (orgs ?? []).find((o) => o.id === m.org_id);
+      if (!org) continue;
+      if (!org.booking_enabled || !org.booking_slug) { report.push({ org: org.name, to: m.email, skipped: 'réservation en ligne inactive' }); continue; }
+      const mail = bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug, appUrl, whatsapp: Deno.env.get('SUPPORT_WHATSAPP') ?? '221775363145' });
+      if (dryRun) { report.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true }); continue; }
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to: [m.email], cc: body.cc ? [body.cc] : undefined, reply_to: Deno.env.get('SUPPORT_EMAIL') ?? 'contact@yoonfleet.com', subject: mail.subject, html: mail.html, text: mail.text }),
+      });
+      const out = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+      report.push(res.ok ? { org: org.name, to: m.email, cc: body.cc, subject: mail.subject, sent: true, id: out.id } : { org: org.name, to: m.email, error: out.message ?? `HTTP ${res.status}` });
+    }
+    return json({ dryRun, at: now.toISOString(), results: report });
+  }
   for (const org of body.only === 'nudges' ? [] : orgs ?? []) {
     const { data: members } = await sb.from('memberships').select('user_id, email, role, daily_digest').eq('org_id', org.id);
     const recipients = (members ?? []).filter((m) => m.email && (m.daily_digest ?? defaultDailyDigest(m.role as Role)));

@@ -37,3 +37,16 @@ describe('relances d’activation', () => {
     expect(nudgeEmail({ step: 3, orgName: 'SDT', email: 'x@y.sn', appUrl: 'https://www.yoonfleet.com' }).text).toContain('dernier rappel');
   });
 });
+
+import { bookingLinkEmail } from './activation';
+describe('bookingLinkEmail', () => {
+  it('donne le lien de réservation, les demandes et le WhatsApp', () => {
+    const m = bookingLinkEmail({ orgName: 'SDT', email: 'a@b.sn', firstName: 'Coura', slug: 'sdt', appUrl: 'https://www.yoonfleet.com/', whatsapp: '221775363145' });
+    expect(m.subject).toBe('Coura, vos clients peuvent maintenant réserver seuls chez SDT');
+    expect(m.text).toContain('https://www.yoonfleet.com/r/sdt');
+    expect(m.html).toContain('yoonfleet.com/r/sdt');
+    expect(m.html).toContain('https://www.yoonfleet.com/demandes');
+    expect(m.html).toContain('wa.me/221775363145');
+    expect(m.text).toContain('+221 77 536 31 45');
+  });
+});
