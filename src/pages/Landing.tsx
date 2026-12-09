@@ -124,6 +124,9 @@ export function Landing() {
                     {k === 'entreprise' && <span className="lp-from">À partir de </span>}
                     <strong>{fmt(Math.round(p.perVehicleYear / 12))} FCFA</strong> par véhicule et par mois
                   </p>
+                  <p className="lp-perday">
+                    Environ <strong>{fmt(Math.round((p.perVehicleYear * p.minVehicles) / 365 / 50) * 50)} FCFA par jour</strong> pour {p.minVehicles} véhicules
+                  </p>
                   <p className="lp-small">
                     soit {fmt(p.perVehicleYear)} FCFA par véhicule et par an · dès {p.minVehicles} véhicules
                     {k === 'entreprise' && <><br />Sur devis au-delà de 100 véhicules</>}
