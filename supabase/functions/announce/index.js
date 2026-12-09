@@ -65,8 +65,13 @@ Deno.serve(async (req) => {
   const dryRun = body.dryRun === true || !apiKey;
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
-  const { data: ms, error } = await sb.from("memberships").select("org_id, email, first_name").ilike("email", body.userEmail);
-  if (error) return json({ error: error.message }, 500);
+  let ms;
+  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null }];
+  else {
+    const { data, error } = await sb.from("memberships").select("org_id, email, first_name").ilike("email", body.userEmail);
+    if (error) return json({ error: error.message }, 500);
+    ms = data;
+  }
   const results = [];
   for (const m of ms ?? []) {
     const { data: org } = await sb.from("organizations").select("name, booking_slug, booking_enabled").eq("id", m.org_id).single();
