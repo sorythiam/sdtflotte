@@ -725,3 +725,21 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
   .cal-day { min-height: 0; }
   .cal-day.empty { display: none; }
 }
+
+/* Affichage selon l'écran : tableau sur ordinateur, cartes sur téléphone (le tableau sert aussi à l'impression). */
+.m-only { display: none; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.m-cards { display: flex; flex-direction: column; gap: 10px; }
+.m-card { border: 1px solid var(--sable-line); border-radius: 12px; padding: 12px; background: #fff; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.m-card .m-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.m-card .m-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+@media (max-width: 760px) {
+  .m-only { display: block; }
+  .d-only { display: none; }
+  .head-actions { flex-direction: column-reverse; align-items: stretch; }
+  .head-actions > .btn { text-align: center; }
+}
+@media print {
+  .m-only { display: none !important; }
+  .d-only { display: block !important; }
+}

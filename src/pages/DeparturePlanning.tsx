@@ -58,7 +58,7 @@ export function DeparturePlanning() {
     <>
       <header className="page-head">
         <div>
-          <h1>Planning des sorties</h1>
+          <h1>Planning des excursions et navettes</h1>
           <p className="muted small" style={{ margin: 0 }}>
             {fmt.format(from)} – {fmt.format(new Date(to - DAY))} · excursions et navettes programmées, places vendues et taux d’occupation
           </p>
@@ -80,7 +80,7 @@ export function DeparturePlanning() {
               <option value="navette">Navettes aéroport</option>
             </select>
           </label>
-          {can('direction', 'agent') && <Link className="btn btn-primary" to="/sorties?nouvelle=1">Nouvelle sortie</Link>}
+          {can('direction', 'agent') && <Link className="btn btn-primary" to="/sorties?nouvelle=1">Nouvelle excursion ou navette</Link>}
         </div>
       </header>
 

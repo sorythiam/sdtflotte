@@ -5,10 +5,10 @@ test('excursion : inscription adulte et enfant, encaissement, facture individuel
   const check = failOnErrors(page);
   await login(page, 'admin');
   await page.goto('/sorties');
-  await expect(page.getByRole('heading', { name: 'Sorties', level: 1 })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Navette AIBD → Saly/ })).toContainText('Véhicule à affecter');
+  await expect(page.getByRole('heading', { name: 'Excursions et navettes', level: 1 })).toBeVisible();
+  await expect(page.locator('table.d-only').getByRole('row', { name: /Navette AIBD → Saly/ })).toContainText('Véhicule à affecter');
 
-  await page.getByRole('link', { name: 'Excursion Lac Rose' }).click();
+  await page.locator('table.d-only').getByRole('link', { name: 'Excursion Lac Rose' }).click();
   await expect(page.getByRole('heading', { name: 'Excursion Lac Rose' })).toBeVisible();
   await expect(page.locator('.kpi', { hasText: 'Places' })).toContainText('5/14');
 
@@ -23,7 +23,7 @@ test('excursion : inscription adulte et enfant, encaissement, facture individuel
   await expect(dlg).toContainText('catalogue 80');
   await dlg.getByRole('button', { name: 'Inscrire', exact: true }).click();
   await expect(page.locator('.kpi', { hasText: 'Places' })).toContainText('9/14');
-  const row = page.getByRole('row', { name: /Awa Ndiaye/ });
+  const row = page.locator('table.d-only').getByRole('row', { name: /Awa Ndiaye/ });
   await expect(row).toContainText('2 adultes + 2 enfants');
 
   await row.getByRole('button', { name: 'Encaisser' }).click();
@@ -36,8 +36,8 @@ test('excursion : inscription adulte et enfant, encaissement, facture individuel
   await expect(page.getByText('Payée').first()).toBeVisible();
 
   await page.goto('/sorties/so-1/feuille');
-  await expect(page.locator('.paper')).toContainText('Royam Saly');
-  await expect(page.locator('.paper')).toContainText('Claire Martin');
+  await expect(page.locator('.paper table')).toContainText('Royam Saly');
+  await expect(page.locator('.paper table')).toContainText('Claire Martin');
   check();
 });
 
@@ -67,10 +67,10 @@ test('relevé d’hôtel et navette regroupée par vol', async ({ page }) => {
   await field(page.getByRole('dialog'), 'N° de vol').fill('az884');
   await page.getByRole('dialog').getByRole('button', { name: 'Inscrire', exact: true }).click();
   await page.goto('/sorties/so-2');
-  await expect(page.getByRole('row', { name: /Marco Rossi/ })).toContainText('AZ884');
+  await expect(page.locator('table.d-only').getByRole('row', { name: /Marco Rossi/ })).toContainText('AZ884');
 
   await page.goto('/planning/sorties');
-  await expect(page.getByRole('heading', { name: 'Planning des sorties' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Planning des excursions et navettes' })).toBeVisible();
   await expect(page.locator('.cal-chip', { hasText: 'Navette AIBD → Saly' })).toContainText('véhicule à affecter');
   await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Par excursion' }) })).toContainText('Excursion Lac Rose');
   check();

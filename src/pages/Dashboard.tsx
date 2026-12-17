@@ -49,7 +49,7 @@ export function Dashboard() {
           </p>
         </div>
         {can('direction', 'agent') && (
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <div className="head-actions">
             <button className="btn" onClick={() => nav('/sorties?nouvelle=1')}>
               Nouvelle excursion ou navette
             </button>

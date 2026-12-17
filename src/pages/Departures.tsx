@@ -56,18 +56,20 @@ export function Departures() {
     <>
       <header className="page-head">
         <div>
-          <h1>Sorties</h1>
+          <h1>Excursions et navettes</h1>
           <p className="small muted" style={{ margin: 0 }}>
-            Excursions et navettes aéroport vendues à la place : un véhicule, plusieurs clients, chacun sa facture ou un relevé groupé par hôtel.
+            Vendues à la place : un véhicule, plusieurs clients, chacun sa facture ou un relevé groupé par hôtel.
           </p>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <Link className="btn" to="/planning/sorties">Planning des sorties</Link>
-          {can('direction', 'agent', 'comptable') && <Link className="btn" to="/sorties/releves">Relevés des hôtels</Link>}
+        <div className="head-actions">
           {canWrite && <button className="btn" onClick={() => setPlacing(true)}>Placer un voyageur sur une navette</button>}
-          {canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouvelle sortie</button>}
+          {canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouvelle excursion ou navette</button>}
         </div>
       </header>
+      <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginTop: -8 }}>
+        <Link className="small" to="/planning/sorties">Planning et taux d’occupation</Link>
+        {can('direction', 'agent', 'comptable') && <Link className="small" to="/sorties/releves">Relevés des hôtels</Link>}
+      </div>
 
       <div className="tabs" role="group" aria-label="Sorties">
         {([['avenir', 'À venir'], ['passees', 'Passées'], ['annulees', 'Annulées']] as const).map(([k, l]) => (
@@ -79,7 +81,21 @@ export function Departures() {
         {list.length === 0 ? (
           <Empty>{tab === 'avenir' ? 'Aucune sortie prévue. Créez une excursion ou une navette, puis inscrivez les clients au fur et à mesure.' : 'Aucune sortie.'}</Empty>
         ) : (
-          <table className="data">
+          <>
+          <div className="m-only m-cards">
+            {list.map((d) => {
+              const v = vehicle(d.vehicleId);
+              const f = fillOf(d, data.departure_bookings, v);
+              return (
+                <Link key={d.id} to={`/sorties/${d.id}`} className="m-card" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
+                  <div className="m-row"><strong>{d.label}</strong><span className={`badge ${STATUSES[d.status][1]}`}>{STATUSES[d.status][0]}</span></div>
+                  <div className="m-row small"><span>{dateShort(d.start)} · {time(d.start)}</span><Gauge booked={f.booked} limit={f.limit} /></div>
+                  <div className="small muted">{v ? `${v.brand} ${v.model} · ${v.plate}` : 'Véhicule à affecter'}{f.belowMin ? ` · seuil ${d.minPax} non atteint` : ''}</div>
+                </Link>
+              );
+            })}
+          </div>
+          <table className="data d-only">
             <thead>
               <tr><th>Date</th><th>Sortie</th><th>Véhicule et chauffeur</th><th>Places</th><th className="right">Chiffre d’affaires</th><th>Statut</th></tr>
             </thead>
@@ -106,6 +122,7 @@ export function Departures() {
               })}
             </tbody>
           </table>
+          </>
         )}
       </section>
 
@@ -167,7 +184,7 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
   }
 
   return (
-    <Modal title={departure ? `Modifier ${departure.label}` : 'Nouvelle sortie'} onClose={onClose}>
+    <Modal title={departure ? `Modifier ${departure.label}` : 'Nouvelle excursion ou navette'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
         <div className="grid-2">
           <label className="field">
@@ -252,7 +269,7 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
         <ErrorBox error={error} />
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn" onClick={onClose}>Annuler</button>
-          <button className="btn btn-primary" disabled={busy}>{departure ? 'Enregistrer' : 'Créer la sortie'}</button>
+          <button className="btn btn-primary" disabled={busy}>{departure ? 'Enregistrer' : 'Créer'}</button>
         </div>
       </form>
     </Modal>
@@ -304,11 +321,47 @@ export function DeparturePage() {
     return `Bonjour ${b.name.split(' ')[0]}, votre ${kindLabel(d.kind).toLowerCase()} « ${d.label} » est confirmée le ${dateLong(d.start)} à ${time(d.start)} (${places(b, d.pricing)}). ${pick}${veh}${rest > 0 ? ` Reste à payer : ${money(rest)}.` : ''} ${session!.org.name}`.replace(/\s+/g, ' ').trim();
   };
 
+  const cellsOf = (b: DepartureBooking) => {
+    const x = bal(b);
+    const inv = invoicesOf(b.id, data.invoices);
+    const off = b.status === 'annulee';
+    return {
+      off,
+      who: (
+        <>
+          <strong>{b.name}</strong>{b.status === 'absent' && <> <span className="badge badge-danger">Absent</span></>}{off && <> <span className="badge badge-muted">Annulée</span></>}
+          <br /><a className="small" href={whatsappLink(b.phone, message(b))} target="_blank" rel="noreferrer">{b.phone} · WhatsApp</a>
+        </>
+      ),
+      hotel: <>{b.hotel ?? '—'}{b.room && <span className="muted small"> · ch. {b.room}</span>}{b.pickupAt && <><br /><span className="muted small">ramassage {time(b.pickupAt)}</span></>}</>,
+      flight: <>{b.flightNumber ?? '—'}{b.flightAt && <span className="muted small"> · {time(b.flightAt)}</span>}</>,
+      price: <>{money(b.total)}{b.total !== b.listTotal && <><br /><span className="muted small">catalogue {money(b.listTotal)}</span></>}</>,
+      pay: b.payer === 'hotel' ? (
+        <span className="small">Relevé de {hotelName(b.hotelClientId)}{inv[0] && <> · <Link to={`/factures/${inv[0].id}`}>{inv[0].number}</Link></>}</span>
+      ) : (
+        <span className="small">
+          {x.remaining === 0 && x.owed > 0 ? <span className="badge badge-success">Payé</span> : x.paid > 0 ? `payé ${money(x.paid)}, reste ${money(x.remaining)}` : off ? '—' : `à payer ${money(x.remaining)}`}
+          {x.refund > 0 && <> <span className="badge badge-danger">à rembourser {money(x.refund)}</span></>}
+          {inv[0] && <> · <Link to={`/factures/${inv[0].id}`}>{inv[0].number}</Link></>}
+        </span>
+      ),
+      actions: (
+        <>
+          {canPay && b.payer === 'passager' && ((!off && x.remaining > 0) || x.refund > 0) && <button className="btn btn-sm" onClick={() => setPaying(b)}>{x.refund > 0 ? 'Rembourser' : 'Encaisser'}</button>}{' '}
+          {!off && canPay && b.payer === 'passager' && !inv.length && <button className="btn btn-sm" onClick={() => act(() => invoiceBooking(store, billing.settings, data, d, b), 'Facture émise')}>Facture</button>}{' '}
+          {!off && canWrite && <button className="btn btn-sm" onClick={() => setBooking(b)}>Modifier</button>}{' '}
+          {!off && canWrite && b.status === 'confirmee' && Date.parse(d.start) <= now.getTime() && <button className="btn btn-sm" onClick={() => act(() => store.update('departure_bookings', b.id, { status: 'absent' }), 'Client noté absent')}>Absent</button>}{' '}
+          {!off && canWrite && <button className="btn btn-sm" onClick={() => { if (window.confirm(`Annuler l’inscription de ${b.name} ?${inv.length ? ' Sa facture sera annulée par un avoir.' : ''}`)) void act(() => cancelBooking(store, data, b), 'Inscription annulée'); }}>Annuler l’inscription</button>}
+        </>
+      ),
+    };
+  };
+
   return (
     <>
       <header className="page-head">
         <div>
-          <span className="small muted"><Link to="/sorties">Sorties</Link> · {d.number}</span>
+          <span className="small muted"><Link to="/sorties">Excursions et navettes</Link> · {d.number}</span>
           <div className="row">
             <h1>{d.label}</h1>
             <span className={`badge ${STATUSES[d.status][1]}`}>{STATUSES[d.status][0]}</span>
@@ -317,7 +370,7 @@ export function DeparturePage() {
             {kindLabel(d.kind)} · {dateLong(d.start)}, {time(d.start)} → {time(d.end)}{d.destination ? ` · ${d.destination}` : ''}
           </p>
         </div>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="head-actions">
           <Link className="btn" to={`/sorties/${d.id}/feuille`}>Feuille de route</Link>
           {canWrite && isLive(d) && <button className="btn" onClick={() => setEditing(true)}>Modifier</button>}
           {canWrite && isLive(d) && <button className="btn btn-primary" onClick={() => setBooking('new')} disabled={f.left === 0}>Inscrire un client</button>}
@@ -353,53 +406,48 @@ export function DeparturePage() {
         {rows.length === 0 ? (
           <Empty>Aucun inscrit pour l’instant.</Empty>
         ) : (
-          <table className="data">
+          <>
+          <div className="m-only m-cards">
+            {rows.map((b) => {
+              const c = cellsOf(b);
+              return (
+                <div key={b.id} className="m-card" style={c.off ? { opacity: 0.55 } : undefined}>
+                  <div className="m-row"><span>{c.who}</span><span className="num">{c.price}</span></div>
+                  <div className="m-row"><span className="small">{c.hotel}</span><span className="small">{places(b, d.pricing)}</span></div>
+                  {isShuttle(d.kind) && (b.flightNumber || b.flightAt) && <div className="small">Vol {c.flight}</div>}
+                  <div>{c.pay}</div>
+                  <div className="m-actions">{c.actions}</div>
+                </div>
+              );
+            })}
+          </div>
+          <table className="data d-only">
             <thead>
               <tr><th>Client</th><th>Hôtel</th><th>Places</th>{isShuttle(d.kind) && <th>Vol</th>}<th className="right">Prix</th><th>Paiement</th><th /></tr>
             </thead>
             <tbody>
               {rows.map((b) => {
-                const x = bal(b);
-                const inv = invoicesOf(b.id, data.invoices);
-                const off = b.status === 'annulee';
+                const c = cellsOf(b);
                 return (
-                  <tr key={b.id} style={off ? { opacity: 0.55 } : undefined}>
-                    <td>
-                      <strong>{b.name}</strong>{b.status === 'absent' && <> <span className="badge badge-danger">Absent</span></>}{off && <> <span className="badge badge-muted">Annulée</span></>}
-                      <br /><a className="small" href={whatsappLink(b.phone, message(b))} target="_blank" rel="noreferrer">{b.phone} · WhatsApp</a>
-                    </td>
-                    <td>{b.hotel ?? '—'}{b.room && <><br /><span className="muted small">ch. {b.room}</span></>}{b.pickupAt && <><br /><span className="muted small">ramassage {time(b.pickupAt)}</span></>}</td>
+                  <tr key={b.id} style={c.off ? { opacity: 0.55 } : undefined}>
+                    <td>{c.who}</td>
+                    <td>{c.hotel}</td>
                     <td>{places(b, d.pricing)}</td>
-                    {isShuttle(d.kind) && <td>{b.flightNumber ?? '—'}{b.flightAt && <><br /><span className="muted small">{time(b.flightAt)}</span></>}</td>}
-                    <td className="right num">{money(b.total)}{b.total !== b.listTotal && <><br /><span className="muted small">catalogue {money(b.listTotal)}</span></>}</td>
-                    <td>
-                      {b.payer === 'hotel' ? (
-                        <span className="small">Relevé de {hotelName(b.hotelClientId)}{inv[0] && <> · <Link to={`/factures/${inv[0].id}`}>{inv[0].number}</Link></>}</span>
-                      ) : (
-                        <span className="small">
-                          {x.remaining === 0 && x.owed > 0 ? <span className="badge badge-success">Payé</span> : x.paid > 0 ? `payé ${money(x.paid)}, reste ${money(x.remaining)}` : off ? '—' : `à payer ${money(x.remaining)}`}
-                          {x.refund > 0 && <><br /><span className="badge badge-danger">à rembourser {money(x.refund)}</span></>}
-                          {inv[0] && <><br /><Link to={`/factures/${inv[0].id}`}>{inv[0].number}</Link></>}
-                        </span>
-                      )}
-                    </td>
-                    <td className="right" style={{ whiteSpace: 'nowrap' }}>
-                      {canPay && b.payer === 'passager' && ((!off && x.remaining > 0) || x.refund > 0) && <button className="btn btn-sm" onClick={() => setPaying(b)}>{x.refund > 0 ? 'Rembourser' : 'Encaisser'}</button>}{' '}
-                      {!off && canPay && b.payer === 'passager' && !inv.length && <button className="btn btn-sm" onClick={() => act(() => invoiceBooking(store, billing.settings, data, d, b), 'Facture émise')}>Facture</button>}{' '}
-                      {!off && canWrite && <button className="btn btn-sm" onClick={() => setBooking(b)}>Modifier</button>}{' '}
-                      {!off && canWrite && b.status === 'confirmee' && Date.parse(d.start) <= now.getTime() && <button className="btn btn-sm" onClick={() => act(() => store.update('departure_bookings', b.id, { status: 'absent' }), 'Client noté absent')}>Absent</button>}{' '}
-                      {!off && canWrite && <button className="btn btn-sm" onClick={() => { if (window.confirm(`Annuler l’inscription de ${b.name} ?${inv.length ? ' Sa facture sera annulée par un avoir.' : ''}`)) void act(() => cancelBooking(store, data, b), 'Inscription annulée'); }}>Annuler</button>}
-                    </td>
+                    {isShuttle(d.kind) && <td>{c.flight}</td>}
+                    <td className="right num">{c.price}</td>
+                    <td>{c.pay}</td>
+                    <td className="right" style={{ whiteSpace: 'nowrap' }}>{c.actions}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          </>
         )}
       </section>
 
       {canWrite && (
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {d.status === 'ouverte' && <button className="btn" onClick={() => setStatus('confirmee')}>Confirmer la sortie</button>}
           {isLive(d) && Date.parse(d.start) <= now.getTime() && <button className="btn" onClick={() => setStatus('terminee')}>Marquer terminée</button>}
           {isLive(d) && <button className="btn" onClick={() => setStatus('annulee')}>Annuler la sortie</button>}
@@ -652,7 +700,18 @@ export function DepartureSheet() {
         <p style={{ margin: '4px 0' }}><strong>{dateLong(d.start)}</strong>, départ {time(d.start)}, retour prévu {time(d.end)}{d.destination ? ` · ${d.destination}` : ''}</p>
         <p style={{ margin: '4px 0' }}>Véhicule : <strong>{v ? `${v.brand} ${v.model} · ${v.plate}` : 'à affecter'}</strong> · Chauffeur : <strong>{dr?.name ?? 'à affecter'}</strong>{d.meetingPoint ? ` · Rendez-vous : ${d.meetingPoint}` : ''}</p>
         <p style={{ margin: '4px 0' }}>{total} passager{total > 1 ? 's' : ''} · {list.length} inscription{list.length > 1 ? 's' : ''}{toCollect ? ` · à encaisser à bord : ${money(toCollect)}` : ''}</p>
-        <table className="data" style={{ marginTop: 12 }}>
+        <div className="m-only m-cards" style={{ marginTop: 12 }}>
+          {list.map((b, i) => (
+            <div key={b.id} className="m-card">
+              <div className="m-row"><strong>{b.pickupOrder ?? i + 1}. {b.hotel ?? 'Sans hôtel'}{b.room ? ` · ch. ${b.room}` : ''}</strong><span>{b.pickupAt ? time(b.pickupAt) : ''}</span></div>
+              <div className="m-row"><span>{b.name} · {places(b, d.pricing)}</span><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>Appeler</a></div>
+              {isShuttle(d.kind) && (b.flightNumber || b.flightAt) && <div className="small">Vol {b.flightNumber ?? ''}{b.flightAt ? ` · ${time(b.flightAt)}` : ''}</div>}
+              {b.notes && <div className="small muted">{b.notes}</div>}
+              <div className="small"><strong>{b.payer === 'hotel' ? 'Payé par l’hôtel' : bal(b) ? `À encaisser : ${money(bal(b))}` : 'Payé'}</strong></div>
+            </div>
+          ))}
+        </div>
+        <table className="data d-only" style={{ marginTop: 12 }}>
           <thead>
             <tr><th>#</th><th>Ramassage</th><th>Hôtel</th><th>Ch.</th><th>Client</th><th>Téléphone</th><th>Places</th>{isShuttle(d.kind) && <th>Vol</th>}<th className="right">À encaisser</th><th>✓</th></tr>
           </thead>
@@ -713,7 +772,7 @@ export function HotelStatements() {
     <>
       <header className="page-head">
         <div>
-          <span className="small muted"><Link to="/sorties">Sorties</Link></span>
+          <span className="small muted"><Link to="/sorties">Excursions et navettes</Link></span>
           <h1>Relevés des hôtels</h1>
           <p className="small muted" style={{ margin: 0 }}>Les clients inscrits « payé par l’hôtel » sont regroupés sur une facture par hôtel et par mois, une ligne par client et par sortie.</p>
         </div>

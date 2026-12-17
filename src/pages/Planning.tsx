@@ -75,7 +75,7 @@ export function Planning() {
               ))}
             </select>
           </label>
-          <Link className="btn btn-sm" to="/planning/sorties">Planning des sorties</Link>
+          <Link className="btn btn-sm" to="/planning/sorties">Excursions et navettes</Link>
           {can('direction', 'agent') && (
             <button className="btn btn-primary" onClick={() => nav('/reservations?nouvelle=1')}>
               Nouvelle réservation
