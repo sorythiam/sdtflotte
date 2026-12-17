@@ -12,7 +12,7 @@ import { allocatePayment, groupSummary, nextGroupNumber, splitPassengers, type R
 import { payState } from '../domain/billing';
 import { quoteSlots } from '../domain/quotes';
 import type { Payment, PaymentMethod } from '../domain/types';
-import { vehicleDepartureConflict, type Departure } from '../domain/departures';
+import { driverDepartureConflict, vehicleDepartureConflict, type Departure } from '../domain/departures';
 
 export interface ReservationInput {
   vehicleId: string;
@@ -69,6 +69,8 @@ function checkCrew(snap: DataSnapshot, vehicle: DataSnapshot['vehicles'][number]
     if (blocker) throw new Error(blocker);
     const busy = driverConflict(input.driverId, input.start, input.end, snap.reservations, ignoreId);
     if (busy) throw new Error(`${d.name} conduit déjà sur cette période (contrat ${busy.number}).`);
+    const trip = driverDepartureConflict(input.driverId, input.start, input.end, snap.departures ?? []);
+    if (trip) throw new Error(`${d.name} conduit la sortie ${trip.label} (${trip.number}) sur cette période.`);
   }
 }
 

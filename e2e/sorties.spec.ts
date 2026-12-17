@@ -69,7 +69,9 @@ test('relevé d’hôtel et navette regroupée par vol', async ({ page }) => {
   await page.goto('/sorties/so-2');
   await expect(page.getByRole('row', { name: /Marco Rossi/ })).toContainText('AZ884');
 
-  await page.goto('/planning');
-  await expect(page.getByText('Sorties à affecter')).toBeVisible();
+  await page.goto('/planning/sorties');
+  await expect(page.getByRole('heading', { name: 'Planning des sorties' })).toBeVisible();
+  await expect(page.locator('.cal-chip', { hasText: 'Navette AIBD → Saly' })).toContainText('véhicule à affecter');
+  await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Par excursion' }) })).toContainText('Excursion Lac Rose');
   check();
 });

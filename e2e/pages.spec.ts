@@ -4,7 +4,7 @@ import { failOnErrors, login } from './helpers';
 const routes = [
   '/', '/planning', '/reservations', '/reservations/r-1', '/reservations/r-1/contrat', '/demandes', '/vehicules', '/vehicules/v-hiace',
   '/chauffeurs', '/maintenance', '/depenses', '/carburant', '/tarifs', '/clients', '/clients/c-sante', '/factures', '/rapports', '/parametres',
-  '/equipe', '/journal', '/vtc', '/vtc/vtc-1', '/dossiers/g-1', '/sorties', '/sorties/so-1', '/sorties/so-1/feuille', '/sorties/releves',
+  '/equipe', '/journal', '/vtc', '/vtc/vtc-1', '/dossiers/g-1', '/planning/sorties', '/sorties', '/sorties/so-1', '/sorties/so-1/feuille', '/sorties/releves',
 ];
 
 for (const role of ['admin', 'agent', 'comptable', 'mecanicien'] as const) {

@@ -192,7 +192,7 @@ function ConvertDialog({ q, onClose }: { q: Quote; onClose: () => void }) {
   const billing = useBilling();
   const nav = useNavigate();
   const slots = quoteSlots(q);
-  const busyOf = (id: string) => findConflicts(id, q.start, q.end, data.reservations, data.maintenances).length > 0 || !!vtcOverlap(id, q.start, q.end, data.vtc_contracts);
+  const busyOf = (id: string) => findConflicts(id, q.start, q.end, data.reservations, data.maintenances, undefined, data.departures).length > 0 || !!vtcOverlap(id, q.start, q.end, data.vtc_contracts);
   const candidatesOf = (cat: string) => data.vehicles.filter((v) => v.category === cat && !v.outOfService).map((v) => ({ v, busy: busyOf(v.id) }));
   // Pré-remplissage : les premiers véhicules libres de chaque catégorie.
   const [picked, setPicked] = useState<string[]>(() => {

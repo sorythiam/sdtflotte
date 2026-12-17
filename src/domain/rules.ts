@@ -70,8 +70,14 @@ export function findConflicts(
   reservations: Reservation[],
   maintenances: Maintenance[],
   ignoreReservationId?: string,
+  departures: { id: string; number: string; label: string; vehicleId: string | null; status: string; start: string; end: string }[] = [],
 ): Conflict[] {
   const out: Conflict[] = [];
+  // Excursion ou navette à laquelle le véhicule est affecté.
+  for (const d of departures) {
+    if (d.vehicleId !== vehicleId || (d.status !== 'ouverte' && d.status !== 'confirmee')) continue;
+    if (overlaps(start, end, d.start, d.end)) out.push({ kind: 'reservation', id: d.id, label: `${d.label} (${d.number})`, start: d.start, end: d.end });
+  }
   for (const r of reservations) {
     if (r.vehicleId !== vehicleId || r.id === ignoreReservationId || !isActive(r)) continue;
     if (overlaps(start, end, r.start, r.end)) {
@@ -93,6 +99,7 @@ export function vehicleStatusAt(
   now: Date,
   reservations: Reservation[],
   maintenances: Maintenance[],
+  departures: { vehicleId: string | null; status: string; start: string; end: string }[] = [],
 ): VehicleStatus {
   if (v.outOfService) return 'hors_service';
   const t = now.getTime();
@@ -106,7 +113,8 @@ export function vehicleStatusAt(
       (r.status === 'en_cours' ||
         (r.status === 'reservee' && Date.parse(r.start) <= t && t < Date.parse(r.end))),
   );
-  return rented ? 'loue' : 'disponible';
+  const onTrip = departures.some((d) => d.vehicleId === v.id && (d.status === 'ouverte' || d.status === 'confirmee') && Date.parse(d.start) <= t && t < Date.parse(d.end));
+  return rented || onTrip ? 'loue' : 'disponible';
 }
 
 /** Une location en cours dont la date de retour est passée. */

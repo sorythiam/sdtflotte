@@ -177,7 +177,7 @@ export function Layout() {
         {tabs.length > 1 && (
           <nav className="subnav no-print" aria-label={`Rubriques ${current.label}`}>
             {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+              <NavLink key={t.to} to={t.to} end={tabs.some((o) => o.to !== t.to && o.to.startsWith(t.to + '/'))} className={({ isActive }) => (isActive ? 'active' : undefined)}>
                 {t.label}
                 {badge(t.badge)}
               </NavLink>

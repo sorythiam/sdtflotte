@@ -82,6 +82,7 @@ export function availableByCategory(
   end: string,
   passengers?: number | null,
   vtc?: { vehicleId: string; status: string; startDate: string; endDate: string | null }[],
+  departures?: { vehicleId: string | null; status: string; start: string; end: string }[],
 ): Record<string, number> {
   const out: Record<string, number> = {};
   for (const v of vehicles) {
@@ -92,7 +93,9 @@ export function availableByCategory(
     if (vtc?.some((c) => c.vehicleId === v.id && (c.status === 'actif' || c.status === 'suspendu') && c.startDate <= end.slice(0, 10) && (!c.endDate || c.endDate >= start.slice(0, 10)))) continue;
     const busy =
       reservations.some((r) => r.vehicleId === v.id && isActive(r) && overlaps(start, end, r.start, r.end)) ||
-      maintenances.some((m) => m.vehicleId === v.id && overlaps(start, end, m.start, m.end));
+      maintenances.some((m) => m.vehicleId === v.id && overlaps(start, end, m.start, m.end)) ||
+      // Affecté à une excursion ou une navette sur la période.
+      !!departures?.some((d) => d.vehicleId === v.id && (d.status === 'ouverte' || d.status === 'confirmee') && overlaps(start, end, d.start, d.end));
     if (!busy) out[v.category] += 1;
   }
   return out;

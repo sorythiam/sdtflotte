@@ -7,7 +7,9 @@ import {
 } from '../domain/departures';
 import { normalizeFlight } from '../domain/flight';
 import { findConflicts, isActive, overlaps } from '../domain/rules';
-import type { Client, Maintenance, PaymentMethod, Reservation, Vehicle } from '../domain/types';
+import { driverBlocker, type DriverAbsence } from '../domain/drivers';
+import { vtcOverlap } from '../domain/vtc';
+import type { Client, Driver, Maintenance, PaymentMethod, Reservation, Vehicle, VtcContract } from '../domain/types';
 import type { Store } from './store';
 import { issueInvoice } from './services';
 
@@ -19,6 +21,9 @@ export interface DepartureSnapshot {
   vehicles: Vehicle[];
   clients: Client[];
   invoices: Invoice[];
+  drivers?: Driver[];
+  driver_absences?: DriverAbsence[];
+  vtc_contracts?: VtcContract[];
 }
 
 export type DepartureInput = Omit<Departure, 'id' | 'number' | 'createdAt'>;
@@ -27,12 +32,21 @@ export type DepartureInput = Omit<Departure, 'id' | 'number' | 'createdAt'>;
 function checkCrew(snap: DepartureSnapshot, d: Pick<Departure, 'vehicleId' | 'driverId' | 'start' | 'end' | 'status'>, ignoreId?: string) {
   if (d.status === 'annulee' || d.status === 'terminee') return;
   if (d.vehicleId) {
+    const veh = snap.vehicles.find((v) => v.id === d.vehicleId);
+    if (veh?.outOfService) throw new Error('Ce véhicule est hors service.');
+    const vtc = vtcOverlap(d.vehicleId, d.start, d.end, snap.vtc_contracts);
+    if (vtc) throw new Error(`Ce véhicule est confié à un chauffeur VTC (contrat ${vtc.number}).`);
     const c = findConflicts(d.vehicleId, d.start, d.end, snap.reservations, snap.maintenances)[0];
     if (c) throw new Error(c.kind === 'maintenance' ? `Véhicule en entretien sur cette période (${c.label}).` : `Véhicule déjà loué sur cette période (contrat ${c.label}).`);
     const o = vehicleDepartureConflict(d.vehicleId, d.start, d.end, snap.departures, ignoreId);
     if (o) throw new Error(`Véhicule déjà affecté à la sortie ${o.label} (${o.number}).`);
   }
   if (d.driverId) {
+    const dr = snap.drivers?.find((x) => x.id === d.driverId);
+    if (dr) {
+      const blocker = driverBlocker(dr, snap.vehicles.find((v) => v.id === d.vehicleId), d.start, d.end, snap.driver_absences ?? [], snap.vtc_contracts ?? []);
+      if (blocker) throw new Error(blocker);
+    }
     const r = snap.reservations.find((x) => x.driverId === d.driverId && isActive(x) && overlaps(d.start, d.end, x.start, x.end));
     if (r) throw new Error(`Ce chauffeur conduit déjà sur cette période (contrat ${r.number}).`);
     const o = driverDepartureConflict(d.driverId, d.start, d.end, snap.departures, ignoreId);
@@ -56,6 +70,7 @@ export async function updateDeparture(store: Store, snap: DepartureSnapshot, d: 
   const v = snap.vehicles.find((x) => x.id === next.vehicleId);
   const f = fillOf(next, snap.departure_bookings, v);
   if (patch.capacity != null && f.booked > next.capacity) throw new Error(`${f.booked} places sont déjà vendues : la capacité ne peut pas descendre en dessous.`);
+  if (patch.vehicleId && patch.vehicleId !== d.vehicleId && f.over) throw new Error(`Ce véhicule n’a que ${f.limit} places passagers pour ${f.booked} inscrits : choisissez un véhicule plus grand ou répartissez les clients sur deux sorties.`);
   return store.update('departures', d.id, patch);
 }
 

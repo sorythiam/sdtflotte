@@ -90,7 +90,7 @@ export function Vehicles() {
                           ))
                         )}
                       </td>
-                      <td>{inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10)) ? <Link className="badge" to={`/vtc/${inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10))!.id}`} onClick={(e) => e.stopPropagation()}>En VTC</Link> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances)} />}</td>
+                      <td>{inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10)) ? <Link className="badge" to={`/vtc/${inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10))!.id}`} onClick={(e) => e.stopPropagation()}>En VTC</Link> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances, data.departures)} />}</td>
                     </tr>
                   );
                 })}

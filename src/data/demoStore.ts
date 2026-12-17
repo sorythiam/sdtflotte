@@ -459,7 +459,7 @@ export class DemoStore implements Store {
 
   async publicAvailability(slug: string, start: string, end: string, passengers?: number | null): Promise<Record<string, number>> {
     if (!this.publicOrg(slug) || !(Date.parse(end) > Date.parse(start))) return {};
-    return availableByCategory(this.state.db.vehicles, this.state.db.reservations, this.state.db.maintenances, start, end, passengers, this.state.db.vtc_contracts);
+    return availableByCategory(this.state.db.vehicles, this.state.db.reservations, this.state.db.maintenances, start, end, passengers, this.state.db.vtc_contracts, this.state.db.departures);
   }
 
   async submitBookingRequest(slug: string, req: BookingRequestInput): Promise<void> {

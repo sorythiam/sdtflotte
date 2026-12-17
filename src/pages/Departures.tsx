@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { payStatusLabel } from '../domain/billing';
 import { whatsappLink } from '../domain/booking';
@@ -40,7 +40,8 @@ export function Departures() {
   const { data, now, can } = useData();
   const nav = useNavigate();
   const [tab, setTab] = useState<'avenir' | 'passees' | 'annulees'>('avenir');
-  const [creating, setCreating] = useState(false);
+  const [params] = useSearchParams();
+  const [creating, setCreating] = useState(params.has('nouvelle'));
   const [placing, setPlacing] = useState(false);
   const canWrite = can('direction', 'agent');
 
@@ -61,6 +62,7 @@ export function Departures() {
           </p>
         </div>
         <div className="row" style={{ gap: 8 }}>
+          <Link className="btn" to="/planning/sorties">Planning des sorties</Link>
           {can('direction', 'agent', 'comptable') && <Link className="btn" to="/sorties/releves">Relevés des hôtels</Link>}
           {canWrite && <button className="btn" onClick={() => setPlacing(true)}>Placer un voyageur sur une navette</button>}
           {canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouvelle sortie</button>}
@@ -138,7 +140,7 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const vehicles = data.vehicles.filter((v) => !v.outOfService && (v.seats ?? 0) > 4 || v.id === f.vehicleId);
+  const vehicles = data.vehicles.filter((v) => (!v.outOfService && (v.seats == null || v.seats > 4)) || v.id === f.vehicleId);
   const chosen = data.vehicles.find((v) => v.id === f.vehicleId);
 
   async function save(e: FormEvent) {
@@ -382,7 +384,7 @@ export function DeparturePage() {
                       )}
                     </td>
                     <td className="right" style={{ whiteSpace: 'nowrap' }}>
-                      {!off && canPay && b.payer === 'passager' && (x.remaining > 0 || x.refund > 0) && <button className="btn btn-sm" onClick={() => setPaying(b)}>{x.refund > 0 ? 'Rembourser' : 'Encaisser'}</button>}{' '}
+                      {canPay && b.payer === 'passager' && ((!off && x.remaining > 0) || x.refund > 0) && <button className="btn btn-sm" onClick={() => setPaying(b)}>{x.refund > 0 ? 'Rembourser' : 'Encaisser'}</button>}{' '}
                       {!off && canPay && b.payer === 'passager' && !inv.length && <button className="btn btn-sm" onClick={() => act(() => invoiceBooking(store, billing.settings, data, d, b), 'Facture émise')}>Facture</button>}{' '}
                       {!off && canWrite && <button className="btn btn-sm" onClick={() => setBooking(b)}>Modifier</button>}{' '}
                       {!off && canWrite && b.status === 'confirmee' && Date.parse(d.start) <= now.getTime() && <button className="btn btn-sm" onClick={() => act(() => store.update('departure_bookings', b.id, { status: 'absent' }), 'Client noté absent')}>Absent</button>}{' '}
@@ -538,7 +540,7 @@ function ShuttleFinder({ onClose }: { onClose: () => void }) {
     return (
       <DepartureDialog
         initial={{ kind, label: kind === 'navette_depart' ? 'Navette vers AIBD' : 'Navette AIBD', start, end: new Date(Date.parse(start) + 2 * 3600000).toISOString(), capacity: 14, pricing: 'place' }}
-        onClose={onClose}
+        onClose={() => setCreating(false)}
         onSaved={(d) => setTarget(d)}
       />
     );

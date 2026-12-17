@@ -49,3 +49,14 @@ describe('réservation en ligne', () => {
     expect(whatsappLink('+225 07 07 07 07 07', 'a b')).toBe('https://wa.me/2250707070707?text=a%20b');
   });
 });
+
+describe('disponibilités et sorties', () => {
+  it('ne propose pas un véhicule affecté à une excursion', async () => {
+    const { availableByCategory } = await import('./booking');
+    const v = [{ id: 'v-1', plate: 'A', brand: 'Toyota', model: 'Hiace', year: null, category: 'Minibus', fuel: 'diesel', mileage: 0, outOfService: false, insuranceExpiry: null, inspectionExpiry: null, vignetteExpiry: null, seats: 15 }] as never;
+    const dep = [{ vehicleId: 'v-1', status: 'confirmee', start: '2026-12-20T08:00:00Z', end: '2026-12-20T17:00:00Z' }];
+    expect(availableByCategory(v, [], [], '2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z', null, [], dep)).toEqual({ Minibus: 0 });
+    expect(availableByCategory(v, [], [], '2026-12-21T10:00:00Z', '2026-12-22T10:00:00Z', null, [], dep)).toEqual({ Minibus: 1 });
+    expect(availableByCategory(v, [], [], '2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z', null, [], [{ ...dep[0], status: 'annulee' }])).toEqual({ Minibus: 1 });
+  });
+});
