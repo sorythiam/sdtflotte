@@ -1,9 +1,9 @@
 // Annonces ponctuelles par e-mail, envoyées à la main à un destinataire désigné (jamais en masse).
 // Même protection que daily-digest : en-tête x-cron-secret vérifié par daily_digest_secret_ok.
-// Corps : { "kind": "booking-link", "userEmail": "...", "cc": "...", "dryRun": true }.
+// Corps : { "kind": "booking-link" | "sorties", "userEmail": "...", "cc": "...", "dryRun": true }.
 // "orgId" et "firstName" facultatifs : annoncer le lien d'un espace précis à une adresse qui n'en est pas membre.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { bookingLinkEmail } from '../../../src/domain/activation';
+import { bookingLinkEmail, sortiesEmail } from '../../../src/domain/activation';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body, null, 2), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   if (ok !== true) return json({ error: 'Non autorisé' }, 401);
 
   const body = (await req.json().catch(() => ({}))) as { kind?: string; userEmail?: string; cc?: string; dryRun?: boolean; orgId?: string; firstName?: string };
-  if (body.kind !== 'booking-link') return json({ error: 'kind inconnu' }, 400);
+  if (body.kind !== 'booking-link' && body.kind !== 'sorties') return json({ error: 'kind inconnu' }, 400);
   if (!body.userEmail) return json({ error: 'userEmail requis' }, 400);
   const apiKey = Deno.env.get('RESEND_API_KEY');
   const dryRun = body.dryRun === true || !apiKey;
@@ -32,8 +32,11 @@ Deno.serve(async (req) => {
   for (const m of ms ?? []) {
     const { data: org } = await sb.from('organizations').select('name, booking_slug, booking_enabled').eq('id', m.org_id).single();
     if (!org) continue;
-    if (!org.booking_enabled || !org.booking_slug) { results.push({ org: org.name, to: m.email, skipped: 'réservation en ligne inactive' }); continue; }
-    const mail = bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug, appUrl, whatsapp: Deno.env.get('SUPPORT_WHATSAPP') ?? '221775363145' });
+    const whatsapp = Deno.env.get('SUPPORT_WHATSAPP') ?? '221775363145';
+    if (body.kind === 'booking-link' && (!org.booking_enabled || !org.booking_slug)) { results.push({ org: org.name, to: m.email, skipped: 'réservation en ligne inactive' }); continue; }
+    const mail = body.kind === 'sorties'
+      ? sortiesEmail({ orgName: org.name, firstName: m.first_name, appUrl, whatsapp })
+      : bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug!, appUrl, whatsapp });
     if (dryRun) { results.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true }); continue; }
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

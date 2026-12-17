@@ -229,3 +229,59 @@ export function bookingLinkEmail(p: { orgName: string; email: string; firstName?
 
   return { subject, text, html };
 }
+
+/**
+ * Annonce ponctuelle de la rubrique Sorties (excursions et navettes vendues à la place),
+ * envoyée à la main à un membre précis.
+ */
+export function sortiesEmail(p: { orgName: string; firstName?: string | null; appUrl: string; whatsapp?: string | null }) {
+  const base = p.appUrl.replace(/\/$/, '');
+  const name = p.firstName?.trim() || null;
+  const hello = name ? `Bonjour ${name},` : 'Bonjour,';
+  const planning = `${base}/planning/sorties`;
+  const wa = p.whatsapp?.replace(/\D/g, '') || null;
+  const waShown = wa ? `+${wa.slice(0, 3)} ${wa.slice(3, 5)} ${wa.slice(5, 8)} ${wa.slice(8, 10)} ${wa.slice(10)}`.trim() : null;
+  const subject = `${name ? `${name}, vos` : 'Vos'} excursions et navettes se gèrent maintenant dans Yoon Fleet`;
+  const points: [string, string][] = [
+    ['Une sortie, plusieurs clients', 'Lac Rose, Bandia, navette AIBD : des clients de plusieurs hôtels dans le même véhicule, chacun paie pour lui et reçoit sa facture.'],
+    ['Ou l’hôtel paie', 'les clients de l’hôtel sont regroupés sur un seul relevé en fin de mois.'],
+    ['Vos prix', 'adulte et enfant, ou prix unique par place, modifiables quand vous négociez.'],
+    ['Navettes par vol', 'Yoon Fleet regroupe les voyageurs dont les vols arrivent à la même heure.'],
+    ['Feuille de route du chauffeur', 'hôtels, chambres, ordre de ramassage et soldes à encaisser à bord.'],
+    ['Planning des sorties', 'inscrits et taux de remplissage de chaque excursion, avec une alerte la veille si le seuil n’est pas atteint.'],
+  ];
+  const help = waShown ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : écrivez-nous sur WhatsApp au ${waShown}.` : 'On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail.';
+
+  const text = [
+    hello,
+    '',
+    `Suite à notre rencontre, Yoon Fleet gère désormais ce que ${p.orgName} nous a demandé : les excursions et les navettes aéroport vendues à la place.`,
+    '',
+    ...points.map(([t, d]) => `- ${t} : ${d}`),
+    '',
+    `Voir le planning des sorties : ${planning}`,
+    '',
+    help,
+    '',
+    'L’équipe Yoon Fleet',
+  ].join('\n');
+
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} · nouveauté</div></td></tr>
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Suite à notre rencontre, Yoon Fleet gère désormais ce que ${esc(p.orgName)} nous a demandé : <strong>les excursions et les navettes aéroport vendues à la place</strong>.</p>
+</td></tr>
+<tr><td style="padding:4px 28px 8px"><a href="${esc(planning)}"><img src="${esc(base)}/email/sorties.jpg" width="544" alt="Une excursion, plusieurs clients, chacun sa facture" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
+${points.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-left:4px solid #F7C21B;padding:2px 0 2px 12px;font-size:14px;line-height:1.5"><strong>${esc(t)}</strong> : ${esc(d)}</div></td></tr>`).join('\n')}
+<tr><td style="padding:20px 28px 8px"><a href="${esc(planning)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Voir le planning des sorties</a></td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">${wa ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : <a href="https://wa.me/${wa}" style="color:#7A5600;font-weight:bold">écrivez-nous sur WhatsApp au ${esc(waShown!)}</a>.` : 'On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail.'}<br><br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message en tant qu’utilisatrice ou utilisateur de l’espace ${esc(p.orgName)} sur Yoon Fleet.</td></tr>
+</table></td></tr></table></body></html>`;
+
+  return { subject, text, html };
+}

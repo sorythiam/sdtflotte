@@ -12,41 +12,89 @@ function bookingLinkEmail(p) {
   const requests = `${base}/demandes`;
   const wa = p.whatsapp?.replace(/\D/g, "") || null;
   const waShown = wa ? `+${wa.slice(0, 3)} ${wa.slice(3, 5)} ${wa.slice(5, 8)} ${wa.slice(8, 10)} ${wa.slice(10)}`.trim() : null;
-  const subject = `${name ? `${name}, vos` : "Vos"} clients peuvent maintenant r\xE9server seuls chez ${p.orgName}`;
-  const help = waShown ? `Une question ? \xC9crivez-nous sur WhatsApp au ${waShown}, on vous r\xE9pond rapidement.` : "Une question ? R\xE9pondez simplement \xE0 cet e-mail.";
+  const subject = `${name ? `${name}, vos` : "Vos"} clients peuvent maintenant réserver seuls chez ${p.orgName}`;
+  const help = waShown ? `Une question ? Écrivez-nous sur WhatsApp au ${waShown}, on vous répond rapidement.` : "Une question ? Répondez simplement à cet e-mail.";
   const text = [
     hello,
     "",
-    `Une bonne nouvelle pour ${p.orgName} : vos clients peuvent d\xE9sormais r\xE9server un v\xE9hicule directement en ligne, \xE0 toute heure, sans vous appeler.`,
+    `Une bonne nouvelle pour ${p.orgName} : vos clients peuvent désormais réserver un véhicule directement en ligne, à toute heure, sans vous appeler.`,
     "",
-    `Votre lien de r\xE9servation est pr\xEAt : ${link}`,
+    `Votre lien de réservation est prêt : ${link}`,
     "",
-    "Partagez-le sur WhatsApp, Facebook, Instagram ou dans votre signature e-mail. Le client choisit ses dates et son type de v\xE9hicule. La demande arrive aussit\xF4t dans Yoon Fleet, rubrique \xAB Demandes \xBB, et vous n\u2019avez plus qu\u2019\xE0 l\u2019accepter. Fini les r\xE9servations perdues parce que personne n\u2019a d\xE9croch\xE9.",
+    "Partagez-le sur WhatsApp, Facebook, Instagram ou dans votre signature e-mail. Le client choisit ses dates et son type de véhicule. La demande arrive aussitôt dans Yoon Fleet, rubrique « Demandes », et vous n’avez plus qu’à l’accepter. Fini les réservations perdues parce que personne n’a décroché.",
     "",
     `Voir mes demandes : ${requests}`,
     "",
     help,
     "",
-    "L\u2019\xE9quipe Yoon Fleet"
+    "L’équipe Yoon Fleet"
   ].join("\n");
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
 <tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
 <div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
-<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} \xB7 nouveaut\xE9</div></td></tr>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} · nouveauté</div></td></tr>
 <tr><td style="padding:28px 28px 8px">
 <p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Une bonne nouvelle pour ${esc(p.orgName)} : vos clients peuvent d\xE9sormais <strong>r\xE9server un v\xE9hicule directement en ligne</strong>, \xE0 toute heure, sans vous appeler.</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Une bonne nouvelle pour ${esc(p.orgName)} : vos clients peuvent désormais <strong>réserver un véhicule directement en ligne</strong>, à toute heure, sans vous appeler.</p>
 </td></tr>
-<tr><td style="padding:4px 28px 8px"><a href="${esc(link)}"><img src="${esc(base)}/email/reservation-en-ligne.jpg" width="544" alt="Vos clients r\xE9servent seuls, m\xEAme \xE0 minuit : la demande arrive directement dans Yoon Fleet" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
+<tr><td style="padding:4px 28px 8px"><a href="${esc(link)}"><img src="${esc(base)}/email/reservation-en-ligne.jpg" width="544" alt="Vos clients réservent seuls, même à minuit : la demande arrive directement dans Yoon Fleet" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
 <tr><td style="padding:12px 28px 8px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px">
-<div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600;margin-bottom:6px">Votre lien de r\xE9servation est pr\xEAt</div>
+<div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600;margin-bottom:6px">Votre lien de réservation est prêt</div>
 <a href="${esc(link)}" style="font-size:17px;font-weight:bold;color:#1F1A14;word-break:break-all">${esc(shown)}</a></div></td></tr>
-<tr><td style="padding:12px 28px 8px;font-size:15px;line-height:1.55">Partagez-le sur WhatsApp, Facebook, Instagram ou dans votre signature e-mail. Le client choisit ses dates et son type de v\xE9hicule. La demande arrive aussit\xF4t dans Yoon Fleet, rubrique \xAB Demandes \xBB, et vous n\u2019avez plus qu\u2019\xE0 l\u2019accepter. Fini les r\xE9servations perdues parce que personne n\u2019a d\xE9croch\xE9.</td></tr>
+<tr><td style="padding:12px 28px 8px;font-size:15px;line-height:1.55">Partagez-le sur WhatsApp, Facebook, Instagram ou dans votre signature e-mail. Le client choisit ses dates et son type de véhicule. La demande arrive aussitôt dans Yoon Fleet, rubrique « Demandes », et vous n’avez plus qu’à l’accepter. Fini les réservations perdues parce que personne n’a décroché.</td></tr>
 <tr><td style="padding:16px 28px 8px"><a href="${esc(requests)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Voir mes demandes</a></td></tr>
-<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">${wa ? `Une question ? <a href="https://wa.me/${wa}" style="color:#7A5600;font-weight:bold">\xC9crivez-nous sur WhatsApp au ${esc(waShown)}</a>, on vous r\xE9pond rapidement.` : "Une question ? R\xE9pondez simplement \xE0 cet e-mail."}<br><br>L\u2019\xE9quipe Yoon Fleet</td></tr>
-<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message en tant qu\u2019utilisatrice ou utilisateur de l\u2019espace ${esc(p.orgName)} sur Yoon Fleet.</td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">${wa ? `Une question ? <a href="https://wa.me/${wa}" style="color:#7A5600;font-weight:bold">Écrivez-nous sur WhatsApp au ${esc(waShown)}</a>, on vous répond rapidement.` : "Une question ? Répondez simplement à cet e-mail."}<br><br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message en tant qu’utilisatrice ou utilisateur de l’espace ${esc(p.orgName)} sur Yoon Fleet.</td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+function sortiesEmail(p) {
+  const base = p.appUrl.replace(/\/$/, "");
+  const name = p.firstName?.trim() || null;
+  const hello = name ? `Bonjour ${name},` : "Bonjour,";
+  const planning = `${base}/planning/sorties`;
+  const wa = p.whatsapp?.replace(/\D/g, "") || null;
+  const waShown = wa ? `+${wa.slice(0, 3)} ${wa.slice(3, 5)} ${wa.slice(5, 8)} ${wa.slice(8, 10)} ${wa.slice(10)}`.trim() : null;
+  const subject = `${name ? `${name}, vos` : "Vos"} excursions et navettes se gèrent maintenant dans Yoon Fleet`;
+  const points = [
+    ["Une sortie, plusieurs clients", "Lac Rose, Bandia, navette AIBD : des clients de plusieurs hôtels dans le même véhicule, chacun paie pour lui et reçoit sa facture."],
+    ["Ou l’hôtel paie", "les clients de l’hôtel sont regroupés sur un seul relevé en fin de mois."],
+    ["Vos prix", "adulte et enfant, ou prix unique par place, modifiables quand vous négociez."],
+    ["Navettes par vol", "Yoon Fleet regroupe les voyageurs dont les vols arrivent à la même heure."],
+    ["Feuille de route du chauffeur", "hôtels, chambres, ordre de ramassage et soldes à encaisser à bord."],
+    ["Planning des sorties", "inscrits et taux de remplissage de chaque excursion, avec une alerte la veille si le seuil n’est pas atteint."]
+  ];
+  const help = waShown ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : écrivez-nous sur WhatsApp au ${waShown}.` : "On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail.";
+  const text = [
+    hello,
+    "",
+    `Suite à notre rencontre, Yoon Fleet gère désormais ce que ${p.orgName} nous a demandé : les excursions et les navettes aéroport vendues à la place.`,
+    "",
+    ...points.map(([t, d]) => `- ${t} : ${d}`),
+    "",
+    `Voir le planning des sorties : ${planning}`,
+    "",
+    help,
+    "",
+    "L’équipe Yoon Fleet"
+  ].join("\n");
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} · nouveauté</div></td></tr>
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 12px;font-size:16px">${esc(hello)}</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Suite à notre rencontre, Yoon Fleet gère désormais ce que ${esc(p.orgName)} nous a demandé : <strong>les excursions et les navettes aéroport vendues à la place</strong>.</p>
+</td></tr>
+<tr><td style="padding:4px 28px 8px"><a href="${esc(planning)}"><img src="${esc(base)}/email/sorties.jpg" width="544" alt="Une excursion, plusieurs clients, chacun sa facture" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
+${points.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-left:4px solid #F7C21B;padding:2px 0 2px 12px;font-size:14px;line-height:1.5"><strong>${esc(t)}</strong> : ${esc(d)}</div></td></tr>`).join("\n")}
+<tr><td style="padding:20px 28px 8px"><a href="${esc(planning)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Voir le planning des sorties</a></td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">${wa ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : <a href="https://wa.me/${wa}" style="color:#7A5600;font-weight:bold">écrivez-nous sur WhatsApp au ${esc(waShown)}</a>.` : "On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail."}<br><br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message en tant qu’utilisatrice ou utilisateur de l’espace ${esc(p.orgName)} sur Yoon Fleet.</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -57,9 +105,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST attendu" }, 405);
   const sb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
   const { data: ok } = await sb.rpc("daily_digest_secret_ok", { p: req.headers.get("x-cron-secret") ?? "" });
-  if (ok !== true) return json({ error: "Non autoris\xE9" }, 401);
+  if (ok !== true) return json({ error: "Non autorisé" }, 401);
   const body = await req.json().catch(() => ({}));
-  if (body.kind !== "booking-link") return json({ error: "kind inconnu" }, 400);
+  if (body.kind !== "booking-link" && body.kind !== "sorties") return json({ error: "kind inconnu" }, 400);
   if (!body.userEmail) return json({ error: "userEmail requis" }, 400);
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const dryRun = body.dryRun === true || !apiKey;
@@ -76,11 +124,12 @@ Deno.serve(async (req) => {
   for (const m of ms ?? []) {
     const { data: org } = await sb.from("organizations").select("name, booking_slug, booking_enabled").eq("id", m.org_id).single();
     if (!org) continue;
-    if (!org.booking_enabled || !org.booking_slug) {
-      results.push({ org: org.name, to: m.email, skipped: "r\xE9servation en ligne inactive" });
+    const whatsapp = Deno.env.get("SUPPORT_WHATSAPP") ?? "221775363145";
+    if (body.kind === "booking-link" && (!org.booking_enabled || !org.booking_slug)) {
+      results.push({ org: org.name, to: m.email, skipped: "réservation en ligne inactive" });
       continue;
     }
-    const mail = bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug, appUrl, whatsapp: Deno.env.get("SUPPORT_WHATSAPP") ?? "221775363145" });
+    const mail = body.kind === "sorties" ? sortiesEmail({ orgName: org.name, firstName: m.first_name, appUrl, whatsapp }) : bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug, appUrl, whatsapp });
     if (dryRun) {
       results.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true });
       continue;
