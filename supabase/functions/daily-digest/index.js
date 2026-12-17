@@ -3,9 +3,9 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // src/domain/currency.ts
 var CURRENCIES = {
-  XOF: { code: "XOF", label: "FCFA", name: "Franc CFA d\u2019Afrique de l\u2019Ouest (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
-  XAF: { code: "XAF", label: "FCFA", name: "Franc CFA d\u2019Afrique centrale (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
-  GNF: { code: "GNF", label: "GNF", name: "Franc guin\xE9en (GNF)", step: 1e3, saasRate: 15, saasStep: 5e3, onlinePayment: false },
+  XOF: { code: "XOF", label: "FCFA", name: "Franc CFA d’Afrique de l’Ouest (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
+  XAF: { code: "XAF", label: "FCFA", name: "Franc CFA d’Afrique centrale (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
+  GNF: { code: "GNF", label: "GNF", name: "Franc guinéen (GNF)", step: 1e3, saasRate: 15, saasStep: 5e3, onlinePayment: false },
   MRU: { code: "MRU", label: "MRU", name: "Ouguiya mauritanien (MRU)", step: 10, saasRate: 0.07, saasStep: 50, onlinePayment: false }
 };
 var current = "XOF";
@@ -108,7 +108,7 @@ function departureAlerts(departures, bookings, vehicles, invoices, payments, now
   for (const d of departures.filter((x) => isLive(x) && Date.parse(x.start) > t && Date.parse(x.start) - t <= 2 * DAY)) {
     const v = vehicles.find((x) => x.id === d.vehicleId);
     const f = fillOf(d, bookings, v);
-    const when = `${frDay(d.start)} \xE0 ${hhmm2(d.start)}`;
+    const when = `${frDay(d.start)} à ${hhmm2(d.start)}`;
     const soon = Date.parse(d.start) - t < DAY;
     if (f.booked === 0) continue;
     if (!d.vehicleId) {
@@ -117,8 +117,8 @@ function departureAlerts(departures, bookings, vehicles, invoices, payments, now
         departureId: d.id,
         kind: "sortie_sans_vehicule",
         level: soon ? "urgent" : "attention",
-        title: `Sortie sans v\xE9hicule : ${d.label}`,
-        detail: `${when} \xB7 ${f.booked} place${f.booked > 1 ? "s" : ""} vendue${f.booked > 1 ? "s" : ""} sur ${d.capacity}. Affectez un v\xE9hicule et un chauffeur.`
+        title: `Sortie sans véhicule : ${d.label}`,
+        detail: `${when} · ${f.booked} place${f.booked > 1 ? "s" : ""} vendue${f.booked > 1 ? "s" : ""} sur ${d.capacity}. Affectez un véhicule et un chauffeur.`
       });
     } else if (f.over) {
       out.push({
@@ -126,8 +126,8 @@ function departureAlerts(departures, bookings, vehicles, invoices, payments, now
         departureId: d.id,
         kind: "sortie_complete",
         level: "urgent",
-        title: `Plus d\u2019inscrits que de places : ${d.label}`,
-        detail: `${when} \xB7 ${f.booked} inscrits pour ${f.limit} places. Prenez un v\xE9hicule plus grand ou un second v\xE9hicule.`
+        title: `Plus d’inscrits que de places : ${d.label}`,
+        detail: `${when} · ${f.booked} inscrits pour ${f.limit} places. Prenez un véhicule plus grand ou un second véhicule.`
       });
     }
     if (f.belowMin) {
@@ -137,7 +137,7 @@ function departureAlerts(departures, bookings, vehicles, invoices, payments, now
         kind: "sortie_seuil",
         level: "attention",
         title: `Seuil non atteint : ${d.label}`,
-        detail: `${when} \xB7 ${f.booked} inscrits sur ${d.minPax} minimum. Prenez un v\xE9hicule plus petit ou reportez la sortie.`
+        detail: `${when} · ${f.booked} inscrits sur ${d.minPax} minimum. Prenez un véhicule plus petit ou reportez la sortie.`
       });
     }
     if (soon) {
@@ -149,8 +149,8 @@ function departureAlerts(departures, bookings, vehicles, invoices, payments, now
           departureId: d.id,
           kind: "sortie_soldes",
           level: "info",
-          title: `${due.length} solde${due.length > 1 ? "s" : ""} \xE0 encaisser : ${d.label}`,
-          detail: `${when} \xB7 ${new Intl.NumberFormat("fr-FR").format(sum).replace(/ | /g, " ")} ${cur()} restent \xE0 payer, \xE0 encaisser au ramassage.`
+          title: `${due.length} solde${due.length > 1 ? "s" : ""} à encaisser : ${d.label}`,
+          detail: `${when} · ${new Intl.NumberFormat("fr-FR").format(sum).replace(/ | /g, " ")} ${cur()} restent à payer, à encaisser au ramassage.`
         });
       }
     }
@@ -170,14 +170,14 @@ function verificationOf(c, now, minAge = 0) {
   const issues = [];
   const docs = c.documents ?? {};
   const today = day(now.toISOString());
-  if (!c.idNumber) issues.push("Num\xE9ro de la pi\xE8ce d\u2019identit\xE9");
-  if (!docs.idFront) issues.push("Photo de la pi\xE8ce d\u2019identit\xE9");
-  if (!c.licenseNumber) issues.push("Num\xE9ro du permis");
-  if (!c.licenseExpiry) issues.push("Date de validit\xE9 du permis");
+  if (!c.idNumber) issues.push("Numéro de la pièce d’identité");
+  if (!docs.idFront) issues.push("Photo de la pièce d’identité");
+  if (!c.licenseNumber) issues.push("Numéro du permis");
+  if (!c.licenseExpiry) issues.push("Date de validité du permis");
   if (!docs.license) issues.push("Photo du permis");
   const expired = [];
-  if (c.idExpiry && day(c.idExpiry) < today) expired.push("Pi\xE8ce d\u2019identit\xE9 expir\xE9e");
-  if (c.licenseExpiry && day(c.licenseExpiry) < today) expired.push("Permis expir\xE9");
+  if (c.idExpiry && day(c.idExpiry) < today) expired.push("Pièce d’identité expirée");
+  if (c.licenseExpiry && day(c.licenseExpiry) < today) expired.push("Permis expiré");
   const young = minAge > 0 && c.birthDate && age(c.birthDate, now) < minAge ? [`Conducteur de moins de ${minAge} ans`] : [];
   const blocking = [...expired, ...young];
   const ready = issues.length === 0 && blocking.length === 0;
@@ -209,8 +209,8 @@ function planDue(plan, vehicle, now) {
   const soon = !over && (kmLeft !== null && kmLeft <= SOON_KM || daysLeft !== null && daysLeft <= SOON_DAYS);
   const fmt = (n) => n.toLocaleString("fr-FR");
   const parts = [];
-  if (kmLeft !== null) parts.push(kmLeft < 0 ? `d\xE9pass\xE9 de ${fmt(-kmLeft)} km` : `dans ${fmt(kmLeft)} km`);
-  if (daysLeft !== null) parts.push(daysLeft < 0 ? `en retard de ${-daysLeft} jour(s)` : daysLeft === 0 ? "aujourd\u2019hui" : `dans ${daysLeft} jour(s)`);
+  if (kmLeft !== null) parts.push(kmLeft < 0 ? `dépassé de ${fmt(-kmLeft)} km` : `dans ${fmt(kmLeft)} km`);
+  if (daysLeft !== null) parts.push(daysLeft < 0 ? `en retard de ${-daysLeft} jour(s)` : daysLeft === 0 ? "aujourd’hui" : `dans ${daysLeft} jour(s)`);
   return { plan, nextKm, nextDate, kmLeft, daysLeft, state: over ? "depasse" : soon ? "bientot" : "ok", text: parts.join(" ou ") };
 }
 
@@ -296,7 +296,7 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
 
 // src/domain/fuel.ts
 var PAYMENTS = [
-  ["especes", "Esp\xE8ces"],
+  ["especes", "Espèces"],
   ["carte_carburant", "Carte carburant"],
   ["mobile_money", "Mobile money"],
   ["virement", "Virement"],
@@ -359,7 +359,7 @@ function fuelAnomaly(expenses, vehicleId) {
 function cardSpend(expenses, cardId, month) {
   return expenses.filter((e) => e.fuelCardId === cardId && e.date.startsWith(month)).reduce((n, e) => n + e.amount, 0);
 }
-var cardName = (c) => `${c.provider} \xB7\xB7\xB7\xB7 ${c.last4}${c.label ? ` \xB7 ${c.label}` : ""}`;
+var cardName = (c) => `${c.provider} ···· ${c.last4}${c.label ? ` · ${c.label}` : ""}`;
 function median(xs) {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
@@ -423,7 +423,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
   const client = (id) => input.clients.find((c) => c.id === id);
   const vLabel = (id) => {
     const v = vehicle(id);
-    return v ? `${v.brand} ${v.model} (${v.plate})` : "V\xE9hicule";
+    return v ? `${v.brand} ${v.model} (${v.plate})` : "Véhicule";
   };
   const cName = (id) => client(id)?.name ?? "Client";
   for (const r of input.reservations) {
@@ -440,7 +440,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           link,
           roles: OPS,
           title: `Retour en retard : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number} \xB7 pr\xE9vu le ${dmy(r.end)} \xE0 ${hhmm(r.end, offsetMin)}, ${d} jour${d > 1 ? "s" : ""} de retard`
+          detail: `${cName(r.clientId)} · contrat ${r.number} · prévu le ${dmy(r.end)} à ${hhmm(r.end, offsetMin)}, ${d} jour${d > 1 ? "s" : ""} de retard`
         });
       } else if (e < tomorrow) {
         out.push({
@@ -449,8 +449,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "info",
           link,
           roles: OPS,
-          title: `Retour aujourd\u2019hui \xE0 ${hhmm(r.end, offsetMin)} : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number}`
+          title: `Retour aujourd’hui à ${hhmm(r.end, offsetMin)} : ${vLabel(r.vehicleId)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number}`
         });
       } else if (e < tomorrow + DAY3) {
         out.push({
@@ -459,8 +459,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "info",
           link,
           roles: OPS,
-          title: `Retour demain \xE0 ${hhmm(r.end, offsetMin)} : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number} \xB7 rappelez le client ou proposez une prolongation`
+          title: `Retour demain à ${hhmm(r.end, offsetMin)} : ${vLabel(r.vehicleId)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} · rappelez le client ou proposez une prolongation`
         });
       }
     }
@@ -472,8 +472,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "urgent",
           link,
           roles: OPS,
-          title: `D\xE9part non enregistr\xE9 : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number} \xB7 d\xE9part pr\xE9vu le ${dmy(r.start)}. Enregistrez le d\xE9part ou annulez la r\xE9servation.`
+          title: `Départ non enregistré : ${vLabel(r.vehicleId)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} · départ prévu le ${dmy(r.start)}. Enregistrez le départ ou annulez la réservation.`
         });
       } else if (s < tomorrow) {
         out.push({
@@ -482,8 +482,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "info",
           link,
           roles: OPS,
-          title: `D\xE9part aujourd\u2019hui \xE0 ${hhmm(r.start, offsetMin)} : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number}`
+          title: `Départ aujourd’hui à ${hhmm(r.start, offsetMin)} : ${vLabel(r.vehicleId)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number}`
         });
       }
     }
@@ -497,8 +497,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "urgent",
           link: `/clients/${c.id}`,
           roles: OPS,
-          title: `Permis ${expired ? "expir\xE9" : "expirant pendant la location"} : ${c.name}`,
-          detail: `Permis valable jusqu\u2019au ${dmy(c.licenseExpiry)} \xB7 contrat ${r.number} jusqu\u2019au ${dmy(r.end)}`
+          title: `Permis ${expired ? "expiré" : "expirant pendant la location"} : ${c.name}`,
+          detail: `Permis valable jusqu’au ${dmy(c.licenseExpiry)} · contrat ${r.number} jusqu’au ${dmy(r.end)}`
         });
       }
       if (c && c.score !== "blacklist" && r.status === "reservee" && !r.withDriver && s < t + 2 * DAY3) {
@@ -510,8 +510,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
             level: s < t + DAY3 ? "urgent" : "attention",
             link: `/clients/${c.id}`,
             roles: OPS,
-            title: `Dossier client ${v.state === "a_revoir" ? "\xE0 revoir" : "non v\xE9rifi\xE9"} : ${c.name}`,
-            detail: `D\xE9part ${r.number} le ${dmy(r.start)} \xB7 ${v.issues[0] ?? "pi\xE8ces \xE0 contr\xF4ler"}`
+            title: `Dossier client ${v.state === "a_revoir" ? "à revoir" : "non vérifié"} : ${c.name}`,
+            detail: `Départ ${r.number} le ${dmy(r.start)} · ${v.issues[0] ?? "pièces à contrôler"}`
           });
         }
       }
@@ -523,7 +523,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           link,
           roles: OPS,
           title: `Client sur liste noire : ${c.name}`,
-          detail: `R\xE9servation ${r.number} pr\xE9vue le ${dmy(r.start)}.`
+          detail: `Réservation ${r.number} prévue le ${dmy(r.start)}.`
         });
       }
     }
@@ -536,8 +536,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "attention",
           link,
           roles: FIN,
-          title: `Solde impay\xE9 : ${fcfa(due)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number} termin\xE9 le ${dmy(r.end)}`
+          title: `Solde impayé : ${fcfa(due)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} terminé le ${dmy(r.end)}`
         });
       }
       const held = cautionHeld(r.id, input.payments);
@@ -548,8 +548,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           level: "attention",
           link,
           roles: ["direction", "agent", "comptable"],
-          title: `Caution \xE0 rendre : ${fcfa(held)}`,
-          detail: `${cName(r.clientId)} \xB7 contrat ${r.number} termin\xE9 le ${dmy(r.end)}`
+          title: `Caution à rendre : ${fcfa(held)}`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} terminé le ${dmy(r.end)}`
         });
       }
     }
@@ -562,8 +562,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       level: a.daysLeft <= 7 ? "urgent" : "attention",
       link: "/vehicules",
       roles: FLEET,
-      title: a.daysLeft < 0 ? `${what} expir\xE9e : ${vLabel(a.vehicleId)}` : `${what} \xE0 renouveler : ${vLabel(a.vehicleId)}`,
-      detail: a.daysLeft < 0 ? `Expir\xE9e depuis le ${dmy(a.date)}. Ne pas louer ce v\xE9hicule avant renouvellement.` : a.daysLeft === 0 ? `Expire aujourd\u2019hui (${dmy(a.date)}).` : `Expire le ${dmy(a.date)}, dans ${a.daysLeft} jour${a.daysLeft > 1 ? "s" : ""}.`
+      title: a.daysLeft < 0 ? `${what} expirée : ${vLabel(a.vehicleId)}` : `${what} à renouveler : ${vLabel(a.vehicleId)}`,
+      detail: a.daysLeft < 0 ? `Expirée depuis le ${dmy(a.date)}. Ne pas louer ce véhicule avant renouvellement.` : a.daysLeft === 0 ? `Expire aujourd’hui (${dmy(a.date)}).` : `Expire le ${dmy(a.date)}, dans ${a.daysLeft} jour${a.daysLeft > 1 ? "s" : ""}.`
     });
   }
   for (const m of input.maintenances) {
@@ -575,8 +575,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
         level: "info",
         link: "/maintenance",
         roles: ["direction", "mecanicien"],
-        title: `Entretien aujourd\u2019hui : ${vLabel(m.vehicleId)}`,
-        detail: `${m.label} \xE0 ${hhmm(m.start, offsetMin)}`
+        title: `Entretien aujourd’hui : ${vLabel(m.vehicleId)}`,
+        detail: `${m.label} à ${hhmm(m.start, offsetMin)}`
       });
     }
   }
@@ -592,8 +592,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       level: d.state === "depasse" ? "attention" : "info",
       link: `/maintenance`,
       roles: ["direction", "mecanicien"],
-      title: `${p.label} ${d.state === "depasse" ? "\xE0 faire" : "\xE0 pr\xE9voir"} : ${vLabel(p.vehicleId)}`,
-      detail: `\xC9ch\xE9ance ${d.text}`
+      title: `${p.label} ${d.state === "depasse" ? "à faire" : "à prévoir"} : ${vLabel(p.vehicleId)}`,
+      detail: `Échéance ${d.text}`
     });
   }
   if (input.vtc) {
@@ -609,7 +609,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
         link: `/vtc/${c.id}`,
         roles: ["direction", "agent", "comptable"],
         title: `Versements VTC en retard : ${name}`,
-        detail: `${fcfa(b.balance)} dus (${b.daysBehind} jours) \xB7 ${vLabel(c.vehicleId)}${b.lastPaidOn ? ` \xB7 dernier versement le ${dmy(b.lastPaidOn)}` : ""}`
+        detail: `${fcfa(b.balance)} dus (${b.daysBehind} jours) · ${vLabel(c.vehicleId)}${b.lastPaidOn ? ` · dernier versement le ${dmy(b.lastPaidOn)}` : ""}`
       });
     }
   }
@@ -622,8 +622,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       level: soon ? "urgent" : "attention",
       link: "/demandes",
       roles: OPS,
-      title: `Demande en ligne \xE0 traiter : ${b.companyName ? `${b.companyName} (${b.name})` : b.name}`,
-      detail: `${b.category} du ${dmy(b.start)} au ${dmy(b.end)}${soon ? " \xB7 d\xE9part dans moins de 48 h" : ""}`
+      title: `Demande en ligne à traiter : ${b.companyName ? `${b.companyName} (${b.name})` : b.name}`,
+      detail: `${b.category} du ${dmy(b.start)} au ${dmy(b.end)}${soon ? " · départ dans moins de 48 h" : ""}`
     });
   }
   for (const dr of (input.drivers ?? []).filter((x) => x.active && x.licenseExpiry)) {
@@ -636,8 +636,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
         level: exp < t || mission ? "urgent" : "attention",
         link: "/chauffeurs",
         roles: OPS,
-        title: exp < t ? `Permis expir\xE9 : ${dr.name}` : mission ? `Permis de ${dr.name} expir\xE9 avant la fin d\u2019une mission` : `Permis de ${dr.name} \xE0 renouveler`,
-        detail: `${exp < t ? "Expir\xE9 le" : "Valable jusqu\u2019au"} ${dmy(dr.licenseExpiry)}${mission ? ` \xB7 contrat ${mission.number} jusqu\u2019au ${dmy(mission.end)} : changez de chauffeur` : ""}`
+        title: exp < t ? `Permis expiré : ${dr.name}` : mission ? `Permis de ${dr.name} expiré avant la fin d’une mission` : `Permis de ${dr.name} à renouveler`,
+        detail: `${exp < t ? "Expiré le" : "Valable jusqu’au"} ${dmy(dr.licenseExpiry)}${mission ? ` · contrat ${mission.number} jusqu’au ${dmy(mission.end)} : changez de chauffeur` : ""}`
       });
     }
   }
@@ -650,8 +650,8 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       level: Date.parse(r.start) - t < DAY3 ? "urgent" : "attention",
       link: `/reservations/${r.id}`,
       roles: ["direction", "agent", "comptable"],
-      title: `Acompte d\xE9clar\xE9 \xE0 v\xE9rifier : ${fcfa(d.amount)}`,
-      detail: `${cName(r.clientId)} \xB7 ${d.method === "wave" ? "Wave" : "Orange Money"} r\xE9f. ${d.reference} \xB7 contrat ${r.number}`
+      title: `Acompte déclaré à vérifier : ${fcfa(d.amount)}`,
+      detail: `${cName(r.clientId)} · ${d.method === "wave" ? "Wave" : "Orange Money"} réf. ${d.reference} · contrat ${r.number}`
     });
   }
   if (input.sorties) {
@@ -672,7 +672,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
         link: "/carburant",
         roles: FIN.concat("mecanicien"),
         title: `Consommation anormale : ${vLabel(v.id)}`,
-        detail: `${a.segment.per100} L/100 km sur les ${a.segment.km} derniers km, contre ${a.usual} habituellement (+${a.excess} %) : fuite, panne ou plein d\xE9tourn\xE9 ?`
+        detail: `${a.segment.per100} L/100 km sur les ${a.segment.km} derniers km, contre ${a.usual} habituellement (+${a.excess} %) : fuite, panne ou plein détourné ?`
       });
     }
     const month = new Date(t + offsetMin * 6e4).toISOString().slice(0, 7);
@@ -686,7 +686,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
         link: "/carburant",
         roles: FIN,
         title: `Carte carburant au-dessus du plafond : ${cardName(c)}`,
-        detail: `${fcfa(spent)} ce mois-ci pour un plafond de ${fcfa(c.monthlyLimit ?? 0)}${c.vehicleId ? ` \xB7 ${vLabel(c.vehicleId)}` : ""}`
+        detail: `${fcfa(spent)} ce mois-ci pour un plafond de ${fcfa(c.monthlyLimit ?? 0)}${c.vehicleId ? ` · ${vLabel(c.vehicleId)}` : ""}`
       });
     }
   }
@@ -700,19 +700,19 @@ function alertsFor(alerts, role) {
 }
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var sectionTitle = {
-  urgent: "\xC0 traiter en priorit\xE9",
-  attention: "\xC0 suivre",
-  info: "Au programme aujourd\u2019hui"
+  urgent: "À traiter en priorité",
+  attention: "À suivre",
+  info: "Au programme aujourd’hui"
 };
 var sectionColor = { urgent: "#B42318", attention: "#B54708", info: "#7A5600" };
 function digestEmail(orgName, alerts, appUrl, dateLabel) {
   if (alerts.length === 0) return null;
   const urgent = alerts.filter((a) => a.level === "urgent").length;
-  const subject = urgent ? `${urgent} alerte${urgent > 1 ? "s" : ""} urgente${urgent > 1 ? "s" : ""} \xB7 ${orgName} \xB7 ${dateLabel}` : `Votre journ\xE9e \xB7 ${orgName} \xB7 ${dateLabel}`;
+  const subject = urgent ? `${urgent} alerte${urgent > 1 ? "s" : ""} urgente${urgent > 1 ? "s" : ""} · ${orgName} · ${dateLabel}` : `Votre journée · ${orgName} · ${dateLabel}`;
   const base = appUrl.replace(/\/$/, "");
   const levels = ["urgent", "attention", "info"];
   const text = [
-    `Yoon Fleet \xB7 ${orgName} \xB7 ${dateLabel}`,
+    `Yoon Fleet · ${orgName} · ${dateLabel}`,
     "",
     ...levels.flatMap((l) => {
       const list = alerts.filter((a) => a.level === l);
@@ -722,14 +722,14 @@ function digestEmail(orgName, alerts, appUrl, dateLabel) {
   ${base}${a.link}`), ""];
     }),
     `Ouvrir Yoon Fleet : ${base}/alertes`,
-    "Pour ne plus recevoir ce r\xE9capitulatif : Param\xE8tres > Notifications."
+    "Pour ne plus recevoir ce récapitulatif : Paramètres > Notifications."
   ].join("\n");
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F5F0E6;font-family:Arial,Helvetica,sans-serif;color:#1D2939">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px">
 <tr><td style="padding:24px 28px;background:#1F1A14;border-radius:12px 12px 0 0;color:#F0E9DB;border-bottom:4px dashed #F7C21B">
 <div style="font-size:20px;font-weight:bold">yoon <span style="color:#F7C21B">fleet</span></div>
-<div style="font-size:14px;opacity:.85;margin-top:4px">${esc(orgName)} \xB7 ${esc(dateLabel)}</div></td></tr>
+<div style="font-size:14px;opacity:.85;margin-top:4px">${esc(orgName)} · ${esc(dateLabel)}</div></td></tr>
 ${levels.map((l) => {
     const list = alerts.filter((a) => a.level === l);
     if (!list.length) return "";
@@ -740,7 +740,7 @@ ${list.map(
     ).join("\n")}`;
   }).join("\n")}
 <tr><td style="padding:24px 28px"><a href="${esc(base)}/alertes" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Ouvrir Yoon Fleet</a></td></tr>
-<tr><td style="padding:0 28px 24px;font-size:12px;color:#667085">Vous recevez ce r\xE9capitulatif car il est activ\xE9 dans votre compte. Pour l\u2019arr\xEAter : Param\xE8tres, puis Notifications.</td></tr>
+<tr><td style="padding:0 28px 24px;font-size:12px;color:#667085">Vous recevez ce récapitulatif car il est activé dans votre compte. Pour l’arrêter : Paramètres, puis Notifications.</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -763,22 +763,22 @@ function nextNudge(c, now) {
 var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var SUBJECTS = {
   1: (org, first) => `${first ? `${first}, votre` : "Votre"} espace Yoon Fleet ${org} vous attend`,
-  2: (org) => `${org} : vos locations, vos paiements et votre flotte au m\xEAme endroit`,
-  3: (org) => `Toujours partant pour g\xE9rer ${org} sur Yoon Fleet ?`
+  2: (org) => `${org} : vos locations, vos paiements et votre flotte au même endroit`,
+  3: (org) => `Toujours partant pour gérer ${org} sur Yoon Fleet ?`
 };
 var INTROS = {
-  1: "Votre compte est pr\xEAt, mais vous ne l\u2019avez pas encore utilis\xE9. En quelques minutes, vous avez toute l\u2019activit\xE9 sous les yeux, depuis votre t\xE9l\xE9phone.",
-  2: "Les agences qui utilisent Yoon Fleet chaque jour gagnent surtout du temps et de la tranquillit\xE9 : plus de cahier, plus de double r\xE9servation, plus de caution oubli\xE9e.",
-  3: "C\u2019est notre dernier message de rappel. Votre espace reste ouvert : il vous suffit de vous connecter."
+  1: "Votre compte est prêt, mais vous ne l’avez pas encore utilisé. En quelques minutes, vous avez toute l’activité sous les yeux, depuis votre téléphone.",
+  2: "Les agences qui utilisent Yoon Fleet chaque jour gagnent surtout du temps et de la tranquillité : plus de cahier, plus de double réservation, plus de caution oubliée.",
+  3: "C’est notre dernier message de rappel. Votre espace reste ouvert : il vous suffit de vous connecter."
 };
 var BENEFITS = [
-  ["Aujourd\u2019hui en un coup d\u2019\u0153il", "qui part, qui rentre, qui est en retard et qui n\u2019a pas pay\xE9."],
-  ["Z\xE9ro double r\xE9servation", "le planning bloque un v\xE9hicule d\xE9j\xE0 lou\xE9."],
-  ["Contrats et \xE9tats des lieux photo", "sign\xE9s par le client au d\xE9part et au retour : fini les rayures contest\xE9es."],
-  ["Paiements suivis", "acomptes Wave et Orange Money, soldes, cautions \xE0 rendre, relances WhatsApp en un clic."],
-  ["Flotte sous contr\xF4le", "entretiens, pneus, carburant et rentabilit\xE9 de chaque v\xE9hicule."]
+  ["Aujourd’hui en un coup d’œil", "qui part, qui rentre, qui est en retard et qui n’a pas payé."],
+  ["Zéro double réservation", "le planning bloque un véhicule déjà loué."],
+  ["Contrats et états des lieux photo", "signés par le client au départ et au retour : fini les rayures contestées."],
+  ["Paiements suivis", "acomptes Wave et Orange Money, soldes, cautions à rendre, relances WhatsApp en un clic."],
+  ["Flotte sous contrôle", "entretiens, pneus, carburant et rentabilité de chaque véhicule."]
 ];
-var STEPS = ["Ouvrez l\u2019\xE9cran \xAB Aujourd\u2019hui \xBB pour voir la journ\xE9e.", "Enregistrez une r\xE9servation en moins d\u2019une minute.", "Recevez chaque matin vos d\xE9parts, retours et impay\xE9s par e-mail (r\xE9glable dans Param\xE8tres)."];
+var STEPS = ["Ouvrez l’écran « Aujourd’hui » pour voir la journée.", "Enregistrez une réservation en moins d’une minute.", "Recevez chaque matin vos départs, retours et impayés par e-mail (réglable dans Paramètres)."];
 function nudgeEmail(p) {
   const base = p.appUrl.replace(/\/$/, "");
   const first = p.firstName?.trim() || null;
@@ -787,7 +787,7 @@ function nudgeEmail(p) {
   const reset = `${base}/?oubli=1&email=${encodeURIComponent(p.email)}`;
   const subject = SUBJECTS[p.step]?.(p.orgName, first) ?? SUBJECTS[1](p.orgName, first);
   const intro = INTROS[p.step] ?? INTROS[1];
-  const by = p.invitedBy ? `${p.invitedBy} a cr\xE9\xE9 votre acc\xE8s \xE0 l\u2019espace ${p.orgName}.` : `Un acc\xE8s \xE0 l\u2019espace ${p.orgName} a \xE9t\xE9 cr\xE9\xE9 pour vous.`;
+  const by = p.invitedBy ? `${p.invitedBy} a créé votre accès à l’espace ${p.orgName}.` : `Un accès à l’espace ${p.orgName} a été créé pour vous.`;
   const text = [
     hello,
     "",
@@ -796,20 +796,20 @@ function nudgeEmail(p) {
     "Ce que Yoon Fleet fait pour vous :",
     ...BENEFITS.map(([t, d]) => `- ${t} : ${d}`),
     "",
-    "Pour bien d\xE9marrer :",
+    "Pour bien démarrer :",
     ...STEPS.map((s, i) => `${i + 1}. ${s}`),
     "",
     `Se connecter : ${login}`,
     `Identifiant : ${p.email}`,
     "",
     `Vous ne retrouvez plus votre mot de passe ? Recevez un lien pour en choisir un nouveau : ${reset}`,
-    "Votre espace vous attend avec toutes ses donn\xE9es.",
+    "Votre espace vous attend avec toutes ses données.",
     "",
-    "Une question ? R\xE9pondez simplement \xE0 cet e-mail.",
+    "Une question ? Répondez simplement à cet e-mail.",
     "",
-    "L\u2019\xE9quipe Yoon Fleet",
+    "L’équipe Yoon Fleet",
     "",
-    `Vous recevez ce message car un compte Yoon Fleet a \xE9t\xE9 cr\xE9\xE9 pour vous par ${p.orgName}. ${p.step >= 3 ? "C\u2019est le dernier rappel." : "Nous ne vous \xE9crirons plus d\xE8s votre premi\xE8re connexion."}`
+    `Vous recevez ce message car un compte Yoon Fleet a été créé pour vous par ${p.orgName}. ${p.step >= 3 ? "C’est le dernier rappel." : "Nous ne vous écrirons plus dès votre première connexion."}`
   ].join("\n");
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
@@ -821,16 +821,16 @@ function nudgeEmail(p) {
 <p style="margin:0 0 12px;font-size:16px">${esc2(hello)}</p>
 <p style="margin:0 0 12px;font-size:15px;line-height:1.55">${esc2(by)} ${esc2(intro)}</p>
 </td></tr>
-<tr><td style="padding:4px 28px 8px"><a href="${esc2(login)}"><img src="${esc2(base)}/email/apercu.jpg" width="544" alt="Le tableau de bord Yoon Fleet : v\xE9hicules disponibles, retours du jour, encaissements et alertes" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
+<tr><td style="padding:4px 28px 8px"><a href="${esc2(login)}"><img src="${esc2(base)}/email/apercu.jpg" width="544" alt="Le tableau de bord Yoon Fleet : véhicules disponibles, retours du jour, encaissements et alertes" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
 <tr><td style="padding:16px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ce que Yoon Fleet fait pour vous</div></td></tr>
 ${BENEFITS.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-left:4px solid #F7C21B;padding:2px 0 2px 12px;font-size:14px;line-height:1.5"><strong>${esc2(t)}</strong> : ${esc2(d)}</div></td></tr>`).join("\n")}
-<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Pour bien d\xE9marrer, 5 minutes suffisent</div></td></tr>
+<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Pour bien démarrer, 5 minutes suffisent</div></td></tr>
 <tr><td style="padding:4px 28px 8px"><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">${STEPS.map((s) => `<li>${esc2(s)}</li>`).join("")}</ol></td></tr>
 <tr><td style="padding:20px 28px 8px"><a href="${esc2(login)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ouvrir mon espace Yoon Fleet</a>
 <div style="font-size:13px;color:#5C5244;margin-top:10px">Identifiant : <strong>${esc2(p.email)}</strong></div></td></tr>
-<tr><td style="padding:8px 28px 4px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5"><strong>Vous ne retrouvez plus votre mot de passe ?</strong> Pas besoin de cr\xE9er un nouveau compte : <a href="${esc2(reset)}" style="color:#7A5600;font-weight:bold">recevez un lien pour en choisir un nouveau</a>. Votre espace vous attend avec toutes ses donn\xE9es.</div></td></tr>
-<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">Une question ? R\xE9pondez simplement \xE0 cet e-mail, nous vous aidons \xE0 d\xE9marrer.<br><br>L\u2019\xE9quipe Yoon Fleet</td></tr>
-<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car un compte Yoon Fleet a \xE9t\xE9 cr\xE9\xE9 pour vous par ${esc2(p.orgName)}. ${p.step >= 3 ? "C\u2019est le dernier rappel." : "Nous ne vous \xE9crirons plus d\xE8s votre premi\xE8re connexion."}</td></tr>
+<tr><td style="padding:8px 28px 4px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5"><strong>Vous ne retrouvez plus votre mot de passe ?</strong> Pas besoin de créer un nouveau compte : <a href="${esc2(reset)}" style="color:#7A5600;font-weight:bold">recevez un lien pour en choisir un nouveau</a>. Votre espace vous attend avec toutes ses données.</div></td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">Une question ? Répondez simplement à cet e-mail, nous vous aidons à démarrer.<br><br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car un compte Yoon Fleet a été créé pour vous par ${esc2(p.orgName)}. ${p.step >= 3 ? "C’est le dernier rappel." : "Nous ne vous écrirons plus dès votre première connexion."}</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -839,50 +839,50 @@ function welcomeEmail(p) {
   const name = p.contactName?.trim() || null;
   const hello = name ? `Bonjour ${name},` : "Bonjour,";
   const links = [
-    ["Ajoutez votre premier v\xE9hicule", `${base}/vehicules`, "1 minute : la marque, le mod\xE8le, l\u2019immatriculation et le prix par jour."],
-    ["Enregistrez une r\xE9servation", `${base}/reservations`, "le planning se remplit et bloque les doubles r\xE9servations."],
-    ["Invitez un coll\xE8gue", `${base}/equipe`, "chacun garde son propre acc\xE8s, avec les bons droits."]
+    ["Ajoutez votre premier véhicule", `${base}/vehicules`, "1 minute : la marque, le modèle, l’immatriculation et le prix par jour."],
+    ["Enregistrez une réservation", `${base}/reservations`, "le planning se remplit et bloque les doubles réservations."],
+    ["Invitez un collègue", `${base}/equipe`, "chacun garde son propre accès, avec les bons droits."]
   ];
   const days = `${p.daysLeft} jour${p.daysLeft > 1 ? "s" : ""}`;
   const subject = `${name ? `${name}, on` : "On"} configure votre espace ${p.orgName} ensemble ?`;
   const text = [
     hello,
     "",
-    `Bienvenue sur Yoon Fleet. Votre essai gratuit a commenc\xE9 : il vous reste ${days} pour tout essayer, sans engagement.`,
+    `Bienvenue sur Yoon Fleet. Votre essai gratuit a commencé : il vous reste ${days} pour tout essayer, sans engagement.`,
     "",
-    "Le plus long, c\u2019est la premi\xE8re saisie. Nous pouvons la faire avec vous :",
-    "- Envoyez-nous la liste de vos v\xE9hicules (une photo de votre cahier, un fichier Excel ou un simple message) en r\xE9pondant \xE0 cet e-mail : nous vous renvoyons un fichier pr\xEAt \xE0 importer en un clic.",
-    "- Vous pr\xE9f\xE9rez qu\u2019on vous guide ? R\xE9pondez \xAB Appelez-moi \xBB : un conseiller vous appelle pour 15 minutes, au num\xE9ro indiqu\xE9 \xE0 l\u2019inscription.",
+    "Le plus long, c’est la première saisie. Nous pouvons la faire avec vous :",
+    "- Envoyez-nous la liste de vos véhicules (une photo de votre cahier, un fichier Excel ou un simple message) en répondant à cet e-mail : nous vous renvoyons un fichier prêt à importer en un clic.",
+    "- Vous préférez qu’on vous guide ? Répondez « Appelez-moi » : un conseiller vous appelle pour 15 minutes, au numéro indiqué à l’inscription.",
     "",
-    "Ou commencez seule ou seul, en trois \xE9tapes :",
+    "Ou commencez seule ou seul, en trois étapes :",
     ...links.map(([t, u, d], i) => `${i + 1}. ${t} : ${d} ${u}`),
     "",
-    `Votre entreprise utilise peut-\xEAtre d\xE9j\xE0 Yoon Fleet ? Si un coll\xE8gue vous a d\xE9j\xE0 ouvert un acc\xE8s, inutile de tout ressaisir : retrouvez cet espace avec \xAB Mot de passe oubli\xE9 \xBB : ${base}/?oubli=1`,
+    `Votre entreprise utilise peut-être déjà Yoon Fleet ? Si un collègue vous a déjà ouvert un accès, inutile de tout ressaisir : retrouvez cet espace avec « Mot de passe oublié » : ${base}/?oubli=1`,
     "",
-    "\xC0 tr\xE8s vite,",
-    "L\u2019\xE9quipe Yoon Fleet"
+    "À très vite,",
+    "L’équipe Yoon Fleet"
   ].join("\n");
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
 <tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
 <div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
-<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc2(p.orgName)} \xB7 essai gratuit, ${esc2(days)} restants</div></td></tr>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc2(p.orgName)} · essai gratuit, ${esc2(days)} restants</div></td></tr>
 <tr><td style="padding:28px 28px 8px">
 <p style="margin:0 0 12px;font-size:16px">${esc2(hello)}</p>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Bienvenue sur Yoon Fleet. Votre essai gratuit a commenc\xE9 : il vous reste <strong>${esc2(days)}</strong> pour tout essayer, sans engagement.</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.55">Bienvenue sur Yoon Fleet. Votre essai gratuit a commencé : il vous reste <strong>${esc2(days)}</strong> pour tout essayer, sans engagement.</p>
 </td></tr>
 <tr><td style="padding:8px 28px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px">
-<div style="font-size:15px;font-weight:bold;margin-bottom:8px">Le plus long, c\u2019est la premi\xE8re saisie. Nous pouvons la faire avec vous.</div>
-<div style="font-size:14px;line-height:1.55;margin-bottom:8px"><strong>Envoyez-nous la liste de vos v\xE9hicules</strong> (une photo de votre cahier, un fichier Excel ou un simple message) en r\xE9pondant \xE0 cet e-mail : nous vous renvoyons un fichier pr\xEAt \xE0 importer en un clic.</div>
-<div style="font-size:14px;line-height:1.55">Vous pr\xE9f\xE9rez qu\u2019on vous guide ? R\xE9pondez <strong>\xAB Appelez-moi \xBB</strong> : un conseiller vous appelle pour 15 minutes, au num\xE9ro indiqu\xE9 \xE0 l\u2019inscription.</div>
+<div style="font-size:15px;font-weight:bold;margin-bottom:8px">Le plus long, c’est la première saisie. Nous pouvons la faire avec vous.</div>
+<div style="font-size:14px;line-height:1.55;margin-bottom:8px"><strong>Envoyez-nous la liste de vos véhicules</strong> (une photo de votre cahier, un fichier Excel ou un simple message) en répondant à cet e-mail : nous vous renvoyons un fichier prêt à importer en un clic.</div>
+<div style="font-size:14px;line-height:1.55">Vous préférez qu’on vous guide ? Répondez <strong>« Appelez-moi »</strong> : un conseiller vous appelle pour 15 minutes, au numéro indiqué à l’inscription.</div>
 </div></td></tr>
-<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ou commencez en trois \xE9tapes</div></td></tr>
+<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#7A5600">Ou commencez en trois étapes</div></td></tr>
 ${links.map(([t, u, d], i) => `<tr><td style="padding:6px 28px"><a href="${esc2(u)}" style="display:block;text-decoration:none;color:#1F1A14;border-left:4px solid #F7C21B;padding:4px 0 4px 12px;font-size:14px;line-height:1.5"><strong>${i + 1}. ${esc2(t)}</strong> : ${esc2(d)}</a></td></tr>`).join("\n")}
-<tr><td style="padding:20px 28px 8px"><a href="${esc2(links[0][1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ajouter mon premier v\xE9hicule</a></td></tr>
-<tr><td style="padding:16px 28px 8px;font-size:13px;line-height:1.5;color:#5C5244">Votre entreprise utilise peut-\xEAtre d\xE9j\xE0 Yoon Fleet ? Si un coll\xE8gue vous a d\xE9j\xE0 ouvert un acc\xE8s, inutile de tout ressaisir : <a href="${esc2(base)}/?oubli=1" style="color:#7A5600;font-weight:bold">retrouvez cet espace avec \xAB Mot de passe oubli\xE9 \xBB</a>.</td></tr>
-<tr><td style="padding:12px 28px 24px;font-size:14px;line-height:1.5">\xC0 tr\xE8s vite,<br>L\u2019\xE9quipe Yoon Fleet</td></tr>
-<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car vous venez de cr\xE9er l\u2019espace ${esc2(p.orgName)} sur Yoon Fleet. Identifiant : ${esc2(p.email)}.</td></tr>
+<tr><td style="padding:20px 28px 8px"><a href="${esc2(links[0][1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Ajouter mon premier véhicule</a></td></tr>
+<tr><td style="padding:16px 28px 8px;font-size:13px;line-height:1.5;color:#5C5244">Votre entreprise utilise peut-être déjà Yoon Fleet ? Si un collègue vous a déjà ouvert un accès, inutile de tout ressaisir : <a href="${esc2(base)}/?oubli=1" style="color:#7A5600;font-weight:bold">retrouvez cet espace avec « Mot de passe oublié »</a>.</td></tr>
+<tr><td style="padding:12px 28px 24px;font-size:14px;line-height:1.5">À très vite,<br>L’équipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message car vous venez de créer l’espace ${esc2(p.orgName)} sur Yoon Fleet. Identifiant : ${esc2(p.email)}.</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
@@ -895,7 +895,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST attendu" }, 405);
   const sb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
   const { data: ok } = await sb.rpc("daily_digest_secret_ok", { p: req.headers.get("x-cron-secret") ?? "" });
-  if (ok !== true) return json({ error: "Non autoris\xE9" }, 401);
+  if (ok !== true) return json({ error: "Non autorisé" }, 401);
   const body = await req.json().catch(() => ({}));
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const dryRun = body.dryRun === true || !apiKey;
@@ -958,7 +958,7 @@ Deno.serve(async (req) => {
     for (const m of recipients) {
       const mail = digestEmail(org.name, alertsFor(all, m.role), appUrl, dateLabel);
       if (!mail) {
-        report.push({ org: org.name, to: m.email, skipped: "rien \xE0 signaler" });
+        report.push({ org: org.name, to: m.email, skipped: "rien à signaler" });
         continue;
       }
       if (dryRun) {
@@ -967,7 +967,7 @@ Deno.serve(async (req) => {
       }
       const { data: claimed } = await sb.from("digest_log").upsert({ org_id: org.id, user_id: m.user_id, sent_on: day2, alerts: alertsFor(all, m.role).length }, { onConflict: "org_id,user_id,sent_on", ignoreDuplicates: true }).select("user_id");
       if (!claimed?.length) {
-        report.push({ org: org.name, to: m.email, skipped: "d\xE9j\xE0 envoy\xE9 aujourd\u2019hui" });
+        report.push({ org: org.name, to: m.email, skipped: "déjà envoyé aujourd’hui" });
         continue;
       }
       const res = await fetch("https://api.resend.com/emails", {
@@ -989,7 +989,7 @@ Deno.serve(async (req) => {
     const kind = step === 0 ? { welcome: true } : { nudge: step };
     if (dryRun) return { org: org.name, to: m.email, ...kind, subject: mail.subject, simulated: true };
     const { data: claimed } = await sb.from("nudge_log").upsert({ org_id: org.id, user_id: m.user_id, step }, { onConflict: "user_id,step", ignoreDuplicates: true }).select("user_id");
-    if (!claimed?.length) return { org: org.name, to: m.email, ...kind, skipped: "d\xE9j\xE0 envoy\xE9" };
+    if (!claimed?.length) return { org: org.name, to: m.email, ...kind, skipped: "déjà envoyé" };
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
