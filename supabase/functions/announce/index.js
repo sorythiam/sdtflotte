@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
   let ms;
-  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null, member: false }];
+  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null, member: body.member === true }];
   else {
     const { data, error } = await sb.from("memberships").select("org_id, email, first_name").ilike("email", body.userEmail);
     if (error) return json({ error: error.message }, 500);

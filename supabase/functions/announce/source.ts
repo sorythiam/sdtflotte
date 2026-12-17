@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   const { data: ok } = await sb.rpc('daily_digest_secret_ok', { p: req.headers.get('x-cron-secret') ?? '' });
   if (ok !== true) return json({ error: 'Non autorisé' }, 401);
 
-  const body = (await req.json().catch(() => ({}))) as { kind?: string; userEmail?: string; cc?: string; dryRun?: boolean; orgId?: string; firstName?: string };
+  const body = (await req.json().catch(() => ({}))) as { kind?: string; userEmail?: string; cc?: string; dryRun?: boolean; orgId?: string; firstName?: string; member?: boolean };
   if (body.kind !== 'booking-link' && body.kind !== 'sorties') return json({ error: 'kind inconnu' }, 400);
   if (!body.userEmail) return json({ error: 'userEmail requis' }, 400);
   const apiKey = Deno.env.get('RESEND_API_KEY');
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
 
   let ms: { org_id: string; email: string; first_name: string | null; member?: boolean }[] | null;
-  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null, member: false }];
+  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null, member: body.member === true }];
   else {
     const { data, error } = await sb.from('memberships').select('org_id, email, first_name').ilike('email', body.userEmail);
     if (error) return json({ error: error.message }, 500);
