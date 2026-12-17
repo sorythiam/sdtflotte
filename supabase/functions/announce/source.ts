@@ -21,8 +21,8 @@ Deno.serve(async (req) => {
   const from = Deno.env.get('ALERTS_FROM') ?? 'Yoon Fleet <onboarding@resend.dev>';
   const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
 
-  let ms: { org_id: string; email: string; first_name: string | null }[] | null;
-  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null }];
+  let ms: { org_id: string; email: string; first_name: string | null; member?: boolean }[] | null;
+  if (body.orgId) ms = [{ org_id: body.orgId, email: body.userEmail, first_name: body.firstName ?? null, member: false }];
   else {
     const { data, error } = await sb.from('memberships').select('org_id, email, first_name').ilike('email', body.userEmail);
     if (error) return json({ error: error.message }, 500);
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     const whatsapp = Deno.env.get('SUPPORT_WHATSAPP') ?? '221775363145';
     if (body.kind === 'booking-link' && (!org.booking_enabled || !org.booking_slug)) { results.push({ org: org.name, to: m.email, skipped: 'réservation en ligne inactive' }); continue; }
     const mail = body.kind === 'sorties'
-      ? sortiesEmail({ orgName: org.name, firstName: m.first_name, appUrl, whatsapp })
+      ? sortiesEmail({ orgName: org.name, firstName: m.first_name, appUrl, whatsapp, member: m.member !== false })
       : bookingLinkEmail({ orgName: org.name, email: m.email, firstName: m.first_name, slug: org.booking_slug!, appUrl, whatsapp });
     if (dryRun) { results.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true }); continue; }
     const res = await fetch('https://api.resend.com/emails', {

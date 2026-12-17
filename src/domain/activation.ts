@@ -234,7 +234,7 @@ export function bookingLinkEmail(p: { orgName: string; email: string; firstName?
  * Annonce ponctuelle de la rubrique Sorties (excursions et navettes vendues à la place),
  * envoyée à la main à un membre précis.
  */
-export function sortiesEmail(p: { orgName: string; firstName?: string | null; appUrl: string; whatsapp?: string | null }) {
+export function sortiesEmail(p: { orgName: string; firstName?: string | null; appUrl: string; whatsapp?: string | null; member?: boolean }) {
   const base = p.appUrl.replace(/\/$/, '');
   const name = p.firstName?.trim() || null;
   const hello = name ? `Bonjour ${name},` : 'Bonjour,';
@@ -250,7 +250,10 @@ export function sortiesEmail(p: { orgName: string; firstName?: string | null; ap
     ['Feuille de route du chauffeur', 'hôtels, chambres, ordre de ramassage et soldes à encaisser à bord.'],
     ['Planning des sorties', 'inscrits et taux de remplissage de chaque excursion, avec une alerte la veille si le seuil n’est pas atteint.'],
   ];
+  const member = p.member !== false;
   const help = waShown ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : écrivez-nous sur WhatsApp au ${waShown}.` : 'On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail.';
+  const access = member ? '' : 'Vous n’avez pas encore votre accès ? Répondez à cet e-mail, nous le créons pour vous.';
+  const footer = member ? `Vous recevez ce message en tant qu’utilisatrice ou utilisateur de l’espace ${p.orgName} sur Yoon Fleet.` : `Vous recevez ce message car ${p.orgName} gère sa flotte avec Yoon Fleet.`;
 
   const text = [
     hello,
@@ -260,6 +263,7 @@ export function sortiesEmail(p: { orgName: string; firstName?: string | null; ap
     ...points.map(([t, d]) => `- ${t} : ${d}`),
     '',
     `Voir le planning des sorties : ${planning}`,
+    ...(access ? ['', access] : []),
     '',
     help,
     '',
@@ -278,9 +282,9 @@ export function sortiesEmail(p: { orgName: string; firstName?: string | null; ap
 </td></tr>
 <tr><td style="padding:4px 28px 8px"><a href="${esc(planning)}"><img src="${esc(base)}/email/sorties.jpg" width="544" alt="Une excursion, plusieurs clients, chacun sa facture" style="display:block;width:100%;max-width:544px;height:auto;border-radius:10px;border:1px solid #D9CDB7"></a></td></tr>
 ${points.map(([t, d]) => `<tr><td style="padding:6px 28px"><div style="border-left:4px solid #F7C21B;padding:2px 0 2px 12px;font-size:14px;line-height:1.5"><strong>${esc(t)}</strong> : ${esc(d)}</div></td></tr>`).join('\n')}
-<tr><td style="padding:20px 28px 8px"><a href="${esc(planning)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Voir le planning des sorties</a></td></tr>
+<tr><td style="padding:20px 28px 8px"><a href="${esc(planning)}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">Voir le planning des sorties</a>${access ? `<div style="font-size:13px;color:#5C5244;margin-top:10px">${esc(access)}</div>` : ''}</td></tr>
 <tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">${wa ? `On crée ensemble votre prochaine excursion ? 15 minutes suffisent : <a href="https://wa.me/${wa}" style="color:#7A5600;font-weight:bold">écrivez-nous sur WhatsApp au ${esc(waShown!)}</a>.` : 'On crée ensemble votre prochaine excursion ? Répondez simplement à cet e-mail.'}<br><br>L’équipe Yoon Fleet</td></tr>
-<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">Vous recevez ce message en tant qu’utilisatrice ou utilisateur de l’espace ${esc(p.orgName)} sur Yoon Fleet.</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">${esc(footer)}</td></tr>
 </table></td></tr></table></body></html>`;
 
   return { subject, text, html };
