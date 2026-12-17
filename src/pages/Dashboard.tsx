@@ -49,9 +49,14 @@ export function Dashboard() {
           </p>
         </div>
         {can('direction', 'agent') && (
-          <button className="btn btn-primary" onClick={() => nav('/reservations?nouvelle=1')}>
-            Nouvelle réservation
-          </button>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={() => nav('/sorties?nouvelle=1')}>
+              Nouvelle excursion ou navette
+            </button>
+            <button className="btn btn-primary" onClick={() => nav('/reservations?nouvelle=1')}>
+              Nouvelle réservation
+            </button>
+          </div>
         )}
       </header>
 
