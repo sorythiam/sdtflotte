@@ -38,6 +38,9 @@ function friendly(e: { message?: string; code?: string } | null): Error {
   if (msg.includes('reservations_no_overlap')) {
     return new Error('Ce véhicule est déjà réservé sur cette période.');
   }
+  if (msg.includes('departure_vehicle_busy')) {
+    return new Error('Ce véhicule est déjà pris sur cette période (location ou sortie).');
+  }
   if (e?.code === '23505') return new Error('Cet élément existe déjà (doublon).');
   if (msg.includes('row-level security')) return new Error("Votre profil n'a pas le droit de faire cette action.");
   return new Error(msg);

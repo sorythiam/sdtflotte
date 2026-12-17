@@ -124,7 +124,7 @@ export function lateDays(r: Reservation, now: Date): number {
  * Reste à payer sur la location et les frais (hors caution). Avec les factures, la base est leur
  * total TTC (avoirs déduits) ; sans facture, le montant de la réservation.
  */
-export function balanceDue(r: Reservation, payments: Payment[], invoices: { reservationId: string; totalTtc: number }[] = []): number {
+export function balanceDue(r: Reservation, payments: Payment[], invoices: { reservationId: string | null; totalTtc: number }[] = []): number {
   const mine = payments.filter((p) => p.reservationId === r.id && p.status === 'paye');
   const paid =
     mine.filter((p) => p.kind === 'acompte' || p.kind === 'solde' || p.kind === 'frais').reduce((s, p) => s + p.amount, 0) -

@@ -60,6 +60,9 @@ export function seed(now = new Date()): Db {
     c('c-teranga', 'Mission Teranga Tours', '+221 33 800 00 03', { kind: 'entreprise', licenseExpiry: null, address: 'Avenue Cheikh Anta Diop', city: 'Dakar', taxId: '006120987 2V2', tradeRegister: 'SN-DKR-2019-B-04521', contactName: 'Fatou Diallo', contactRole: 'Directrice des opérations', contactPhone: '+221 78 110 45 45' }),
     c('c-ndiaye', 'Moussa Ndiaye', '+221 76 000 00 04'),
     c('c-fall', 'Ousmane Fall', '+221 78 000 00 05', { score: 'surveiller', scoreReason: 'Deux retours en retard et une rayure non signalée', idType: 'cni', idNumber: '1 761 1988 04411', licenseNumber: 'SN-TH-2010-02231', licenseExpiry: day(now, -12) }),
+    c('c-lamantin', 'Hôtel Lamantin Saly', '+221 33 957 07 77', { kind: 'entreprise', licenseExpiry: null, address: 'Saly Portudal', city: 'Mbour', contactName: 'Réception', contactPhone: '+221 33 957 07 77', dueDays: 30 }),
+    c('c-martin', 'Claire Martin', '+33 6 12 34 56 78', { licenseExpiry: null }),
+    c('c-weber', 'Jonas Weber', '+49 151 2345 6789', { licenseExpiry: null }),
     c('c-sante', 'ONG Santé Plus', '+221 33 800 00 06', { dealDiscount: 10, dealRates: { Minibus: 85000 }, dealTerms: 'Contrat cadre 2026 : minibus à 85 000 FCFA/jour, 10 % sur les autres catégories, facturation mensuelle à 30 jours.', dealUntil: day(now, 220), kind: 'entreprise', licenseExpiry: null, address: 'Sacré-Cœur 3, villa 9012', city: 'Dakar', contactName: 'Dr Aminata Kane', contactRole: 'Coordinatrice', contactPhone: '+221 76 300 88 21' }),
   ];
 
@@ -115,7 +118,7 @@ export function seed(now = new Date()): Db {
     { id: 'm-2', vehicleId: 'v-tucson', label: 'Vidange', start: at(now, 1, 8), end: at(now, 1, 18), cost: 45000 },
   ];
 
-  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
+  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), ...seedDepartures(now), reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
 }
 
 /** Factures des réservations d'exemple, numérotées dans l'ordre de création. */
@@ -282,4 +285,26 @@ export function seedAbsences(now = new Date()): DriverAbsence[] {
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   };
   return [{ id: 'da-1', driverId: 'd-3', kind: 'conge', startDate: d(10), endDate: d(14), note: 'Congé annuel', createdAt: now.toISOString() }];
+}
+
+/** Sorties d'exemple : une excursion au Lac Rose dans 4 jours, une navette AIBD demain à affecter. */
+export function seedDepartures(now = new Date()) {
+  const ex = { id: 'so-1', number: `SO-${now.getFullYear()}-0001`, kind: 'excursion' as const, label: 'Excursion Lac Rose', destination: 'Lac Rose, village peul, dunes', meetingPoint: null,
+    start: at(now, 4, 8), end: at(now, 4, 17), vehicleId: 'v-hiace', driverId: 'd-1', capacity: 14, minPax: 6, pricing: 'adulte_enfant' as const, priceAdult: 25000, priceChild: 15000,
+    status: 'confirmee' as const, notes: 'Déjeuner inclus au campement.', createdAt: at(now, -3, 10) };
+  const sh = { id: 'so-2', number: `SO-${now.getFullYear()}-0002`, kind: 'navette_arrivee' as const, label: 'Navette AIBD → Saly', destination: 'Saly', meetingPoint: 'AIBD, sortie des arrivées',
+    start: at(now, 1, 15), end: at(now, 1, 17), vehicleId: null, driverId: null, capacity: 14, minPax: null, pricing: 'place' as const, priceAdult: 15000, priceChild: null,
+    status: 'ouverte' as const, notes: null, createdAt: at(now, -2, 9) };
+  const b = (id: string, departureId: string, clientId: string, name: string, phone: string, hotel: string | null, room: string | null, adults: number, children: number, listTotal: number, extra: Partial<import('../domain/departures').DepartureBooking> = {}) => ({
+    id, departureId, clientId, name, phone, hotel, room, adults, children, listTotal, total: listTotal, payer: 'passager' as const, hotelClientId: null,
+    flightNumber: null, flightAt: null, pickupAt: null, pickupOrder: null, status: 'confirmee' as const, notes: null, createdAt: at(now, -2, 11), ...extra });
+  return {
+    departures: [ex, sh],
+    departure_bookings: [
+      b('sb-1', 'so-1', 'c-martin', 'Claire Martin', '+33 6 12 34 56 78', 'Hôtel Lamantin Saly', '214', 2, 1, 65000, { pickupOrder: 1 }),
+      b('sb-2', 'so-1', 'c-weber', 'Jonas Weber', '+49 151 2345 6789', 'Hôtel Lamantin Saly', '108', 2, 0, 50000, { payer: 'hotel', hotelClientId: 'c-lamantin', pickupOrder: 1 }),
+      b('sb-3', 'so-2', 'c-weber', 'Jonas Weber', '+49 151 2345 6789', 'Hôtel Lamantin Saly', null, 2, 0, 30000, { flightNumber: 'SN205', flightAt: at(now, 1, 14) }),
+    ],
+    departure_payments: [{ id: 'sp-1', bookingId: 'sb-1', invoiceId: null, kind: 'paiement' as const, amount: 30000, method: 'wave' as const, reference: 'T_LR2025', paidAt: at(now, -2, 12), createdAt: at(now, -2, 12) }],
+  };
 }

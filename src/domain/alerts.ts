@@ -1,3 +1,5 @@
+import { departureAlerts, type Departure, type DepartureBooking, type DeparturePayment } from './departures';
+import type { Invoice } from './billing';
 import { cur } from './currency';
 // Alertes du jour : ce qui demande une action. Calcul pur, partagé entre l'application
 // (centre d'alertes) et la fonction serveur qui envoie le récapitulatif du matin.
@@ -29,7 +31,11 @@ export type AlertKind =
   | 'acompte_declare'
   | 'permis_chauffeur'
   | 'conso_anormale'
-  | 'carte_plafond';
+  | 'carte_plafond'
+  | 'sortie_sans_vehicule'
+  | 'sortie_seuil'
+  | 'sortie_complete'
+  | 'sortie_soldes';
 
 export interface Alert {
   id: string; // stable : sert de clé et de repère dans l'email
@@ -47,7 +53,7 @@ export interface AlertInput {
   reservations: Reservation[];
   payments: Payment[];
   maintenances: Maintenance[];
-  invoices?: { reservationId: string; totalTtc: number }[];
+  invoices?: { reservationId: string | null; totalTtc: number }[];
   plans?: MaintenancePlan[];
   vtc?: { contracts: VtcContract[]; payments: VtcPayment[]; expenses: Expense[]; drivers: { id: string; name: string }[]; adjustments?: VtcAdjustment[] };
   /** Acomptes déclarés par les clients depuis leur espace, à vérifier. */
@@ -56,6 +62,8 @@ export interface AlertInput {
   drivers?: { id: string; name: string; active: boolean; licenseExpiry: string | null }[];
   /** Carburant : consommation anormale d'un véhicule, carte carburant au-dessus de son plafond du mois. */
   fuel?: { expenses: Expense[]; cards: FuelCard[] };
+  /** Sorties partagées des 48 prochaines heures : véhicule, seuil, places, soldes à bord. */
+  sorties?: { departures: Departure[]; bookings: DepartureBooking[]; payments: DeparturePayment[]; invoices: Invoice[] };
   bookingRequests?: { id: string; status: string; name: string; companyName?: string | null; category: string; start: string; end: string; createdAt: string }[];
 }
 
@@ -282,6 +290,12 @@ export function buildAlerts(input: AlertInput, now: Date, offsetMin = -now.getTi
     });
   }
 
+  if (input.sorties) {
+    const x = input.sorties;
+    for (const a of departureAlerts(x.departures, x.bookings, input.vehicles, x.invoices, x.payments, now, (iso) => hhmm(iso, offsetMin))) {
+      out.push({ id: a.id, kind: a.kind, level: a.level, title: a.title, detail: a.detail, link: `/sorties/${a.departureId}`, roles: OPS });
+    }
+  }
   if (input.fuel) {
     const recent = new Date(t - 30 * DAY).toISOString().slice(0, 10);
     for (const v of input.vehicles) {

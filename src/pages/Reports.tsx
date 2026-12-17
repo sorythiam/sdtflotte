@@ -74,6 +74,7 @@ export function Reports() {
     () => journalEntries(data.payments, data.reservations, data.clients, period, plan, data.invoices, {
       expenses: data.expenses, maintenance: data.maintenances, vehicles: data.vehicles,
       vtcPayments: data.vtc_payments, vtcContracts: data.vtc_contracts, drivers: data.drivers,
+      departurePayments: data.departure_payments, departureBookings: data.departure_bookings,
     }),
     [data, period, plan],
   );

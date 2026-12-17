@@ -446,6 +446,9 @@ export interface Tables {
   driver_absences: import('./drivers').DriverAbsence;
   fuel_cards: FuelCard;
   reservation_groups: import('./groups').ReservationGroup;
+  departures: import('./departures').Departure;
+  departure_bookings: import('./departures').DepartureBooking;
+  departure_payments: import('./departures').DeparturePayment;
 }
 export type TableName = keyof Tables;
 

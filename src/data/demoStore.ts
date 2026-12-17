@@ -171,6 +171,7 @@ export class DemoStore implements Store {
         st.db.driver_absences ??= seedAbsences();
         st.db.fuel_cards ??= seedFuelCards();
         st.db.reservation_groups ??= [];
+        if (!st.db.departures) Object.assign(st.db, { departures: [], departure_bookings: [], departure_payments: [] });
         st.org.bookingSlug ??= 'sdt-demo';
         st.org.bookingEnabled ??= true;
         return st;

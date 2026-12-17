@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { payeeLines, payState, payStatusLabel } from '../domain/billing';
+import { payeeLines, payState, payStatusLabel, type PayStatus } from '../domain/billing';
+import { departureInvoiceState } from '../domain/departures';
 import { legalLine, taxIdLabel } from '../domain/clients';
 import { contractSettings } from '../domain/contract';
 import { dateLong, money, num } from '../domain/format';
@@ -27,10 +28,19 @@ export function InvoicePage() {
   const taxLabel = taxIdLabel(org.country);
   const r = data.reservations.find((x) => x.id === inv.reservationId);
   const related = inv.relatedInvoiceId ? data.invoices.find((x) => x.id === inv.relatedInvoiceId) : undefined;
-  const ps = r ? payState(r, data.invoices, data.payments, now) : null;
-  const pays = data.payments
-    .filter((p) => p.reservationId === inv.reservationId && p.status === 'paye' && (p.kind === 'acompte' || p.kind === 'solde' || p.kind === 'frais'))
-    .sort((a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''));
+  // Facture de sortie : paiements du passager (une inscription) ou règlements du relevé d'hôtel.
+  const ids = inv.bookingIds ?? [];
+  const sortie = ids.length ? data.departures.find((d) => d.id === data.departure_bookings.find((b) => b.id === ids[0])?.departureId) : undefined;
+  const ps: { status: PayStatus; remaining: number } | null = r ? payState(r, data.invoices, data.payments, now) : ids.length && inv.kind !== 'avoir' ? departureInvoiceState(inv, data.invoices, data.departure_payments, now) : null;
+  const pays = ids.length
+    ? data.departure_payments
+        .filter((p) => (ids.length === 1 && p.bookingId === ids[0]) || p.invoiceId === inv.id)
+        .map((p) => ({ id: p.id, paidAt: p.paidAt as string | null, kind: (p.kind === 'remboursement' ? 'remboursement' : 'solde') as string, method: p.method, reference: p.reference, amount: p.kind === 'remboursement' ? -p.amount : p.amount }))
+        .sort((a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''))
+    : data.payments
+        .filter((p) => p.reservationId === inv.reservationId && p.status === 'paye' && (p.kind === 'acompte' || p.kind === 'solde' || p.kind === 'frais'))
+        .map((p) => ({ id: p.id, paidAt: p.paidAt, kind: p.kind as string, method: p.method, reference: p.reference ?? null, amount: p.amount }))
+        .sort((a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''));
   const b = inv.billTo;
   const vatOn = inv.vatRate > 0;
   const payees = payeeLines(billing.settings.payees);
@@ -43,6 +53,7 @@ export function InvoicePage() {
           <span className="small muted">
             <Link to="/factures">Factures</Link>
             {r && <> · <Link to={`/reservations/${r.id}`}>contrat {r.number}</Link></>}
+            {sortie && <> · <Link to={ids.length > 1 ? '/sorties/releves' : `/sorties/${sortie.id}`}>{ids.length > 1 ? 'relevé des sorties' : sortie.label}</Link></>}
           </span>
           <div className="row">
             <h1>{title[inv.kind]} {inv.number}</h1>
@@ -126,20 +137,20 @@ export function InvoicePage() {
 
         {inv.kind !== 'avoir' && pays.length > 0 && (
           <section className="ct-avoid-break">
-            <h3>Paiements reçus sur ce contrat</h3>
+            <h3>{ids.length ? 'Paiements reçus' : 'Paiements reçus sur ce contrat'}</h3>
             <table className="ct-table">
               <thead><tr><th>Date</th><th>Nature</th><th>Moyen</th><th>Référence</th><th className="right">Montant</th></tr></thead>
               <tbody>
                 {pays.map((p) => (
                   <tr key={p.id}>
                     <td>{p.paidAt ? dateLong(p.paidAt) : ''}</td>
-                    <td>{p.kind === 'acompte' ? 'Acompte' : p.kind === 'frais' ? 'Frais' : 'Solde'}</td>
+                    <td>{p.kind === 'acompte' ? 'Acompte' : p.kind === 'frais' ? 'Frais' : p.kind === 'remboursement' ? 'Remboursement' : ids.length ? 'Paiement' : 'Solde'}</td>
                     <td>{methodLabel[p.method]}</td>
                     <td>{p.reference ?? ''}</td>
                     <td className="right">{money(p.amount)}</td>
                   </tr>
                 ))}
-                {ps && <tr><td colSpan={4}><strong>Reste à payer sur le contrat</strong></td><td className="right"><strong>{money(ps.remaining)}</strong></td></tr>}
+                {ps && <tr><td colSpan={4}><strong>{ids.length ? 'Reste à payer' : 'Reste à payer sur le contrat'}</strong></td><td className="right"><strong>{money(ps.remaining)}</strong></td></tr>}
               </tbody>
             </table>
           </section>

@@ -44,7 +44,7 @@ export function GroupPage() {
   const payees = payeeLines(billing.settings.payees);
   const terms = termsFor(billing.settings, client);
   const ids = new Set(sum.reservations.map((r) => r.id));
-  const invoices = data.invoices.filter((i) => ids.has(i.reservationId)).sort((a, b) => a.number.localeCompare(b.number));
+  const invoices = data.invoices.filter((i) => i.reservationId != null && ids.has(i.reservationId)).sort((a, b) => a.number.localeCompare(b.number));
   const pays = data.payments
     .filter((p) => ids.has(p.reservationId) && p.status === 'paye' && (p.kind === 'acompte' || p.kind === 'solde' || p.kind === 'frais'))
     .sort((a, b) => (a.paidAt ?? '').localeCompare(b.paidAt ?? ''));

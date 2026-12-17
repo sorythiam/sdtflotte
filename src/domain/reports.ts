@@ -5,6 +5,7 @@
 // constatés au retour sont rattachés au jour du retour. Les encaissements sont comptés
 // à leur date de paiement.
 
+import type { DepartureBooking, DeparturePayment } from './departures';
 import type { Invoice } from './billing';
 import { expensesIn } from './expenses';
 import type { Client, Driver, Expense, ExpenseKind, Maintenance, Payment, PaymentMethod, Reservation, Vehicle, VtcContract, VtcPayment } from './types';
@@ -233,6 +234,9 @@ export interface JournalExtras {
   vtcPayments?: Pick<VtcPayment, 'id' | 'contractId' | 'paidOn' | 'amount' | 'method' | 'reference'>[];
   vtcContracts?: Pick<VtcContract, 'id' | 'number' | 'driverId'>[];
   drivers?: Pick<Driver, 'id' | 'name'>[];
+  /** Encaissements des sorties (excursions, navettes) et inscriptions correspondantes. */
+  departurePayments?: Pick<DeparturePayment, 'id' | 'bookingId' | 'invoiceId' | 'kind' | 'amount' | 'method' | 'reference' | 'paidAt'>[];
+  departureBookings?: Pick<DepartureBooking, 'id' | 'name' | 'clientId'>[];
 }
 
 const expenseAccount = (k: ExpenseKind, a: AccountPlan): string =>
@@ -315,6 +319,26 @@ export function journalEntries(
     const other = x.kind === 'caution' || x.kind === 'remboursement_caution' ? acc.deposits : invoiced.has(x.reservationId) ? acc.customers : acc.revenue;
     const tiers = other === acc.customers && c ? { thirdParty: clientCode(c), thirdPartyName: c.name } : {};
     if (x.kind === 'remboursement_caution' || x.kind === 'remboursement') {
+      out.push({ date, journal: t.journal, piece, account: other, label, debit: x.amount, credit: 0, ...tiers });
+      out.push({ date, journal: t.journal, piece, account: t.account, label, debit: 0, credit: x.amount });
+    } else {
+      out.push({ date, journal: t.journal, piece, account: t.account, label, debit: x.amount, credit: 0 });
+      out.push({ date, journal: t.journal, piece, account: other, label, debit: 0, credit: x.amount, ...tiers });
+    }
+  }
+
+  // Encaissements des sorties : la facture émise solde le compte client, sinon le produit.
+  for (const x of (extras.departurePayments ?? []).filter((y) => Date.parse(y.paidAt) >= ps && Date.parse(y.paidAt) < pe).sort((a, b) => a.paidAt.localeCompare(b.paidAt))) {
+    const b = extras.departureBookings?.find((y) => y.id === x.bookingId);
+    const inv = x.invoiceId ? invoices.find((i) => i.id === x.invoiceId) : invoices.find((i) => i.kind !== 'avoir' && (i.bookingIds ?? []).includes(x.bookingId ?? ''));
+    const t = treasuryAccount(x.method, plan);
+    const date = new Date(x.paidAt).toISOString().slice(0, 10);
+    const piece = inv?.number ?? '';
+    const who = inv?.billTo.name ?? b?.name ?? '';
+    const label = `${x.kind === 'remboursement' ? 'Remboursement sortie' : 'Encaissement sortie'} ${piece} ${who}${x.reference ? ` réf. ${x.reference}` : ''}`.replace(/\s+/g, ' ').trim();
+    const other = inv ? acc.customers : acc.revenue;
+    const tiers = inv ? { thirdParty: clientCode({ id: inv.clientId }), thirdPartyName: inv.billTo.name } : {};
+    if (x.kind === 'remboursement') {
       out.push({ date, journal: t.journal, piece, account: other, label, debit: x.amount, credit: 0, ...tiers });
       out.push({ date, journal: t.journal, piece, account: t.account, label, debit: 0, credit: x.amount });
     } else {

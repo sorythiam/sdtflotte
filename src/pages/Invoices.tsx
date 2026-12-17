@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Empty } from '../components/ui';
 import { payState, payStatusLabel, type PayStatus } from '../domain/billing';
+import { departureInvoiceState, invoiceKey } from '../domain/departures';
 import { money } from '../domain/format';
 import { useData } from '../state/DataContext';
 
@@ -23,17 +24,19 @@ export function Invoices() {
   const states = useMemo(() => {
     const m = new Map<string, PayStatus>();
     for (const r of data.reservations) m.set(r.id, payState(r, data.invoices, data.payments, now).status);
+    for (const i of data.invoices) if (!i.reservationId && i.kind !== 'avoir') m.set(invoiceKey(i), departureInvoiceState(i, data.invoices, data.departure_payments, now).status);
     return m;
   }, [data, now]);
   const remaining = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of data.reservations) m.set(r.id, payState(r, data.invoices, data.payments, now).remaining);
+    for (const i of data.invoices) if (!i.reservationId && i.kind !== 'avoir') m.set(invoiceKey(i), departureInvoiceState(i, data.invoices, data.departure_payments, now).remaining);
     return m;
   }, [data, now]);
 
   const list = data.invoices
     .filter((i) => {
-      const st = states.get(i.reservationId);
+      const st = states.get(invoiceKey(i));
       if (filter === 'avoirs') return i.kind === 'avoir';
       if (i.kind === 'avoir' && filter !== 'toutes') return false;
       if (filter === 'a_encaisser') return st === 'non_payee' || st === 'acompte' || st === 'en_retard';
@@ -44,7 +47,7 @@ export function Invoices() {
     .filter((i) => `${i.number} ${i.billTo.name}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.number.localeCompare(a.number));
 
-  const toCollect = [...new Set(data.invoices.filter((i) => i.kind !== 'avoir').map((i) => i.reservationId))]
+  const toCollect = [...new Set(data.invoices.filter((i) => i.kind !== 'avoir').map((i) => invoiceKey(i)))]
     .reduce((s, rid) => s + (remaining.get(rid) ?? 0), 0);
   const late = [...states.values()].filter((s) => s === 'en_retard').length;
 
@@ -78,7 +81,7 @@ export function Invoices() {
               </thead>
               <tbody>
                 {list.map((i) => {
-                  const st = states.get(i.reservationId) ?? 'non_payee';
+                  const st = states.get(invoiceKey(i)) ?? 'non_payee';
                   return (
                     <tr key={i.id}>
                       <td><Link to={`/factures/${i.id}`}><strong>{i.number}</strong></Link>{i.kind === 'complement' && <><br /><span className="muted">{i.lines[0]?.label.startsWith('Avenant') ? 'avenant' : 'frais au retour'}</span></>}</td>
@@ -88,7 +91,7 @@ export function Invoices() {
                       <td className="right num" style={{ whiteSpace: 'nowrap' }}>{money(i.totalTtc)}</td>
                       <td>
                         {i.kind === 'avoir' ? <span className="badge badge-muted">Avoir</span> : <span className={`badge ${payStatusLabel[st][1]}`}>{payStatusLabel[st][0]}</span>}
-                        {i.kind !== 'avoir' && (remaining.get(i.reservationId) ?? 0) > 0 && <span className="small muted"> reste {money(remaining.get(i.reservationId)!)}</span>}
+                        {i.kind !== 'avoir' && (remaining.get(invoiceKey(i)) ?? 0) > 0 && <span className="small muted"> reste {money(remaining.get(invoiceKey(i))!)}</span>}
                       </td>
                     </tr>
                   );

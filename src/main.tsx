@@ -47,6 +47,7 @@ const pages = {
   BookingRequests: () => import('./pages/BookingRequests'),
   Expenses: () => import('./pages/Expenses'),
   Fuel: () => import('./pages/Fuel'),
+  Departures: () => import('./pages/Departures'),
   Invoices: () => import('./pages/Invoices'),
   InvoicePage: () => import('./pages/Invoice'),
   InspectionPage: () => import('./pages/InspectionPage'),
@@ -79,6 +80,10 @@ const ClientPortal = lazy(() => pages.ClientPortal().then((m) => ({ default: m.C
 const BookingRequests = lazy(() => pages.BookingRequests().then((m) => ({ default: m.BookingRequests })));
 const Expenses = lazy(() => pages.Expenses().then((m) => ({ default: m.Expenses })));
 const Fuel = lazy(() => pages.Fuel().then((m) => ({ default: m.Fuel })));
+const Departures = lazy(() => pages.Departures().then((m) => ({ default: m.Departures })));
+const DeparturePage = lazy(() => pages.Departures().then((m) => ({ default: m.DeparturePage })));
+const DepartureSheet = lazy(() => pages.Departures().then((m) => ({ default: m.DepartureSheet })));
+const HotelStatements = lazy(() => pages.Departures().then((m) => ({ default: m.HotelStatements })));
 const Invoices = lazy(() => pages.Invoices().then((m) => ({ default: m.Invoices })));
 const InvoicePage = lazy(() => pages.InvoicePage().then((m) => ({ default: m.InvoicePage })));
 const InspectionPage = lazy(() => pages.InspectionPage().then((m) => ({ default: m.InspectionPage })));
@@ -168,6 +173,10 @@ function App() {
         <Route path="demandes" element={<BookingRequests />} />
         <Route path="depenses" element={<Expenses />} />
         <Route path="carburant" element={<Fuel />} />
+        <Route path="sorties" element={<Departures />} />
+        <Route path="sorties/releves" element={<HotelStatements />} />
+        <Route path="sorties/:id" element={<DeparturePage />} />
+        <Route path="sorties/:id/feuille" element={<DepartureSheet />} />
         <Route path="factures" element={<Invoices />} />
         <Route path="factures/:id" element={<InvoicePage />} />
         <Route path="*" element={<Dashboard />} />

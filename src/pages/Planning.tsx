@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { fillOf, isLive } from '../domain/departures';
 import { isActive, isLate } from '../domain/rules';
 import { useData } from '../state/DataContext';
 
@@ -102,6 +103,27 @@ export function Planning() {
               </span>
             ))}
           </div>
+          {(() => {
+            const open = data.departures.filter((d) => !d.vehicleId && isLive(d) && visible(d.start, d.end));
+            if (!open.length) return null;
+            return (
+              <div className="gantt-row" style={{ gridTemplateColumns: grid }}>
+                <span style={{ gridColumn: 1, gridRow: 1 }}>
+                  <Link to="/sorties" style={{ color: 'var(--ink)' }}>Sorties à affecter</Link>
+                  <br />
+                  <span className="muted">sans véhicule</span>
+                </span>
+                {open.map((d, i) => {
+                  const f = fillOf(d, data.departure_bookings);
+                  return (
+                    <Link key={d.id} to={`/sorties/${d.id}`} className="bar reservee" style={{ gridColumn: gc(d.start, d.end), gridRow: (i % 3) + 1 }} title={`${d.number} · ${d.label} · ${f.booked}/${f.limit} places`}>
+                      {d.label} · {f.booked}/{f.limit}
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })()}
           {vehicles.map((v) => (
             <div key={v.id} className="gantt-row" style={{ gridTemplateColumns: grid }}>
               <span style={{ gridColumn: 1, gridRow: 1 }}>
@@ -120,6 +142,16 @@ export function Planning() {
                     {m.label}
                   </span>
                 ))}
+              {data.departures
+                .filter((d) => d.vehicleId === v.id && isLive(d) && visible(d.start, d.end))
+                .map((d) => {
+                  const f = fillOf(d, data.departure_bookings, v);
+                  return (
+                    <Link key={d.id} to={`/sorties/${d.id}`} className="bar" style={{ gridColumn: gc(d.start, d.end), gridRow: 1, background: '#F7C21B', color: '#1F1A14' }} title={`${d.number} · ${d.label} · ${f.booked}/${f.limit} places`}>
+                      {d.label} · {f.booked}/{f.limit}
+                    </Link>
+                  );
+                })}
               {data.reservations
                 .filter((r) => r.vehicleId === v.id && isActive(r) && visible(r.start, r.end))
                 .map((r) => {
@@ -146,6 +178,7 @@ export function Planning() {
       <div className="legend">
         <span><i className="sw" style={{ background: 'var(--atlantique)' }} />En location</span>
         <span><i className="sw" style={{ background: 'var(--sable)', border: '2px dashed var(--atlantique)' }} />Réservé</span>
+        <span><i className="sw" style={{ background: '#F7C21B' }} />Excursion ou navette</span>
         <span><i className="sw" style={{ background: 'var(--ink-muted)' }} />Entretien</span>
         <span><i className="sw" style={{ background: 'var(--danger)' }} />Retard</span>
       </div>

@@ -1,3 +1,4 @@
+import type { Departure, DepartureBooking, DeparturePayment } from '../domain/departures';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DemoStore } from '../data/demoStore';
 import type { SessionInfo, Store } from '../data/store';
@@ -60,9 +61,12 @@ export interface Data {
   seasons: Season[];
   quotes: Quote[];
   bookingRequests: BookingRequest[];
+  departures: Departure[];
+  departure_bookings: DepartureBooking[];
+  departure_payments: DeparturePayment[];
 }
 
-const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [] };
+const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [], departures: [], departure_bookings: [], departure_payments: [] };
 
 interface Ctx {
   store: Store;
@@ -120,7 +124,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests] = await Promise.all([
+      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments] = await Promise.all([
         store.list('vehicles'),
         store.list('clients'),
         store.list('rates'),
@@ -147,8 +151,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         store.list('quotes').catch(() => [] as Quote[]),
         // Réservées à la direction et aux agents : les autres profils reçoivent une liste vide.
         store.listBookingRequests().catch(() => [] as BookingRequest[]),
+        store.list('departures').catch(() => [] as Departure[]),
+        store.list('departure_bookings').catch(() => [] as DepartureBooking[]),
+        store.list('departure_payments').catch(() => [] as DeparturePayment[]),
       ]);
-      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests };
+      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments };
       setData(fresh);
       setOffline(navigator.onLine === false);
       setNow(new Date());

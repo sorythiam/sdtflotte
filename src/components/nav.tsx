@@ -43,6 +43,7 @@ export const SECTIONS: Section[] = [
     key: 'reservations', label: 'Réservations', icon: icons.reservations, badge: 'requests',
     tabs: [
       { to: '/reservations', label: 'Réservations et contrats' },
+      { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'] },
       { to: '/devis', label: 'Devis', roles: ['direction', 'agent', 'comptable'] },
       { to: '/demandes', label: 'Demandes en ligne', roles: ['direction', 'agent'], badge: 'requests' },
     ],

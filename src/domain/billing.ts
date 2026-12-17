@@ -116,7 +116,8 @@ export interface BillTo {
 export interface Invoice {
   id: string;
   number: string; // attribué par la base : FA-2026-0001, AV-2026-0001
-  reservationId: string;
+  reservationId: string | null; // contrat de location ; null pour une facture de sortie
+  bookingIds?: string[] | null; // inscriptions à une sortie (facture individuelle ou relevé d'hôtel)
   clientId: string;
   kind: InvoiceKind;
   issueDate: string; // AAAA-MM-JJ
@@ -243,7 +244,7 @@ export function buildCancellationFeeInvoice(r: Reservation, client: Client, s: B
 export function buildCreditNote(inv: Invoice, now: Date, reason = 'Annulation de la réservation'): NewInvoice {
   const issue = isoDay(now);
   return {
-    reservationId: inv.reservationId, clientId: inv.clientId, kind: 'avoir', issueDate: issue, dueDate: issue,
+    reservationId: inv.reservationId, bookingIds: inv.bookingIds ?? null, clientId: inv.clientId, kind: 'avoir', issueDate: issue, dueDate: issue,
     lines: inv.lines.map((l) => ({ ...l, label: `${reason} : ${l.label}`, unitPrice: -l.unitPrice, amount: -l.amount })),
     totalHt: -inv.totalHt, vatRate: inv.vatRate, vat: -inv.vat, totalTtc: -inv.totalTtc, depositDue: 0,
     terms: `Avoir sur la facture ${inv.number}`, billTo: inv.billTo, relatedInvoiceId: inv.id, createdAt: now.toISOString(),

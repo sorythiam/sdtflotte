@@ -12,6 +12,7 @@ import { allocatePayment, groupSummary, nextGroupNumber, splitPassengers, type R
 import { payState } from '../domain/billing';
 import { quoteSlots } from '../domain/quotes';
 import type { Payment, PaymentMethod } from '../domain/types';
+import { vehicleDepartureConflict, type Departure } from '../domain/departures';
 
 export interface ReservationInput {
   vehicleId: string;
@@ -47,6 +48,7 @@ export interface DataSnapshot {
   seasons?: Season[];
   driver_absences?: DriverAbsence[];
   reservation_groups?: ReservationGroup[];
+  departures?: Departure[];
 }
 
 /** Le chauffeur est-il déjà pris sur cette période ? */
@@ -162,6 +164,8 @@ export async function createReservation(
   const flightError = validateFlight(input, input.start);
   if (flightError) throw new Error(flightError);
   const conflicts = findConflicts(input.vehicleId, input.start, input.end, snap.reservations, snap.maintenances);
+  const so = vehicleDepartureConflict(input.vehicleId, input.start, input.end, snap.departures ?? []);
+  if (so) throw new Error(`Véhicule affecté à la sortie ${so.label} (${so.number}) sur cette période.`);
   if (conflicts.length) {
     const c = conflicts[0];
     throw new Error(
@@ -238,6 +242,8 @@ export async function amendReservation(store: Store, snap: DataSnapshot, b: Bill
   const total = Math.round(input.total);
   if (!(total >= 0)) throw new Error('Montant invalide.');
   const conflicts = findConflicts(r.vehicleId, input.start, input.end, snap.reservations, snap.maintenances, r.id);
+  const so = vehicleDepartureConflict(r.vehicleId, input.start, input.end, snap.departures ?? []);
+  if (so) throw new Error(`Véhicule affecté à la sortie ${so.label} (${so.number}) sur cette période.`);
   if (conflicts.length) {
     const c = conflicts[0];
     throw new Error(c.kind === 'maintenance' ? `Véhicule en entretien sur la nouvelle période (${c.label}).` : `Véhicule déjà réservé sur la nouvelle période (contrat ${c.label}). Proposez un autre véhicule.`);
