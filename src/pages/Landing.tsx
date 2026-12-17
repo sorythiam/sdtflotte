@@ -33,7 +33,7 @@ const FAQ: { q: string; a: string }[] = [
 /** Page d'accueil publique de yoonfleet.com : là où arrivent les publicités. */
 export function Landing() {
   useEffect(() => {
-    document.title = 'Yoon Fleet · Solution de gestion de flotte et de location de véhicules';
+    document.title = 'Yoon Fleet · N°1 de la gestion de flotte et de la location de véhicules';
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -68,7 +68,7 @@ export function Landing() {
       <main id="contenu">
         <section className="lp-hero">
           <div className="lp-hero-text">
-            <p className="lp-kicker">Solution de gestion de flotte et de location de véhicules</p>
+            <p className="lp-kicker">N°1 de la gestion de flotte et de la location de véhicules</p>
             <h1>Votre flotte, sur la bonne route.</h1>
             <p className="lp-lead">
               Réservations, contrats, états des lieux, excursions et navettes, paiements Wave et Orange Money, chauffeurs, carburant et rentabilité : toute votre agence de location dans votre téléphone.
