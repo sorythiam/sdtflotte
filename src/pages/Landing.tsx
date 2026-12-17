@@ -16,6 +16,9 @@ const PAINS: { pain: string; answer: string }[] = [
   { pain: 'Des dégâts contestés au retour', answer: 'État des lieux en photos, kilométrage et carburant, signé par le client au départ et au retour.' },
   { pain: 'Deux clients pour la même voiture', answer: 'Un planning unique : l’application refuse un véhicule déjà loué sur ces dates.' },
   { pain: 'Aucune idée de ce que rapporte chaque véhicule', answer: 'Revenus, dépenses, marge et taux d’occupation, véhicule par véhicule.' },
+  { pain: 'Une excursion, quinze clients, quinze factures', answer: 'Vendez vos excursions à la place, au tarif adulte et enfant ou au prix unique. Chaque client a sa facture, ou l’hôtel reçoit un relevé groupé en fin de mois.' },
+  { pain: 'Des navettes aéroport à moitié vides', answer: 'Yoon Fleet vous propose de regrouper dans le même véhicule les clients dont les vols arrivent à la même heure. Le chauffeur a sa feuille de route : hôtels, chambres, heures et montants à encaisser.' },
+  { pain: 'Le carburant qui part sans explication', answer: 'Chaque plein avec son ticket en photo, la consommation de chaque véhicule et l’import des relevés de cartes carburant : les écarts se voient tout de suite.' },
 ];
 
 const FAQ: { q: string; a: string }[] = [
@@ -68,7 +71,7 @@ export function Landing() {
             <p className="lp-kicker">Solution de gestion de flotte et de location de véhicules</p>
             <h1>Votre flotte, sur la bonne route.</h1>
             <p className="lp-lead">
-              Réservations, contrats, états des lieux, paiements Wave et Orange Money, chauffeurs et rentabilité : toute votre agence de location dans votre téléphone.
+              Réservations, contrats, états des lieux, excursions et navettes, paiements Wave et Orange Money, chauffeurs, carburant et rentabilité : toute votre agence de location dans votre téléphone.
             </p>
             <div className="lp-cta">
               <a href={trial} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
@@ -97,7 +100,7 @@ export function Landing() {
             ))}
           </div>
           <p className="lp-more">
-            Aussi : location avec chauffeur et feuilles de mission, transferts aéroport avec numéro de vol, groupes de plusieurs véhicules, devis, réservation en ligne pour vos clients, entretiens, gestion des chauffeurs VTC, factures et journal comptable SYSCOHADA.
+            Aussi : planning des excursions et navettes avec le taux de remplissage, location avec chauffeur et feuilles de mission, groupes de plusieurs véhicules, devis, réservation en ligne pour vos clients, entretiens et pneus, dépenses avec justificatifs, gestion des chauffeurs VTC, le résumé de la journée par e-mail chaque matin à 7 h, factures et journal comptable SYSCOHADA.
           </p>
         </section>
 
