@@ -779,3 +779,6 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
   .topbar .acct-btn { background: var(--sable); color: var(--atlantique); width: 34px; height: 34px; font-size: 14px; }
 }
 @media print { .userbar { display: none; } }
+.lp-grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 900px) { .lp-grid-2 { grid-template-columns: 1fr; } }
+.lp-proof a { color: inherit; font-weight: 700; text-underline-offset: 3px; }

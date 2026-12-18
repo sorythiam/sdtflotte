@@ -9,16 +9,20 @@ const SUPPORT = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.r
 const EMAIL = 'contact@yoonfleet.com';
 const fmt = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
 
-const PAINS: { pain: string; answer: string }[] = [
+type Pain = { pain: string; answer: string };
+
+const PAINS: Pain[] = [
   { pain: 'Le client réserve et ne vient pas', answer: 'Il paie l’acompte sur votre Wave ou votre Orange Money avant d’arriver. Le véhicule n’est plus bloqué pour rien.' },
-  { pain: 'Un véhicule rentre en retard', answer: 'Chaque matin, la liste des retours et des retards, avec le message WhatsApp de relance déjà écrit.' },
-  { pain: 'Le client attend 20 minutes au comptoir', answer: 'Il envoie ses pièces et signe le contrat depuis un lien WhatsApp, avant de venir chercher les clés.' },
   { pain: 'Des dégâts contestés au retour', answer: 'État des lieux en photos, kilométrage et carburant, signé par le client au départ et au retour.' },
-  { pain: 'Deux clients pour la même voiture', answer: 'Un planning unique : l’application refuse un véhicule déjà loué sur ces dates.' },
+  { pain: 'Les versements des chauffeurs qui manquent', answer: 'Chaque chauffeur VTC a son versement attendu, jour après jour. Vous voyez qui est en retard et de combien, et la relance WhatsApp part en un clic.' },
   { pain: 'Aucune idée de ce que rapporte chaque véhicule', answer: 'Revenus, dépenses, marge et taux d’occupation, véhicule par véhicule.' },
-  { pain: 'Une excursion, quinze clients, quinze factures', answer: 'Vendez vos excursions à la place, au tarif adulte et enfant ou au prix unique. Chaque client a sa facture, ou l’hôtel reçoit un relevé groupé en fin de mois.' },
-  { pain: 'Des navettes aéroport à moitié vides', answer: 'Yoon Fleet vous propose de regrouper dans le même véhicule les clients dont les vols arrivent à la même heure. Le chauffeur a sa feuille de route : hôtels, chambres, heures et montants à encaisser.' },
-  { pain: 'Le carburant qui part sans explication', answer: 'Chaque plein avec son ticket en photo, la consommation de chaque véhicule et l’import des relevés de cartes carburant : les écarts se voient tout de suite.' },
+];
+
+const TOURISM_PAINS: Pain[] = [
+  { pain: 'Une excursion, quinze clients, quinze factures', answer: 'Vendez vos excursions à la place, au tarif adulte et enfant ou au prix unique. Chaque client reçoit sa propre facture.' },
+  { pain: 'Des navettes aéroport à moitié vides', answer: 'Yoon Fleet vous propose de regrouper dans le même véhicule les clients dont les vols arrivent à la même heure.' },
+  { pain: 'L’hôtel paie pour ses clients', answer: 'Les inscriptions réglées par l’hôtel s’ajoutent à son relevé du mois, avec le détail par client et par sortie.' },
+  { pain: 'Le chauffeur ne sait pas qui prendre, ni où', answer: 'Sa feuille de route sur téléphone : ordre de prise en charge, hôtels, chambres, heures et montants à encaisser, avec un bouton pour appeler.' },
 ];
 
 const FAQ: { q: string; a: string }[] = [
@@ -30,10 +34,12 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Dans quels pays ?', a: 'Yoon Fleet s’utilise en ligne, depuis n’importe quel pays. À l’inscription, vous choisissez votre devise ; toute l’application travaille ensuite dans cette devise. Devises disponibles aujourd’hui : franc CFA (XOF et XAF), franc guinéen (GNF) et ouguiya (MRU). D’autres arrivent.' },
 ];
 
-/** Page d'accueil publique de yoonfleet.com : là où arrivent les publicités. */
-export function Landing() {
+/** Page d'accueil publique de yoonfleet.com : là où arrivent les publicités.
+ *  « tourisme » : la même page pour les agences de tourisme (yoonfleet.com/tourisme). */
+export function Landing({ variant = 'location' }: { variant?: 'location' | 'tourisme' }) {
+  const tourism = variant === 'tourisme';
   useEffect(() => {
-    document.title = 'Yoon Fleet · N°1 de la gestion de flotte et de la location de véhicules';
+    document.title = tourism ? 'Yoon Fleet · Excursions et navettes pour les agences de tourisme' : 'Yoon Fleet · Gestion de flotte et de location de véhicules';
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -41,7 +47,7 @@ export function Landing() {
       /* navigation privée */
     }
     startAdTracking();
-  }, []);
+  }, [tourism]);
 
   const trial = '/?essai=1';
   const login = '/?connexion=1';
@@ -68,11 +74,19 @@ export function Landing() {
       <main id="contenu">
         <section className="lp-hero">
           <div className="lp-hero-text">
-            <p className="lp-kicker">N°1 de la gestion de flotte et de la location de véhicules</p>
-            <h1>Votre flotte, sur la bonne route.</h1>
-            <p className="lp-lead">
-              Réservations, contrats, états des lieux, excursions et navettes, paiements Wave et Orange Money, chauffeurs, carburant et rentabilité : toute votre agence de location dans votre téléphone.
-            </p>
+            {tourism ? (
+              <>
+                <p className="lp-kicker">Pour les agences de tourisme</p>
+                <h1>Vos excursions et navettes, remplies et facturées.</h1>
+                <p className="lp-lead">Vendez vos sorties à la place, regroupez vos transferts aéroport et facturez chaque client ou chaque hôtel, depuis votre téléphone.</p>
+              </>
+            ) : (
+              <>
+                <p className="lp-kicker">Déjà en service chez une agence de Dakar</p>
+                <h1>Votre flotte, sur la bonne route.</h1>
+                <p className="lp-lead">Chaque véhicule réservé, encaissé et suivi depuis votre téléphone, sans cahier ni Excel.</p>
+              </>
+            )}
             <div className="lp-cta">
               <a href={trial} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
               {wa && <a href={wa} className="btn" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a>}
@@ -85,23 +99,24 @@ export function Landing() {
           </figure>
         </section>
 
-        <section className="lp-proof" aria-label="Référence">
-          <p><strong>Pensé pour le terrain :</strong> paiements par mobile money, location avec chauffeur, tout depuis le téléphone.</p>
+        <section className="lp-proof" aria-label="Pour qui">
+          {tourism ? (
+            <p>Et pour vos locations de véhicules, tout le reste de Yoon Fleet : réservations, contrats, états des lieux, acomptes Wave et Orange Money. <a href="/">Voir la location de véhicules</a></p>
+          ) : (
+            <p><strong>Pour les loueurs et les propriétaires de VTC</strong>, avec ou sans chauffeur. Agence de tourisme ? <a href="/tourisme">Voir les excursions et navettes</a></p>
+          )}
         </section>
 
         <section id="fonctions" className="lp-section">
-          <h2>Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle</h2>
-          <div className="lp-grid">
-            {PAINS.map((p) => (
+          <h2>{tourism ? 'Ce qui complique vos excursions et vos transferts, et comment Yoon Fleet le règle' : 'Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle'}</h2>
+          <div className="lp-grid lp-grid-2">
+            {(tourism ? TOURISM_PAINS : PAINS).map((p) => (
               <article key={p.pain} className="lp-card">
                 <h3>{p.pain}</h3>
                 <p>{p.answer}</p>
               </article>
             ))}
           </div>
-          <p className="lp-more">
-            Aussi : planning des excursions et navettes avec le taux de remplissage, location avec chauffeur et feuilles de mission, groupes de plusieurs véhicules, devis, réservation en ligne pour vos clients, entretiens et pneus, dépenses avec justificatifs, gestion des chauffeurs VTC, le résumé de la journée par e-mail chaque matin à 7 h, factures et journal comptable SYSCOHADA.
-          </p>
         </section>
 
         <section className="lp-section lp-steps-wrap">
