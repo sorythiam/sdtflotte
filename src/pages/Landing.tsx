@@ -35,11 +35,12 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 /** Page d'accueil publique de yoonfleet.com : là où arrivent les publicités.
- *  « tourisme » : la même page pour les agences de tourisme (yoonfleet.com/tourisme). */
-export function Landing({ variant = 'location' }: { variant?: 'location' | 'tourisme' }) {
-  const tourism = variant === 'tourisme';
+ *  yoonfleet.com/tourisme ouvre la même page sur la section des agences de tourisme. */
+export function Landing() {
   useEffect(() => {
-    document.title = tourism ? 'Yoon Fleet · Excursions et navettes pour les agences de tourisme' : 'Yoon Fleet · Gestion de flotte et de location de véhicules';
+    document.title = 'Yoon Fleet · N°1 de la gestion de flotte et de la location de véhicules';
+    if (/^\/tourisme\/?$/.test(window.location.pathname) || window.location.hash === '#tourisme')
+      window.setTimeout(() => document.getElementById('tourisme')?.scrollIntoView({ block: 'start' }), 50);
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -47,7 +48,7 @@ export function Landing({ variant = 'location' }: { variant?: 'location' | 'tour
       /* navigation privée */
     }
     startAdTracking();
-  }, [tourism]);
+  }, []);
 
   const trial = '/?essai=1';
   const login = '/?connexion=1';
@@ -62,6 +63,7 @@ export function Landing({ variant = 'location' }: { variant?: 'location' | 'tour
         </a>
         <nav aria-label="Sections">
           <a href="#fonctions">Fonctionnalités</a>
+          <a href="#tourisme">Tourisme</a>
           <a href="#tarifs">Tarifs</a>
           <a href="#questions">FAQs</a>
         </nav>
@@ -74,19 +76,9 @@ export function Landing({ variant = 'location' }: { variant?: 'location' | 'tour
       <main id="contenu">
         <section className="lp-hero">
           <div className="lp-hero-text">
-            {tourism ? (
-              <>
-                <p className="lp-kicker">Pour les agences de tourisme</p>
-                <h1>Vos excursions et navettes, remplies et facturées.</h1>
-                <p className="lp-lead">Vendez vos sorties à la place, regroupez vos transferts aéroport et facturez chaque client ou chaque hôtel, depuis votre téléphone.</p>
-              </>
-            ) : (
-              <>
-                <p className="lp-kicker">Déjà en service chez une agence de Dakar</p>
-                <h1>Votre flotte, sur la bonne route.</h1>
-                <p className="lp-lead">Chaque véhicule réservé, encaissé et suivi depuis votre téléphone, sans cahier ni Excel.</p>
-              </>
-            )}
+            <p className="lp-kicker">N°1 de la gestion de flotte et de la location de véhicules</p>
+            <h1>Votre flotte, sur la bonne route.</h1>
+            <p className="lp-lead">Chaque véhicule réservé, encaissé et suivi depuis votre téléphone, sans cahier ni Excel.</p>
             <div className="lp-cta">
               <a href={trial} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
               {wa && <a href={wa} className="btn" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a>}
@@ -100,22 +92,38 @@ export function Landing({ variant = 'location' }: { variant?: 'location' | 'tour
         </section>
 
         <section className="lp-proof" aria-label="Pour qui">
-          {tourism ? (
-            <p>Et pour vos locations de véhicules, tout le reste de Yoon Fleet : réservations, contrats, états des lieux, acomptes Wave et Orange Money. <a href="/">Voir la location de véhicules</a></p>
-          ) : (
-            <p><strong>Pour les loueurs et les propriétaires de VTC</strong>, avec ou sans chauffeur. Agence de tourisme ? <a href="/tourisme">Voir les excursions et navettes</a></p>
-          )}
+          <p><strong>Pour les loueurs, les propriétaires de VTC et les agences de tourisme</strong>, avec ou sans chauffeur. <a href="#tourisme">Excursions et navettes : voir plus bas</a></p>
         </section>
 
         <section id="fonctions" className="lp-section">
-          <h2>{tourism ? 'Ce qui complique vos excursions et vos transferts, et comment Yoon Fleet le règle' : 'Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle'}</h2>
+          <h2>Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle</h2>
           <div className="lp-grid lp-grid-2">
-            {(tourism ? TOURISM_PAINS : PAINS).map((p) => (
+            {PAINS.map((p) => (
               <article key={p.pain} className="lp-card">
                 <h3>{p.pain}</h3>
                 <p>{p.answer}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section id="tourisme" className="lp-tourism" aria-labelledby="tourisme-titre">
+          <div className="lp-tourism-in">
+            <p className="lp-tag">Nouveau · Agences de tourisme</p>
+            <h2 id="tourisme-titre">Vos excursions et navettes, remplies et facturées.</h2>
+            <p className="lp-sub">Plusieurs clients, d’un ou de plusieurs hôtels, dans le même véhicule : chacun paie sa place, Yoon Fleet s’occupe du reste.</p>
+            <div className="lp-grid lp-grid-2">
+              {TOURISM_PAINS.map((p) => (
+                <article key={p.pain} className="lp-card">
+                  <h3>{p.pain}</h3>
+                  <p>{p.answer}</p>
+                </article>
+              ))}
+            </div>
+            <div className="lp-cta">
+              <a href={trial} className="btn btn-primary">Essayer avec mes excursions</a>
+              {wa && <a href={wa} className="btn btn-on-dark" target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
+            </div>
           </div>
         </section>
 

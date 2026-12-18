@@ -126,8 +126,8 @@ function App() {
   const pub = pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i);
   usePrefetchPages();
   if (pathname === '/nouveau-mot-de-passe') return <NewPassword />;
-  // Page d'accueil des agences de tourisme, visible connecté ou non (cible des publicités dédiées).
-  if (pathname === '/tourisme' || pathname === '/tourisme/') return <Landing variant="tourisme" />;
+  // yoonfleet.com/tourisme : la page d'accueil ouverte sur la section tourisme (lien des publicités dédiées).
+  if (pathname === '/tourisme' || pathname === '/tourisme/') return <Landing />;
   if (pub) return <Suspense fallback={<Loading />}><PublicBooking slug={pub[1].toLowerCase()} /></Suspense>;
   // Espace client d'une réservation : le lien envoyé par WhatsApp suffit.
   const portal = pathname.match(/^\/c\/([a-f0-9]{64})\/?$/);

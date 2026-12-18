@@ -782,3 +782,11 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .lp-grid-2 { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 900px) { .lp-grid-2 { grid-template-columns: 1fr; } }
 .lp-proof a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+
+/* Section tourisme de la page d'accueil : bande sombre pour la faire ressortir */
+.lp-tourism { margin-top: clamp(56px, 8vw, 96px); background: var(--atlantique); color: var(--sable); padding: clamp(44px, 6vw, 72px) 16px; border-top: 6px solid transparent; border-image: var(--dash-road) 6; scroll-margin-top: 72px; }
+.lp-tourism-in { max-width: 1080px; margin: 0 auto; }
+.lp-tourism h2 { color: #fff; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; max-width: 20em; margin: 0; }
+.lp-tourism .lp-sub { color: var(--on-dark-muted, rgba(240, 233, 219, 0.8)); }
+.lp-tag { display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--ocre); color: var(--ink); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.lp-tourism .lp-cta { margin-top: 28px; }
