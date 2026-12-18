@@ -16,6 +16,8 @@ export const icons = {
   finances: <I d={<><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /><path d="M15.5 14.5h2.5" /></>} />,
   settings: <I d={<><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5" /></>} />,
   vtc: <I d={<><path d="M4 14.5 5.4 10a2 2 0 0 1 1.9-1.4h6.3" /><path d="M3.5 14.5h11V17a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-2.5Z" /><circle cx="6.5" cy="18" r="1.4" /><circle cx="11.5" cy="18" r="1.4" /><circle cx="18" cy="8" r="3.5" /><path d="M18 6.5v3M17 7.2h1.6" /></>} />,
+  bell: <I d={<><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5Z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>} />,
+  chat: <I d={<><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z" /><path d="M8 10h8M8 13h5" /></>} />,
   more: <I d={<><circle cx="5.5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="18.5" cy="12" r="1.4" /></>} />,
 };
 

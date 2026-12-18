@@ -1,11 +1,12 @@
 import { FeedbackDialog } from './FeedbackDialog';
+import { AccountMenu } from './AccountMenu';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
 import { useData } from '../state/DataContext';
 import { icons, SECTIONS, sectionOf, visibleTabs, type Section } from './nav';
-import { Logo, roleLabel, Wordmark } from './ui';
+import { Logo, Wordmark } from './ui';
 import { LockScreen, SubscriptionBanner } from './SubscriptionBanner';
 import { subscriptionStatus, vtcModuleActive } from '../domain/saas';
 
@@ -96,37 +97,32 @@ export function Layout() {
       live = false;
     };
   }, [store, session.userEmail]);
-  const account = (
-    <div className="side-foot">
-      <span>
-        <strong className="org-name">{org.name}<br /></strong>
-        Formule {planLabel[org.plan]} · {data.vehicles.length}/{org.vehicleQuota} véhicules
-        {trialDays !== null && trialDays >= 0 && (
-          <>
-            <br />
-            Essai : {trialDays} jour{trialDays > 1 ? 's' : ''} restant{trialDays > 1 ? 's' : ''}
-          </>
-        )}
-      </span>
-      <span className="side-user">
-        {session.userEmail} · {roleLabel[role]}
-      </span>
-      {staff && <NavLink to="/console" className="side-console">Console Yoon Fleet</NavLink>}
-      <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-        {store.mode === 'demo' && (
-          <button type="button" className="btn btn-sm btn-link-quiet" onClick={resetDemo}>
-            Réinitialiser la démo
-          </button>
-        )}
-        <button type="button" className="btn btn-sm btn-link-quiet" onClick={() => { setSheet(false); setAskFeedback(true); }}>
-          Donner mon avis
-        </button>
-        <button type="button" className="btn btn-sm btn-link-quiet" onClick={logout}>
-          Se déconnecter
-        </button>
-      </div>
-      <span className="copyright">© {new Date().getFullYear()} Yoon Fleet</span>
-    </div>
+  const planLine = (
+    <>
+      Formule {planLabel[org.plan]} · {data.vehicles.length}/{org.vehicleQuota} véhicules
+      {trialDays !== null && trialDays >= 0 && <> · essai : {trialDays} jour{trialDays > 1 ? 's' : ''}</>}
+    </>
+  );
+  const menu = (
+    <AccountMenu
+      email={session.userEmail}
+      role={role}
+      orgName={org.name}
+      planLine={planLine}
+      staff={staff}
+      demo={store.mode === 'demo'}
+      onFeedback={() => { setSheet(false); setAskFeedback(true); }}
+      onLogout={() => void logout()}
+      onResetDemo={() => void resetDemo()}
+    />
+  );
+  // Cloche : mène aux alertes de l'accueil.
+  const goAlerts = () => window.setTimeout(() => document.getElementById('alertes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  const bell = (
+    <NavLink to="/" className="bell" onClick={goAlerts} aria-label={alerts.length ? `Alertes : ${alerts.length}, dont ${urgent} urgente(s)` : 'Alertes : aucune'} title="Alertes">
+      {icons.bell}
+      {alerts.length > 0 && <span className={`bell-count${urgent ? ' urgent' : ''}`} aria-hidden="true">{urgent || alerts.length}</span>}
+    </NavLink>
   );
 
   return (
@@ -155,7 +151,10 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        {account}
+        <div className="side-foot">
+          <span>{planLine}</span>
+          <span className="copyright">© {new Date().getFullYear()} Yoon Fleet</span>
+        </div>
       </aside>
 
       <div className="main-col">
@@ -166,11 +165,18 @@ export function Layout() {
           </NavLink>
           <span className="topbar-title">{current.label}</span>
           {orgLogo && <img className="topbar-org" src={orgLogo} alt={org.name} />}
-          {badge(current.key === 'home' ? undefined : 'alerts') && (
-            <NavLink to="/" className="topbar-alert" aria-label="Voir les alertes">
-              {badge('alerts')}
-            </NavLink>
-          )}
+          {bell}
+          {menu}
+        </header>
+
+        {/* Ordinateur et tablette : barre du compte en haut à droite */}
+        <header className="userbar no-print">
+          {bell}
+          <button type="button" className="userbar-avis" onClick={() => setAskFeedback(true)}>
+            {icons.chat}
+            <span>Votre avis</span>
+          </button>
+          {menu}
         </header>
 
         {/* Onglets de la section, fixes en haut au défilement */}
@@ -242,7 +248,6 @@ export function Layout() {
                 </NavLink>
               ))}
             </nav>
-            {account}
           </div>
         </div>
       )}
