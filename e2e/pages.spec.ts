@@ -154,6 +154,9 @@ test('la page d’accueil mène à l’inscription, qui demande le nom et le Wha
   await expect(page.getByText('Pour les loueurs, les propriétaires de VTC et les agences de tourisme')).toBeVisible();
   await expect(page.locator('#fonctions .lp-card')).toHaveCount(4);
   await expect(page.locator('#tourisme .lp-card')).toHaveCount(4);
+  await expect(page.locator('#vtc .lp-card')).toHaveCount(4);
+  await page.goto('/vtc');
+  await expect(page.getByRole('heading', { name: 'Vos chauffeurs versent, vous le voyez.' })).toBeInViewport();
   await page.goto('/tourisme');
   await expect(page.getByRole('heading', { name: 'Vos excursions et navettes, remplies et facturées.' })).toBeInViewport();
   await page.goto('/?utm_source=facebook&utm_campaign=lancement');

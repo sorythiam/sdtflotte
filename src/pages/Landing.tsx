@@ -14,8 +14,15 @@ type Pain = { pain: string; answer: string };
 const PAINS: Pain[] = [
   { pain: 'Le client réserve et ne vient pas', answer: 'Il paie l’acompte sur votre Wave ou votre Orange Money avant d’arriver. Le véhicule n’est plus bloqué pour rien.' },
   { pain: 'Des dégâts contestés au retour', answer: 'État des lieux en photos, kilométrage et carburant, signé par le client au départ et au retour.' },
-  { pain: 'Les versements des chauffeurs qui manquent', answer: 'Chaque chauffeur VTC a son versement attendu, jour après jour. Vous voyez qui est en retard et de combien, et la relance WhatsApp part en un clic.' },
+  { pain: 'Le carburant qui part sans explication', answer: 'Chaque plein avec son ticket en photo et la consommation de chaque véhicule : les écarts se voient tout de suite.' },
   { pain: 'Aucune idée de ce que rapporte chaque véhicule', answer: 'Revenus, dépenses, marge et taux d’occupation, véhicule par véhicule.' },
+];
+
+const VTC_PAINS: Pain[] = [
+  { pain: 'Les versements qui manquent', answer: 'Le versement attendu de chaque chauffeur, jour après jour. Vous voyez qui est en retard et de combien, et la relance WhatsApp part en un clic.' },
+  { pain: '« J’ai déjà payé, patron »', answer: 'Chaque versement est enregistré et le chauffeur reçoit son reçu sur WhatsApp. Plus de discussion sur ce qui a été versé.' },
+  { pain: 'Les espèces qui ne remontent pas', answer: 'Vous voyez l’argent liquide reçu par chaque encaisseur et pas encore remis, à tout moment.' },
+  { pain: 'La location-vente tenue au cahier', answer: 'La part du véhicule déjà payée, la date de fin au rythme réel du chauffeur, la caution et les pénalités de retard, calculées pour vous.' },
 ];
 
 const TOURISM_PAINS: Pain[] = [
@@ -39,8 +46,9 @@ const FAQ: { q: string; a: string }[] = [
 export function Landing() {
   useEffect(() => {
     document.title = 'Yoon Fleet · N°1 de la gestion de flotte et de la location de véhicules';
-    if (/^\/tourisme\/?$/.test(window.location.pathname) || window.location.hash === '#tourisme')
-      window.setTimeout(() => document.getElementById('tourisme')?.scrollIntoView({ block: 'start' }), 50);
+    // yoonfleet.com/vtc et /tourisme (liens des publicités dédiées) : la page s'ouvre sur la bonne section.
+    const target = window.location.pathname.match(/^\/(vtc|tourisme)\/?$/)?.[1] ?? window.location.hash.slice(1);
+    if (target === 'vtc' || target === 'tourisme') window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }), 50);
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -63,6 +71,7 @@ export function Landing() {
         </a>
         <nav aria-label="Sections">
           <a href="#fonctions">Fonctionnalités</a>
+          <a href="#vtc">VTC</a>
           <a href="#tourisme">Tourisme</a>
           <a href="#tarifs">Tarifs</a>
           <a href="#questions">FAQs</a>
@@ -92,7 +101,7 @@ export function Landing() {
         </section>
 
         <section className="lp-proof" aria-label="Pour qui">
-          <p><strong>Pour les loueurs, les propriétaires de VTC et les agences de tourisme</strong>, avec ou sans chauffeur. <a href="#tourisme">Excursions et navettes : voir plus bas</a></p>
+          <p><strong>Pour les loueurs, les propriétaires de VTC et les agences de tourisme</strong>, avec ou sans chauffeur. <a href="#vtc">VTC</a> · <a href="#tourisme">Excursions et navettes</a></p>
         </section>
 
         <section id="fonctions" className="lp-section">
@@ -107,25 +116,29 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="tourisme" className="lp-tourism" aria-labelledby="tourisme-titre">
-          <div className="lp-tourism-in">
-            <p className="lp-tag">Nouveau · Agences de tourisme</p>
-            <h2 id="tourisme-titre">Vos excursions et navettes, remplies et facturées.</h2>
-            <p className="lp-sub">Plusieurs clients, d’un ou de plusieurs hôtels, dans le même véhicule : chacun paie sa place, Yoon Fleet s’occupe du reste.</p>
-            <div className="lp-grid lp-grid-2">
-              {TOURISM_PAINS.map((p) => (
-                <article key={p.pain} className="lp-card">
-                  <h3>{p.pain}</h3>
-                  <p>{p.answer}</p>
-                </article>
-              ))}
-            </div>
-            <div className="lp-cta">
-              <a href={trial} className="btn btn-primary">Essayer avec mes excursions</a>
-              {wa && <a href={wa} className="btn btn-on-dark" target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
-            </div>
-          </div>
-        </section>
+        <Band
+          id="vtc"
+          tone="ocre"
+          tag="Propriétaires de VTC"
+          title="Vos chauffeurs versent, vous le voyez."
+          sub="Yango, Heetch ou Uber : chaque véhicule confié à un chauffeur, avec son versement du jour, son reçu et son solde."
+          pains={VTC_PAINS}
+          cta="Essayer avec mes chauffeurs"
+          trial={trial}
+          wa={wa}
+        />
+
+        <Band
+          id="tourisme"
+          tone="dark"
+          tag="Nouveau · Agences de tourisme"
+          title="Vos excursions et navettes, remplies et facturées."
+          sub="Plusieurs clients, d’un ou de plusieurs hôtels, dans le même véhicule : chacun paie sa place, Yoon Fleet s’occupe du reste."
+          pains={TOURISM_PAINS}
+          cta="Essayer avec mes excursions"
+          trial={trial}
+          wa={wa}
+        />
 
         <section className="lp-section lp-steps-wrap">
           <h2>Démarrer prend une journée, pas un mois</h2>
@@ -199,5 +212,30 @@ export function Landing() {
         <span>Cette page mesure l’efficacité de nos publicités (Meta, LinkedIn). Aucune donnée de vos clients n’est concernée.</span>
       </footer>
     </div>
+  );
+}
+
+/** Bande d'un métier à part (VTC, tourisme) sur la page d'accueil. */
+function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string; tone: 'dark' | 'ocre'; tag: string; title: string; sub: string; pains: Pain[]; cta: string; trial: string; wa: string | null | undefined }) {
+  return (
+    <section id={id} className={`lp-band lp-band-${tone}`} aria-labelledby={`${id}-titre`}>
+      <div className="lp-band-in">
+        <p className="lp-tag">{tag}</p>
+        <h2 id={`${id}-titre`}>{title}</h2>
+        <p className="lp-sub">{sub}</p>
+        <div className="lp-grid lp-grid-2">
+          {pains.map((p) => (
+            <article key={p.pain} className="lp-card">
+              <h3>{p.pain}</h3>
+              <p>{p.answer}</p>
+            </article>
+          ))}
+        </div>
+        <div className="lp-cta">
+          <a href={trial} className="btn btn-primary">{cta}</a>
+          {wa && <a href={wa} className={`btn ${tone === 'dark' ? 'btn-on-dark' : 'btn-on-ocre'}`} target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
+        </div>
+      </div>
+    </section>
   );
 }
