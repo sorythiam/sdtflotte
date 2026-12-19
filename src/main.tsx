@@ -126,8 +126,8 @@ function App() {
   const pub = pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i);
   usePrefetchPages();
   if (pathname === '/nouveau-mot-de-passe') return <NewPassword />;
-  // yoonfleet.com/vtc et /tourisme : la page d'accueil ouverte sur la section du métier (liens des publicités dédiées).
-  if (/^\/(vtc|tourisme)\/?$/.test(pathname)) return <Landing />;
+  // yoonfleet.com/tourisme : la page d'accueil ouverte sur la section tourisme (lien des publicités dédiées).
+  if (/^\/tourisme\/?$/.test(pathname)) return <Landing />;
   if (pub) return <Suspense fallback={<Loading />}><PublicBooking slug={pub[1].toLowerCase()} /></Suspense>;
   // Espace client d'une réservation : le lien envoyé par WhatsApp suffit.
   const portal = pathname.match(/^\/c\/([a-f0-9]{64})\/?$/);
@@ -137,7 +137,8 @@ function App() {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
     const q = new URLSearchParams(window.location.search);
     const wantsForm = ['connexion', 'essai', 'invitation', 'email', 'oubli'].some((k) => q.has(k)) || window.location.hash.includes('access_token');
-    if (pathname === '/' && !wantsForm) return <Landing />;
+    // /vtc : la page d'accueil sur la section VTC pour un visiteur ; connecté, c'est la page VTC de l'application.
+    if ((pathname === '/' || /^\/vtc\/?$/.test(pathname)) && !wantsForm) return <Landing />;
     return <Login />;
   }
   return (
