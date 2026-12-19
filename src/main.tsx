@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { inject } from '@vercel/analytics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Dashboard } from './pages/Dashboard';
@@ -191,6 +192,9 @@ function App() {
     </Suspense>
   );
 }
+
+// Vercel Web Analytics : script servi par le site lui-même (/_vercel/insights), autorisé par la CSP 'self'.
+inject();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
