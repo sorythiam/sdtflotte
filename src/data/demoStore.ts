@@ -41,7 +41,7 @@ function seedSignups(now = new Date()): SignupRow[] {
   const base = { country: 'SN', currency: 'XOF', plan: 'essai', paidUntil: null, members: 1, lastActivity: null, note: null, nextCall: null, followupAt: null, clients: 0 };
   return [
     { ...base, orgId: 'o-1', name: 'Dakar Auto Location', createdAt: ago(2), trialEndsAt: inDays(TRIAL_DAYS), contactName: 'Ousmane Fall', contactPhone: '77 451 22 10', adminEmail: 'ousmane@dakarauto.sn', signupSource: 'facebook|lancement-dec', vehicles: 0, reservations: 0, status: 'a_appeler' },
-    { ...base, orgId: 'o-2', name: 'Teranga Cars', createdAt: ago(30), trialEndsAt: inDays(TRIAL_DAYS - 1), contactName: 'Awa Ndiaye', contactPhone: '78 220 14 55', adminEmail: 'awa@terangacars.sn', signupSource: 'linkedin|agences-tourisme', vehicles: 6, reservations: 0, status: 'rappeler', note: 'Rappeler demain 10h, veut saisir ses véhicules avec nous.', nextCall: now.toISOString().slice(0, 10) },
+    { ...base, orgId: 'o-2', name: 'Teranga Cars', createdAt: ago(30), trialEndsAt: inDays(TRIAL_DAYS - 1), contactName: 'Awa Ndiaye', contactPhone: '78 220 14 55', adminEmail: 'awa@terangacars.sn', signupSource: 'linkedin|agences-tourisme', vehicles: 6, reservations: 0, waSteps: [0], waOptin: true, status: 'rappeler', note: 'Rappeler demain 10h, veut saisir ses véhicules avec nous.', nextCall: now.toISOString().slice(0, 10) },
     { ...base, orgId: 'o-3', name: 'Saly Rent', createdAt: ago(24 * 9), trialEndsAt: inDays(21), contactName: 'Pape Sow', contactPhone: '76 900 33 21', adminEmail: 'pape@salyrent.sn', signupSource: 'facebook|lancement-dec', vehicles: 12, clients: 8, reservations: 5, lastActivity: ago(5), status: 'onboarde', note: 'Formé le 3e jour, très actif.' },
     { ...base, orgId: 'o-4', name: 'Abidjan Mobility', country: 'CI', createdAt: ago(24 * 25), trialEndsAt: inDays(5), contactName: 'Koffi Yao', contactPhone: '07 08 12 34 56', adminEmail: 'koffi@abjmobility.ci', signupSource: null, vehicles: 3, reservations: 0, status: 'injoignable' },
     { ...base, orgId: 'o-6', name: 'Conakry Auto Services', country: 'GN', currency: 'GNF', createdAt: ago(5), trialEndsAt: inDays(TRIAL_DAYS), contactName: 'Mamadou Bah', contactPhone: '622 45 67 89', adminEmail: 'mamadou@conakryauto.gn', signupSource: 'facebook|lancement-dec', vehicles: 0, reservations: 0, status: 'a_appeler' },
@@ -261,6 +261,13 @@ export class DemoStore implements Store {
     if (!(await this.isPlatformStaff())) throw new Error('Réservé à l’équipe Yoon Fleet.');
     this.state.signups ??= seedSignups();
     this.state.signups = this.state.signups.map((r) => (r.orgId === orgId ? { ...r, status, note: note?.trim() || null, nextCall, followupAt: new Date().toISOString() } : r));
+    this.save();
+  }
+
+  async markWhatsapp(orgId: string, step: number): Promise<void> {
+    if (!(await this.isPlatformStaff())) throw new Error('Réservé à l’équipe Yoon Fleet.');
+    this.state.signups ??= seedSignups();
+    this.state.signups = this.state.signups.map((r) => (r.orgId === orgId ? { ...r, waSteps: [...new Set([...(r.waSteps ?? []), step])].sort() } : r));
     this.save();
   }
 

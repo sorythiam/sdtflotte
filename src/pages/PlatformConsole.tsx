@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
 import {
-  callPriority, FOLLOW_LABEL, funnel, hoursSince, pct, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, welcomeMessage,
+  callPriority, FOLLOW_LABEL, funnel, hoursSince, pct, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, WA_STEP_LABEL, waDue, waMessage, welcomeMessage,
   type FollowStatus, type SignupRow,
 } from '../domain/platform';
 import { CURRENCIES, toCurrencyCode } from '../domain/currency';
@@ -10,7 +10,7 @@ import { PLAN_INFO } from '../domain/pricing';
 import { csatScore, CSAT_TARGET, npsScore, PMF_LABEL, PMF_TARGET, pmfScore, themeCounts, themesOf, THEME_LABEL, toneOf, type FeedbackRow, type Theme } from '../domain/feedback';
 import { useData } from '../state/DataContext';
 
-type View = 'appeler' | 'essais' | 'tous';
+type View = 'appeler' | 'whatsapp' | 'essais' | 'tous';
 
 /** Console de l'équipe Yoon Fleet : qui s'est inscrit, qui appeler, où en est chacun. */
 export function PlatformConsole() {
@@ -65,6 +65,18 @@ export function PlatformConsole() {
     })
     .sort((a, b) => (view === 'appeler' ? callPriority(b, now) - callPriority(a, now) : (b.createdAt ?? '').localeCompare(a.createdAt ?? '')));
   const toCall = all.filter((r) => callPriority(r, now) >= 100).length;
+  const waList = all.filter((r) => waDue(r, now) !== null).sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+
+  // Le lien ouvre WhatsApp avec le message prêt ; le message est noté comme envoyé.
+  async function sendWa(r: SignupRow, step: 0 | 1 | 2) {
+    try {
+      await store.markWhatsapp(r.orgId, step);
+      setRows((cur) => (cur ?? []).map((x) => (x.orgId === r.orgId ? { ...x, waSteps: [...(x.waSteps ?? []), step] } : x)));
+      toast(`${WA_STEP_LABEL[step]} notée pour ${r.name}.`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   const ago = (iso: string | null) => {
     const h = hoursSince(iso, now);
@@ -94,11 +106,45 @@ export function PlatformConsole() {
 
       <div className="tabs" role="group" aria-label="Filtre">
         <button type="button" aria-selected={view === 'appeler'} onClick={() => setView('appeler')}>À appeler maintenant ({toCall})</button>
+        <button type="button" aria-selected={view === 'whatsapp'} onClick={() => setView('whatsapp')}>À relancer sur WhatsApp ({waList.length})</button>
         <button type="button" aria-selected={view === 'essais'} onClick={() => setView('essais')}>Essais en cours</button>
         <button type="button" aria-selected={view === 'tous'} onClick={() => setView('tous')}>Toutes les inscriptions</button>
       </div>
 
       <ErrorBox error={error} />
+      {view === 'whatsapp' ? (
+        <section className="card" aria-label="À relancer sur WhatsApp">
+          <p className="small muted" style={{ marginTop: 0 }}>
+            Bienvenue le jour de l’inscription, relance à J+2 sans véhicule, relance à J+7 sans location. Le bouton ouvre votre WhatsApp Business avec le message prêt : relisez, envoyez, c’est noté.
+          </p>
+          {rows === null ? (
+            <div className="page-loading" />
+          ) : waList.length === 0 ? (
+            <Empty>Personne à relancer aujourd’hui.</Empty>
+          ) : (
+            <ul className="wa-list">
+              {waList.map((r) => {
+                const step = waDue(r, now)!;
+                const cc = COUNTRY_CALLING_CODE[r.country] ?? '221';
+                return (
+                  <li key={r.orgId} className="wa-item">
+                    <div>
+                      <strong>{r.name}</strong> · {r.contactName ?? '—'} · <span className="small">{r.contactPhone}</span>
+                      <br />
+                      <span className="badge">{WA_STEP_LABEL[step]}</span>{' '}
+                      <span className="small muted">inscrit {ago(r.createdAt)} · {r.vehicles} véh. · {r.reservations} loc.{r.waOptin === true ? ' · accord WhatsApp donné' : ''}</span>
+                      <p className="wa-preview">{waMessage(step, r, agent, now)}</p>
+                    </div>
+                    <a className="btn btn-primary btn-sm" target="_blank" rel="noreferrer" href={whatsappLink(r.contactPhone!, waMessage(step, r, agent, now), cc)} onClick={() => void sendWa(r, step)}>
+                      Envoyer sur WhatsApp
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : (
       <section className="card">
         {rows === null ? (
           <div className="page-loading" />
@@ -163,6 +209,7 @@ export function PlatformConsole() {
           </div>
         )}
       </section>
+      )}
 
       <FeedbackSection rows={feedback} />
 

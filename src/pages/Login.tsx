@@ -16,6 +16,7 @@ export function Login() {
   const [tab, setTab] = useState<'login' | 'signup' | 'join'>(invited ? 'join' : fromAd ? 'signup' : 'login');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [waOptin, setWaOptin] = useState(false);
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [password, setPassword] = useState('');
   const [orgName, setOrgName] = useState('');
@@ -96,7 +97,7 @@ export function Login() {
         } catch {
           /* navigation privée */
         }
-        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency } : undefined);
+        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency, waOptin } : undefined);
         if (tab === 'signup') trackSignup();
       }
       const s = await store.session();
@@ -196,6 +197,10 @@ export function Login() {
               <p className="hint" style={{ gridColumn: '1 / -1', margin: 0 }}>
                 Un conseiller Yoon Fleet vous appelle pour configurer votre espace avec vous. Gratuit, sans engagement.
               </p>
+              <label className="check" style={{ gridColumn: '1 / -1' }}>
+                <input type="checkbox" checked={waOptin} onChange={(e) => setWaOptin(e.target.checked)} />
+                <span>J’accepte de recevoir les messages de Yoon Fleet sur WhatsApp pour m’aider à démarrer. Je peux répondre STOP à tout moment.</span>
+              </label>
             </div>
           )}
           <label className="field">

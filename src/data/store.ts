@@ -16,6 +16,7 @@ export interface SignupContact {
   contactPhone: string;
   source: string | null;
   currency?: string; // XOF, XAF, GNF ou MRU
+  waOptin?: boolean; // accepte les messages WhatsApp de Yoon Fleet
 }
 
 export interface SessionInfo {
@@ -72,6 +73,8 @@ export interface Store {
   isPlatformStaff(): Promise<boolean>;
   listSignups(): Promise<SignupRow[]>;
   setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void>;
+  /** Console : un message WhatsApp d'accueil (0 bienvenue, 1 J+2, 2 J+7) est parti. */
+  markWhatsapp(orgId: string, step: number): Promise<void>;
   /** Compte de l'équipe Yoon Fleet sans entreprise : son email, sinon null. Il n'ouvre que la console. */
   staffSession(): Promise<string | null>;
   /** Avis d'un utilisateur sur Yoon Fleet (lu seulement par l'équipe Yoon Fleet). */

@@ -81,13 +81,15 @@ export class SupabaseStore implements Store {
         const { data: joined, error: e1 } = await this.sb.rpc('accept_invitations');
         if (e1) throw friendly(e1);
         if (!joined) {
-          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string };
+          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string; wa_optin?: boolean };
           if (!meta?.org_name) return null;
           const { error: e2 } = await this.sb.rpc('create_organization', {
             p_name: meta.org_name, p_country: meta.country ?? 'SN', p_currency: meta.currency ?? currencyForCountry(meta.country ?? 'SN'),
             p_contact_name: meta.contact_name ?? null, p_contact_phone: meta.contact_phone ?? null, p_source: meta.source ?? null,
           });
           if (e2) throw friendly(e2);
+          // Accord WhatsApp coché à l'inscription : sans effet bloquant si l'enregistrement échoue.
+          if (meta.wa_optin) await this.sb.rpc('set_whatsapp_optin', { p_optin: true }).then(() => undefined, () => undefined);
         }
       } finally {
         this.creatingOrg = false;
@@ -123,7 +125,7 @@ export class SupabaseStore implements Store {
 
   async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<void> {
     const meta = orgName
-      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined } : {}) }
+      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true } : {}) }
       : {};
     const { data, error } = await this.sb.auth.signUp({
       email,
@@ -372,6 +374,11 @@ export class SupabaseStore implements Store {
 
   async setFollowup(orgId: string, status: FollowStatus, note: string | null, nextCall: string | null): Promise<void> {
     const { error } = await this.sb.rpc('platform_set_followup', { p_org: orgId, p_status: status, p_note: note, p_next_call: nextCall });
+    if (error) throw friendly(error);
+  }
+
+  async markWhatsapp(orgId: string, step: number): Promise<void> {
+    const { error } = await this.sb.rpc('platform_wa_mark', { p_org: orgId, p_step: step });
     if (error) throw friendly(error);
   }
 

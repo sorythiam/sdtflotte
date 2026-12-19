@@ -796,3 +796,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .lp-band-ocre .btn-primary { background: var(--atlantique); color: var(--sable); border-color: var(--atlantique); }
 .lp-band .lp-cta { margin-top: 28px; }
 .btn-on-ocre { background: transparent; color: var(--ink); border-color: rgba(31, 26, 20, 0.45); }
+.wa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wa-item { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--sable-line); }
+.wa-item:first-child { border-top: 0; }
+.wa-preview { white-space: pre-line; margin: 8px 0 0; padding: 10px 12px; background: #e7f6e2; border-radius: 10px; font-size: 14px; max-width: 46em; }
+@media (max-width: 760px) { .wa-item { flex-direction: column; } }

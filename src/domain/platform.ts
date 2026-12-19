@@ -33,6 +33,8 @@ export interface SignupRow {
   note: string | null;
   nextCall: string | null;
   followupAt: string | null;
+  waOptin?: boolean; // a coché l'accord WhatsApp à l'inscription
+  waSteps?: number[]; // messages WhatsApp d'accueil déjà envoyés (0 bienvenue, 1 J+2, 2 J+7)
 }
 
 /** Où en est le loueur : du simple compte créé jusqu'à l'abonnement payé. */
@@ -110,6 +112,37 @@ export function welcomeMessage(r: Pick<SignupRow, 'contactName' | 'name'>, agent
     `Merci d'avoir créé l'espace ${r.name}. Je vous accompagne pour démarrer : en 20 minutes au téléphone, on saisit vos véhicules et on fait votre première réservation ensemble.`,
     `Quel moment vous arrange aujourd'hui ou demain ?`,
   ].join('\n');
+}
+
+/** Messages WhatsApp d'accueil, envoyés à la main depuis la console : bienvenue, J+2, J+7. */
+export type WaStep = 0 | 1 | 2;
+export const WA_STEP_LABEL: Record<WaStep, string> = { 0: 'Bienvenue', 1: 'Relance J+2', 2: 'Relance J+7' };
+
+/**
+ * Le message WhatsApp à envoyer aujourd'hui à cet inscrit, ou null.
+ * Bienvenue dès l'inscription ; J+2 s'il n'a toujours aucun véhicule ; J+7 s'il n'a encore fait
+ * aucune location et que son essai court encore. Rien pour un payant, un perdu ou un loueur déjà accompagné.
+ */
+export function waDue(r: SignupRow, now: Date): WaStep | null {
+  if (!r.contactPhone || r.status === 'perdu' || r.status === 'onboarde' || stageOf(r, now) === 'payant') return null;
+  const sent = new Set(r.waSteps ?? []);
+  const h = hoursSince(r.createdAt, now) ?? 0;
+  const left = trialDaysLeft(r, now);
+  if (left !== null && left < 0) return null;
+  if (!sent.has(0)) return h < 24 * 7 ? 0 : null;
+  if (!sent.has(1) && h >= 48 && r.vehicles === 0) return 1;
+  if (!sent.has(2) && h >= 24 * 7 && r.reservations === 0) return 2;
+  return null;
+}
+
+/** Texte du message d'accueil de l'étape (bienvenue : le message de l'appel). */
+export function waMessage(step: WaStep, r: SignupRow, agent: string, now: Date): string {
+  if (step === 0) return welcomeMessage(r, agent);
+  const first = (r.contactName ?? '').trim().split(/\s+/)[0];
+  const hi = `Bonjour${first ? ` ${first}` : ''}, ici ${agent} de Yoon Fleet.`;
+  if (step === 1) return `${hi}\nAvez-vous pu ajouter vos véhicules dans votre espace ${r.name} ? Répondez à ce message, on le fait ensemble en 15 minutes.`;
+  const left = Math.max(0, trialDaysLeft(r, now) ?? 0);
+  return `${hi}\nIl vous reste ${left} jour${left > 1 ? 's' : ''} d'essai gratuit. Une première location enregistrée suffit pour voir l'acompte Wave, le contrat et l'état des lieux en photos. On vous aide ? Répondez simplement à ce message.`;
 }
 
 /** Source publicitaire lisible : « facebook / lancement-dec ». */

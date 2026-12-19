@@ -142,6 +142,17 @@ test('console Yoon Fleet : inscriptions à appeler et suivi', async ({ page }) =
   await expect(page.getByText('Suivi enregistré')).toBeVisible();
   await page.getByRole('button', { name: 'Toutes les inscriptions' }).click();
   await expect(page.getByText('8 véhicules, saisis ensemble.')).toBeVisible();
+  // Messages WhatsApp d'accueil : le message est prêt, l'envoi est noté et l'inscrit sort de la liste.
+  await page.getByRole('button', { name: /À relancer sur WhatsApp/ }).click();
+  const item = page.locator('.wa-item').filter({ hasText: 'Conakry Auto Services' });
+  await expect(item).toContainText('Bienvenue');
+  const link = item.getByRole('link', { name: 'Envoyer sur WhatsApp' });
+  await expect(link).toHaveAttribute('href', /wa\.me\/224/);
+  await link.evaluate((a) => a.removeAttribute('target'));
+  await link.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
+  await link.click();
+  await expect(page.getByText('Bienvenue notée pour Conakry Auto Services.')).toBeVisible();
+  await expect(page.locator('.wa-item').filter({ hasText: 'Conakry Auto Services' })).toHaveCount(0);
   check();
 });
 
