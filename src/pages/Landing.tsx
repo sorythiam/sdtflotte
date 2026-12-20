@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Logo } from '../components/ui';
 import { utmFrom } from '../domain/platform';
 import { PLAN_INFO } from '../domain/pricing';
-import { startAdTracking } from '../lib/tracking';
+import { startAdTracking, trackTrialClick } from '../lib/tracking';
 
 const SUPPORT = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
 const EMAIL = 'contact@yoonfleet.com';
@@ -78,7 +78,7 @@ export function Landing() {
         </nav>
         <div className="lp-nav-cta">
           <a href={login} className="lp-link">Se connecter</a>
-          <a href={trial} className="btn btn-primary btn-sm">Essai gratuit</a>
+          <a href={trial} onClick={() => trackTrialClick('menu')} className="btn btn-primary btn-sm">Essai gratuit</a>
         </div>
       </header>
 
@@ -89,7 +89,7 @@ export function Landing() {
             <h1>Votre flotte, sur la bonne route.</h1>
             <p className="lp-lead">Chaque véhicule réservé, encaissé et suivi depuis votre téléphone, sans cahier ni Excel.</p>
             <div className="lp-cta">
-              <a href={trial} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
+              <a href={trial} onClick={() => trackTrialClick('haut de page')} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
               {wa && <a href={wa} className="btn" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a>}
             </div>
             <p className="lp-small">Sans carte bancaire. Un conseiller vous appelle pour configurer votre espace avec vous.</p>
@@ -180,7 +180,7 @@ export function Landing() {
             <strong>Offre de lancement :</strong> mise en service et formation de votre équipe offertes aux 10 premières agences inscrites (valeur 100 000 FCFA HT). Option chauffeurs VTC : 25 000 FCFA HT par mois.
           </p>
           <div className="lp-cta lp-center">
-            <a href={trial} className="btn btn-primary">Commencer l’essai gratuit</a>
+            <a href={trial} onClick={() => trackTrialClick('tarifs')} className="btn btn-primary">Commencer l’essai gratuit</a>
           </div>
         </section>
 
@@ -201,7 +201,7 @@ export function Landing() {
           <p>{TRIAL_DAYS} jours gratuits jusqu’à {TRIAL_VEHICLES} véhicules, accompagnés par un conseiller. Sans carte bancaire.</p>
           <p className="lp-mail">Une question ? Écrivez-nous à <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
           <div className="lp-cta lp-center">
-            <a href={trial} className="btn btn-primary">Créer mon espace</a>
+            <a href={trial} onClick={() => trackTrialClick('bas de page')} className="btn btn-primary">Créer mon espace</a>
             {wa && <a href={wa} className="btn btn-on-dark" target="_blank" rel="noreferrer">WhatsApp</a>}
           </div>
         </section>
@@ -232,7 +232,7 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
           ))}
         </div>
         <div className="lp-cta">
-          <a href={trial} className="btn btn-primary">{cta}</a>
+          <a href={trial} onClick={() => trackTrialClick(id)} className="btn btn-primary">{cta}</a>
           {wa && <a href={wa} className={`btn ${tone === 'dark' ? 'btn-on-dark' : 'btn-on-ocre'}`} target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
         </div>
       </div>

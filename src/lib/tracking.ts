@@ -1,3 +1,4 @@
+import { track } from '@vercel/analytics';
 // Mesure des publicités (Meta et LinkedIn), uniquement sur la page d'inscription de Yoon Fleet.
 // Jamais sur les pages publiques des loueurs (réservation en ligne, portail client) :
 // leurs clients ne sont pas les nôtres.
@@ -61,10 +62,20 @@ export function startAdTracking() {
 /** Inscription réussie : la conversion que les publicités doivent optimiser. */
 export function trackSignup() {
   try {
+    track('Inscription');
     window.fbq?.('track', 'CompleteRegistration');
     if (LINKEDIN_SIGNUP) window.lintrk?.('track', { conversion_id: Number(LINKEDIN_SIGNUP) });
   } catch {
     /* une balise bloquée ne doit jamais gêner l'inscription */
+  }
+}
+
+/** Clic sur un bouton d'essai de la page d'accueil (Vercel Analytics), avec l'endroit du bouton. */
+export function trackTrialClick(place: string) {
+  try {
+    track('Clic essai', { endroit: place });
+  } catch {
+    /* sans effet sur la navigation */
   }
 }
 
