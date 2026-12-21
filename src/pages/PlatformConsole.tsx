@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
 import {
-  callPriority, FOLLOW_LABEL, funnel, hoursSince, pct, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, WA_STEP_LABEL, waDue, waMessage, welcomeMessage,
+  callPriority, FOLLOW_LABEL, hoursSince, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, WA_STEP_LABEL, waDue, waMessage, welcomeMessage,
   type FollowStatus, type SignupRow,
 } from '../domain/platform';
 import { CURRENCIES, toCurrencyCode } from '../domain/currency';
 import { PLAN_INFO } from '../domain/pricing';
 import { csatScore, CSAT_TARGET, npsScore, PMF_LABEL, PMF_TARGET, pmfScore, themeCounts, themesOf, THEME_LABEL, toneOf, type FeedbackRow, type Theme } from '../domain/feedback';
 import { useData } from '../state/DataContext';
+import { PlatformDashboard } from './PlatformDashboard';
 
 type View = 'appeler' | 'whatsapp' | 'essais' | 'tous';
 
@@ -55,7 +56,6 @@ export function PlatformConsole() {
   }
 
   const all = rows ?? [];
-  const f = funnel(all, now, 30);
   const list = all
     .filter((r) => {
       const st = stageOf(r, now);
@@ -97,12 +97,7 @@ export function PlatformConsole() {
         <button className="btn" onClick={() => void load()}>Actualiser</button>
       </header>
 
-      <section className="kpis" aria-label="Entonnoir des 30 derniers jours">
-        <div className="card kpi"><span className="kpi-label">Inscriptions · 30 j</span><strong className="kpi-value">{f.signups}</strong></div>
-        <div className="card kpi"><span className="kpi-label">Accompagnés</span><strong className="kpi-value">{pct(f.called, f.signups)} %</strong><span className="small muted">{f.called} sur {f.signups}</span></div>
-        <div className="card kpi"><span className="kpi-label">Première location</span><strong className="kpi-value">{pct(f.firstRental, f.signups)} %</strong><span className="small muted">{f.firstRental} loueur(s) · objectif 60 %</span></div>
-        <div className="card kpi"><span className="kpi-label">Devenus payants</span><strong className="kpi-value">{pct(f.paying, f.signups)} %</strong><span className="small muted">{f.paying} loueur(s) · objectif 20 %</span></div>
-      </section>
+      {rows !== null && <PlatformDashboard rows={all} now={now} />}
 
       <div className="tabs" role="group" aria-label="Filtre">
         <button type="button" aria-selected={view === 'appeler'} onClick={() => setView('appeler')}>À appeler maintenant ({toCall})</button>

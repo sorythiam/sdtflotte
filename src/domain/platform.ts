@@ -91,7 +91,7 @@ export interface Funnel {
 /** Entonnoir sur les inscriptions des `days` derniers jours. */
 export function funnel(rows: SignupRow[], now: Date, days = 30): Funnel {
   const since = now.getTime() - days * 86400000;
-  const recent = rows.filter((r) => r.createdAt && Date.parse(r.createdAt) >= since);
+  const recent = days === Infinity ? rows : rows.filter((r) => r.createdAt && Date.parse(r.createdAt) >= since);
   const st = recent.map((r) => stageOf(r, now));
   return {
     signups: recent.length,
@@ -157,4 +157,114 @@ export function utmFrom(search: string): string | null {
   const camp = (p.get('utm_campaign') ?? '').trim().slice(0, 60);
   if (!src && !camp) return null;
   return [src || 'inconnu', camp].filter(Boolean).join('|');
+}
+
+// ——— Tableau de bord de la console : toutes les périodes, pas seulement les 30 derniers jours ———
+
+export type Period = 7 | 30 | 90 | 365 | 'tout';
+export const PERIOD_LABEL: Record<string, string> = { 7: '7 jours', 30: '30 jours', 90: '90 jours', 365: '12 mois', tout: 'Depuis le début' };
+
+export interface Breakdown { key: string; count: number; paying: number }
+export interface Bucket { start: string; count: number }
+
+export interface PlatformStats {
+  // Inscriptions de la période et comparaison avec la période précédente de même durée
+  signups: number;
+  previous: number | null;
+  funnel: Funnel;
+  bySource: Breakdown[];
+  byCountry: Breakdown[];
+  series: Bucket[]; // par semaine (ou par mois au-delà de 26 semaines)
+  seriesUnit: 'semaine' | 'mois';
+  // État de la base aujourd'hui, toutes inscriptions confondues
+  total: number;
+  paying: number;
+  trials: number; // essais en cours
+  trialsEnding7: number; // essais qui finissent dans les 7 jours, sans paiement
+  expired: number; // essais finis sans paiement
+  lost: number;
+  active7: number; // au moins une réservation créée dans les 7 derniers jours
+  dormant: number; // inscrits depuis 7 jours ou plus, sans aucune activité
+  vehicles: number;
+  reservations: number;
+  mrr: number; // revenu mensuel estimé des payants (FCFA HT, tarif annuel ramené au mois)
+  arpa: number | null; // revenu mensuel moyen par payant
+  conversion: number; // payants / inscrits arrivés au bout de leur essai
+}
+
+function group(rows: SignupRow[], keyOf: (r: SignupRow) => string, now: Date): Breakdown[] {
+  const m = new Map<string, Breakdown>();
+  for (const r of rows) {
+    const k = keyOf(r);
+    const b = m.get(k) ?? { key: k, count: 0, paying: 0 };
+    b.count++;
+    if (stageOf(r, now) === 'payant') b.paying++;
+    m.set(k, b);
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
+/** Début de semaine (lundi, UTC) ou de mois d'une date, au format AAAA-MM-JJ. */
+function bucketStart(t: number, unit: 'semaine' | 'mois'): string {
+  const d = new Date(t);
+  if (unit === 'mois') return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  const day = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10);
+}
+
+export function platformStats(rows: SignupRow[], now: Date, period: Period, mrrOf: (r: SignupRow) => number): PlatformStats {
+  const t = now.getTime();
+  const created = (r: SignupRow) => (r.createdAt ? Date.parse(r.createdAt) : NaN);
+  const dated = rows.filter((r) => !Number.isNaN(created(r)));
+  const first = dated.reduce((m, r) => Math.min(m, created(r)), t);
+  const days = period === 'tout' ? Math.max(1, Math.ceil((t - first) / 86400000)) : period;
+  const since = period === 'tout' ? -Infinity : t - days * 86400000;
+  const inPeriod = period === 'tout' ? rows : dated.filter((r) => created(r) >= since);
+  const previous = period === 'tout' ? null : dated.filter((r) => created(r) >= since - days * 86400000 && created(r) < since).length;
+
+  const unit: 'semaine' | 'mois' = days > 26 * 7 ? 'mois' : 'semaine';
+  const counts = new Map<string, number>();
+  for (const r of inPeriod) if (!Number.isNaN(created(r))) counts.set(bucketStart(created(r), unit), (counts.get(bucketStart(created(r), unit)) ?? 0) + 1);
+  // Toutes les semaines (ou mois) de la période, même vides
+  const series: Bucket[] = [];
+  const startT = period === 'tout' ? first : since;
+  let cur = bucketStart(startT, unit);
+  const last = bucketStart(t, unit);
+  for (let guard = 0; guard < 120; guard++) {
+    series.push({ start: cur, count: counts.get(cur) ?? 0 });
+    if (cur >= last) break;
+    const d = new Date(cur + 'T00:00:00Z');
+    cur = unit === 'mois' ? new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10) : new Date(d.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  }
+
+  const st = rows.map((r) => stageOf(r, now));
+  const payingRows = rows.filter((_, i) => st[i] === 'payant');
+  const left = (r: SignupRow) => trialDaysLeft(r, now);
+  const trials = rows.filter((r, i) => st[i] !== 'payant' && r.status !== 'perdu' && (left(r) ?? 1) >= 0);
+  const ended = rows.filter((r, i) => st[i] === 'payant' || (left(r) !== null && left(r)! < 0));
+  const mrr = payingRows.reduce((a, r) => a + mrrOf(r), 0);
+  const f = funnel(inPeriod, now, Infinity);
+
+  return {
+    signups: inPeriod.length,
+    previous,
+    funnel: f,
+    bySource: group(inPeriod, (r) => sourceLabel(r.signupSource), now),
+    byCountry: group(inPeriod, (r) => r.country || '—', now),
+    series,
+    seriesUnit: unit,
+    total: rows.length,
+    paying: payingRows.length,
+    trials: trials.length,
+    trialsEnding7: trials.filter((r) => (left(r) ?? 99) <= 7).length,
+    expired: rows.filter((r, i) => st[i] !== 'payant' && left(r) !== null && left(r)! < 0).length,
+    lost: rows.filter((r) => r.status === 'perdu').length,
+    active7: rows.filter((r) => r.lastActivity && t - Date.parse(r.lastActivity) <= 7 * 86400000).length,
+    dormant: rows.filter((r) => r.reservations === 0 && r.vehicles === 0 && (hoursSince(r.createdAt, now) ?? 0) >= 24 * 7).length,
+    vehicles: rows.reduce((a, r) => a + r.vehicles, 0),
+    reservations: rows.reduce((a, r) => a + r.reservations, 0),
+    mrr,
+    arpa: payingRows.length ? Math.round(mrr / payingRows.length) : null,
+    conversion: pct(payingRows.length, ended.length),
+  };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callPriority, funnel, stageOf, utmFrom, waDue, waMessage, welcomeMessage, type SignupRow } from './platform';
+import { callPriority, funnel, platformStats, stageOf, utmFrom, waDue, waMessage, welcomeMessage, type SignupRow } from './platform';
 
 const now = new Date('2026-12-01T10:00:00Z');
 const row = (p: Partial<SignupRow>): SignupRow => ({
@@ -70,5 +70,37 @@ describe('waDue : messages WhatsApp d’accueil', () => {
     const m = waMessage(2, row({ createdAt: '2026-12-12T08:00:00Z' }), 'Sory', NOW);
     expect(m).toContain('Bonjour Pape, ici Sory de Yoon Fleet.');
     expect(m).toContain('Il vous reste 20 jours');
+  });
+});
+
+describe('platformStats : tableau de bord sur toute la période', () => {
+  const NOW = new Date('2026-12-21T10:00:00Z');
+  const base: SignupRow = {
+    orgId: 'o', name: 'A', country: 'SN', createdAt: '2026-12-20T08:00:00Z', plan: 'essentiel', trialEndsAt: '2027-01-09T08:00:00Z', paidUntil: null,
+    contactName: null, contactPhone: null, adminEmail: null, signupSource: null, vehicles: 0, clients: 0, reservations: 0, members: 1,
+    lastActivity: null, status: 'a_appeler', note: null, nextCall: null, followupAt: null,
+  };
+  const rows: SignupRow[] = [
+    { ...base, orgId: '1' },
+    { ...base, orgId: '2', createdAt: '2026-11-25T08:00:00Z', vehicles: 4, reservations: 2, lastActivity: '2026-12-18T09:00:00Z', trialEndsAt: '2026-12-15T08:00:00Z', paidUntil: '2027-12-15T00:00:00Z', signupSource: 'facebook|lancement', country: 'GN' },
+    { ...base, orgId: '3', createdAt: '2026-09-01T08:00:00Z', trialEndsAt: '2026-09-21T08:00:00Z' },
+  ];
+  it('« Depuis le début » compte aussi les inscriptions de plus de 30 jours', () => {
+    const s = platformStats(rows, NOW, 'tout', () => 10000);
+    expect(s.signups).toBe(3);
+    expect(s.previous).toBeNull();
+    expect(s.seriesUnit).toBe('semaine');
+    expect(s.series.reduce((a, b) => a + b.count, 0)).toBe(3);
+  });
+  it('30 jours : période et comparaison avec les 30 jours d’avant', () => {
+    const s = platformStats(rows, NOW, 30, () => 10000);
+    expect(s.signups).toBe(2);
+    expect(s.previous).toBe(0);
+    expect(s.bySource[0]).toMatchObject({ count: 1 });
+    expect(s.byCountry.find((b) => b.key === 'GN')).toMatchObject({ count: 1, paying: 1 });
+  });
+  it('état de la base : payants, essais, expirés, revenu mensuel, conversion', () => {
+    const s = platformStats(rows, NOW, 7, () => 12500);
+    expect(s).toMatchObject({ total: 3, paying: 1, trials: 1, expired: 1, active7: 1, dormant: 1, vehicles: 4, reservations: 2, mrr: 12500, arpa: 12500, conversion: 50 });
   });
 });
