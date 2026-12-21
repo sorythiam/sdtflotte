@@ -108,13 +108,15 @@ const Profitability = lazy(() => pages.Profitability().then((m) => ({ default: m
 
 /** Une fois l'application affichée, on charge les autres pages en tâche de fond :
  *  elles s'ouvrent ensuite instantanément et restent disponibles hors connexion. */
-function usePrefetchPages() {
+function usePrefetchPages(enabled: boolean) {
   useEffect(() => {
+    // Pas pour les visiteurs de la page d'accueil : sur un réseau mobile lent, chaque octet compte.
+    if (!enabled) return;
     const go = () => Object.values(pages).forEach((load) => void load().catch(() => undefined));
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
     const t = w.requestIdleCallback ? w.requestIdleCallback(go) : window.setTimeout(go, 2500);
     return () => { if (!w.requestIdleCallback) window.clearTimeout(t); };
-  }, []);
+  }, [enabled]);
 }
 
 const Loading = () => <div className="page-loading" role="status" aria-label="Chargement" />;
@@ -125,7 +127,7 @@ function App() {
   const { pathname } = useLocation();
   // Page publique de réservation : accessible sans compte.
   const pub = pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i);
-  usePrefetchPages();
+  usePrefetchPages(!!session);
   if (pathname === '/nouveau-mot-de-passe') return <NewPassword />;
   // yoonfleet.com/tourisme : la page d'accueil ouverte sur la section tourisme (lien des publicités dédiées).
   if (/^\/tourisme\/?$/.test(pathname)) return <Landing />;

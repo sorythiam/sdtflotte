@@ -95,8 +95,8 @@ export function Landing() {
             <p className="lp-small">Sans carte bancaire. Un conseiller vous appelle pour configurer votre espace avec vous.</p>
           </div>
           <figure className="lp-shots">
-            <img className="lp-shot-desk" src="/landing/tableau-de-bord.jpg" alt="Tableau de bord Yoon Fleet : véhicules disponibles, en location, retours du jour et encaissements" width="1280" height="800" />
-            <img className="lp-shot-phone" src="/landing/suivi-du-jour.jpg" alt="Suivi du jour sur téléphone : départs, retours et relances WhatsApp" width="390" height="780" />
+            <img className="lp-shot-desk" src="/landing/tableau-de-bord-1280.webp" srcSet="/landing/tableau-de-bord-640.webp 640w, /landing/tableau-de-bord-1280.webp 1280w" sizes="(max-width: 900px) 100vw, 560px" decoding="async" alt="Tableau de bord Yoon Fleet : véhicules disponibles, en location, retours du jour et encaissements" width="1280" height="800" />
+            <img className="lp-shot-phone" src="/landing/suivi-du-jour-390.webp" loading="lazy" decoding="async" alt="Suivi du jour sur téléphone : départs, retours et relances WhatsApp" width="390" height="780" />
           </figure>
         </section>
 
