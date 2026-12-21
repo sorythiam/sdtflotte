@@ -16,6 +16,7 @@ export function Login() {
   const [tab, setTab] = useState<'login' | 'signup' | 'join'>(invited ? 'join' : fromAd ? 'signup' : 'login');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [fleetMode, setFleetMode] = useState<'location' | 'interne'>('location');
   const [waOptin, setWaOptin] = useState(false);
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [password, setPassword] = useState('');
@@ -97,7 +98,7 @@ export function Login() {
         } catch {
           /* navigation privée */
         }
-        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency, waOptin } : undefined);
+        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency, waOptin, fleetMode } : undefined);
         if (tab === 'signup') trackSignup();
       }
       const s = await store.session();
@@ -157,7 +158,7 @@ export function Login() {
         {demo && (
           <div className="notice">
             <strong>Démo :</strong> n’importe quel email. Le mot de passe choisit le profil :{' '}
-            <code>admin</code>, <code>direction</code>, <code>agent</code>, <code>comptable</code> ou <code>mecanicien</code>.
+            <code>admin</code>, <code>direction</code>, <code>agent</code>, <code>comptable</code>, <code>mecanicien</code> ou <code>employe</code>.
           </div>
         )}
         {tab === 'join' && (
@@ -167,6 +168,19 @@ export function Login() {
           </p>
         )}
         <form className="stack" onSubmit={submit}>
+          {tab === 'signup' && (
+            <fieldset className="mode-pick">
+              <legend>Vos véhicules servent à</legend>
+              <label className={`mode-opt${fleetMode === 'location' ? ' on' : ''}`}>
+                <input type="radio" name="fleet-mode" checked={fleetMode === 'location'} onChange={() => setFleetMode('location')} />
+                <span><strong>Les louer</strong><br /><span className="small muted">Agence de location, VTC, tourisme</span></span>
+              </label>
+              <label className={`mode-opt${fleetMode === 'interne' ? ' on' : ''}`}>
+                <input type="radio" name="fleet-mode" checked={fleetMode === 'interne'} onChange={() => setFleetMode('interne')} />
+                <span><strong>Mon entreprise</strong><br /><span className="small muted">Véhicules de service, ONG, institution</span></span>
+              </label>
+            </fieldset>
+          )}
           {tab === 'signup' && (
             <div className="grid-2">
               <label className="field">

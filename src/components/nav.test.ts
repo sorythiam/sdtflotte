@@ -19,8 +19,19 @@ describe('menu', () => {
     expect(visibleTabs(fin, 'mecanicien')).toEqual([]);
     expect(visibleTabs(fin, 'admin')).toHaveLength(3);
   });
-  it('garde huit sections', () => {
-    expect(SECTIONS.map((s) => s.label)).toEqual(['Accueil', 'Planning', 'Réservations', 'Flotte', 'Clients', 'Finances', 'Chauffeurs VTC', 'Paramètres']);
+  it('garde neuf sections, dont Demandes pour la flotte interne', () => {
+    expect(SECTIONS.map((s) => s.label)).toEqual(['Accueil', 'Planning', 'Réservations', 'Demandes', 'Flotte', 'Clients', 'Finances', 'Chauffeurs VTC', 'Paramètres']);
     expect(sectionOf('/vtc/abc').key).toBe('vtc');
+  });
+  it('flotte interne : masque la location, ouvre les demandes ; l’employé ne voit que ses demandes', () => {
+    const visible = (role: Parameters<typeof visibleTabs>[1], mode: 'location' | 'interne') =>
+      SECTIONS.flatMap((s) => visibleTabs(s, role, mode).map((t) => t.to));
+    const loc = visible('direction', 'location');
+    expect(loc).toContain('/reservations');
+    expect(loc).not.toContain('/flotte/demandes');
+    const int = visible('direction', 'interne');
+    expect(int).toEqual(expect.arrayContaining(['/', '/planning', '/flotte/demandes', '/flotte/carnet', '/vehicules', '/carburant', '/services']));
+    for (const p of ['/reservations', '/clients', '/factures', '/tarifs', '/vtc', '/sorties', '/devis']) expect(int).not.toContain(p);
+    expect(visible('employe', 'interne')).toEqual(['/', '/flotte/demandes']);
   });
 });

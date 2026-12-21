@@ -1,3 +1,4 @@
+import type { FleetMode } from '../domain/fleetInterne';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import type { BillingSettings } from '../domain/billing';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
@@ -17,6 +18,7 @@ export interface SignupContact {
   source: string | null;
   currency?: string; // XOF, XAF, GNF ou MRU
   waOptin?: boolean; // accepte les messages WhatsApp de Yoon Fleet
+  fleetMode?: FleetMode; // loueur ou flotte interne
 }
 
 export interface SessionInfo {
@@ -26,6 +28,9 @@ export interface SessionInfo {
   org: Organization;
   /** Reçoit le récapitulatif des alertes par email chaque matin. */
   dailyDigest: boolean;
+  /** Flotte interne : service et nom de la personne connectée. */
+  unitId?: string | null;
+  displayName?: string | null;
 }
 
 /** Ce que l'application attend d'une source de données : le mode démo ou Supabase. */
@@ -43,7 +48,9 @@ export interface Store {
   // Équipe
   listMembers(): Promise<Member[]>;
   listInvitations(): Promise<Invitation[]>;
-  invite(email: string, role: Role): Promise<Invitation>;
+  invite(email: string, role: Role, extra?: { unitId?: string | null; displayName?: string | null }): Promise<Invitation>;
+  /** Flotte interne : service et nom d'un membre. */
+  updateMemberUnit(userId: string, unitId: string | null, displayName?: string | null): Promise<void>;
   cancelInvitation(id: string): Promise<void>;
   updateMemberRole(userId: string, role: Role): Promise<void>;
   removeMember(userId: string): Promise<void>;
@@ -55,6 +62,12 @@ export interface Store {
   /** Le lien de réinitialisation a-t-il ouvert une session de récupération ? */
   hasRecoverySession(): Promise<boolean>;
   setDailyDigest(on: boolean): Promise<void>;
+  /** Métier de l'entreprise : loueur ou flotte interne. */
+  setFleetMode(mode: FleetMode): Promise<void>;
+  /** Flotte interne : le responsable du service ou la direction valide ou refuse une demande. */
+  decideVehicleRequest(id: string, approve: boolean, note: string | null): Promise<void>;
+  /** Flotte interne : le demandeur (ou le gestionnaire) annule une demande pas encore partie. */
+  cancelVehicleRequest(id: string): Promise<void>;
   // Photos des véhicules : envoi d'une image déjà réduite, renvoie son adresse publique
   uploadVehiclePhoto(image: Blob): Promise<string>;
   deleteVehiclePhoto(url: string): Promise<void>;

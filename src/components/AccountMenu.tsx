@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import type { Role } from '../domain/types';
-import { roleLabel } from './ui';
+import { roleLabelFor } from '../domain/fleetInterne';
+import { useData } from '../state/DataContext';
 
 /** Initiales affichées dans la pastille du compte (« ncourasow@… » → « N »). */
 export function initialsOf(email: string): string {
@@ -26,6 +27,7 @@ type Props = {
 /** Pastille du compte en haut à droite, avec son menu (paramètres, avis, déconnexion). */
 export function AccountMenu({ email, role, orgName, planLine, staff, demo, onFeedback, onLogout, onResetDemo }: Props) {
   const [open, setOpen] = useState(false);
+  const { session } = useData();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -49,10 +51,10 @@ export function AccountMenu({ email, role, orgName, planLine, staff, demo, onFee
         <div className="acct-menu" role="menu" aria-label="Mon compte">
           <div className="acct-head">
             <strong>{email}</strong>
-            <span>{roleLabel[role]} · {orgName}</span>
+            <span>{roleLabelFor(role, session?.org.fleetMode ?? 'location')} · {orgName}</span>
             <span>{planLine}</span>
           </div>
-          <NavLink to="/parametres" role="menuitem" onClick={close}>Paramètres</NavLink>
+          {role !== 'employe' && <NavLink to="/parametres" role="menuitem" onClick={close}>Paramètres</NavLink>}
           {role === 'direction' && <NavLink to="/abonnement" role="menuitem" onClick={close}>Abonnement</NavLink>}
           {staff && <NavLink to="/console" role="menuitem" onClick={close}>Console Yoon Fleet</NavLink>}
           <button type="button" role="menuitem" onClick={() => { close(); onFeedback(); }}>Donner mon avis</button>

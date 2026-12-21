@@ -16,6 +16,16 @@ const countries: [string, string][] = [...COUNTRIES, ['MA', 'Maroc']];
 
 export function Settings() {
   const { session, store, setSession, toast, data, now, can } = useData();
+  async function switchMode(mode: 'location' | 'interne') {
+    if ((session?.org.fleetMode ?? 'location') === mode) return;
+    try {
+      await store.setFleetMode(mode);
+      setSession(await store.session());
+      toast(mode === 'interne' ? 'Mode flotte interne activé : demandes de véhicule et carnet de bord.' : 'Mode location activé.');
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
   const admin = can();
   const org = session!.org;
 
@@ -135,13 +145,28 @@ export function Settings() {
             </form>
           </section>
 
+          <section className="card" aria-labelledby="metier">
+            <h2 id="metier">Utilisation de la flotte</h2>
+            <p className="small muted" style={{ marginTop: 0 }}>
+              {org.fleetMode === 'interne'
+                ? 'Flotte interne : vos véhicules sont mis à disposition de vos employés, sur demande validée par leur responsable. Clients, contrats, cautions et tarifs sont masqués.'
+                : 'Location : vous louez vos véhicules à des clients, avec contrats, cautions et paiements.'}
+            </p>
+            {can('direction') ? (
+              <div className="row" role="group" aria-label="Utilisation de la flotte">
+                <button type="button" className={`btn${org.fleetMode !== 'interne' ? ' btn-dark' : ''}`} aria-pressed={org.fleetMode !== 'interne'} onClick={() => void switchMode('location')}>Location à des clients</button>
+                <button type="button" className={`btn${org.fleetMode === 'interne' ? ' btn-dark' : ''}`} aria-pressed={org.fleetMode === 'interne'} onClick={() => void switchMode('interne')}>Flotte interne de l’entreprise</button>
+              </div>
+            ) : <span className="hint">Seule la direction peut changer ce réglage.</span>}
+          </section>
+
           <LogoCard editable={admin} />
 
-          <BillingSettingsForm editable={admin} />
+          {org.fleetMode !== 'interne' && <BillingSettingsForm editable={admin} />}
 
-          <ContractSettingsForm editable={admin} />
+          {org.fleetMode !== 'interne' && <ContractSettingsForm editable={admin} />}
 
-          <BookingSettingsForm editable={admin} />
+          {org.fleetMode !== 'interne' && <BookingSettingsForm editable={admin} />}
 
           <section className="card" aria-labelledby="notifications">
             <h2 id="notifications">Notifications</h2>

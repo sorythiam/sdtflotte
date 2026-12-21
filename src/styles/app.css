@@ -821,3 +821,23 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .pdash-split td { padding: 8px 0; border-bottom: 1px solid var(--sable-line); }
 .pdash-split .num { text-align: right; width: 64px; }
 .pdash-kpis { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+
+/* Flotte interne : demandes de véhicule */
+.badge-info { background: var(--atlantique); }
+.vr-h { font-size: 16px; margin: 0 0 var(--space-3); display: flex; align-items: center; gap: 8px; }
+.vr-list { list-style: none; margin: 0; padding: 0; }
+.vr-item { display: flex; justify-content: space-between; gap: var(--space-4); padding: 12px 0; border-top: 1px solid var(--sable-line); }
+.vr-item:first-child { border-top: 0; }
+.vr-main { display: grid; gap: 2px; min-width: 0; }
+.vr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vr-actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) { .vr-item { flex-direction: column; } .vr-actions { justify-content: flex-start; } }
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
+.filters .field { min-width: 150px; }
+.mode-pick { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.mode-pick legend { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.mode-opt { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--sable-line); border-radius: 12px; cursor: pointer; background: #fff; }
+.mode-opt.on { border-color: var(--atlantique); box-shadow: 0 0 0 1px var(--atlantique) inset; }
+.mode-opt input { margin-top: 3px; }
+@media (max-width: 480px) { .mode-pick { grid-template-columns: 1fr; } }
+.vr-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ocre); color: var(--ink); font-size: 12px; font-weight: 700; }

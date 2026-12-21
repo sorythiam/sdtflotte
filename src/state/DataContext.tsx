@@ -1,4 +1,5 @@
 import type { Departure, DepartureBooking, DeparturePayment } from '../domain/departures';
+import { requestBlocks, type OrgUnit, type VehicleRequest, type VehicleTrip } from '../domain/fleetInterne';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DemoStore } from '../data/demoStore';
 import type { SessionInfo, Store } from '../data/store';
@@ -64,9 +65,14 @@ export interface Data {
   departures: Departure[];
   departure_bookings: DepartureBooking[];
   departure_payments: DeparturePayment[];
+  org_units: OrgUnit[];
+  vehicle_requests: VehicleRequest[];
+  vehicle_trips: VehicleTrip[];
+  /** Sorties et demandes de véhicule affectées : ce qui occupe un véhicule en plus des locations et entretiens. */
+  blocks: { id: string; number: string; label: string; vehicleId: string | null; status: string; start: string; end: string }[];
 }
 
-const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [], departures: [], departure_bookings: [], departure_payments: [] };
+const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [], departures: [], departure_bookings: [], departure_payments: [], org_units: [], vehicle_requests: [], vehicle_trips: [], blocks: [] };
 
 interface Ctx {
   store: Store;
@@ -124,7 +130,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments] = await Promise.all([
+      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips] = await Promise.all([
         store.list('vehicles'),
         store.list('clients'),
         store.list('rates'),
@@ -154,8 +160,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         store.list('departures').catch(() => [] as Departure[]),
         store.list('departure_bookings').catch(() => [] as DepartureBooking[]),
         store.list('departure_payments').catch(() => [] as DeparturePayment[]),
+        store.list('org_units').catch(() => [] as OrgUnit[]),
+        store.list('vehicle_requests').catch(() => [] as VehicleRequest[]),
+        store.list('vehicle_trips').catch(() => [] as VehicleTrip[]),
       ]);
-      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments };
+      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips, blocks: [...departures, ...requestBlocks(vehicle_requests)] };
       setData(fresh);
       setOffline(navigator.onLine === false);
       setNow(new Date());
@@ -165,7 +174,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (session && isNetworkError(e)) {
         const cached = await idbGet<Data>('cache', dataKey(session)).catch(() => undefined);
         if (cached) {
-          setData({ ...empty, ...cached });
+          setData({ ...empty, ...cached, blocks: [...(cached.departures ?? []), ...requestBlocks(cached.vehicle_requests ?? [])] });
           setOffline(true);
           return;
         }

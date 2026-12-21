@@ -1,31 +1,47 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Empty, ErrorBox, roleLabel } from '../components/ui';
+import { Empty, ErrorBox } from '../components/ui';
+import { roleLabelFor, type FleetMode } from '../domain/fleetInterne';
 import { dateShort } from '../domain/format';
 import type { Invitation, Member, Role } from '../domain/types';
 import { useData } from '../state/DataContext';
 
-const roleRights: [Role, string][] = [
+const RIGHTS_LOCATION: [Role, string][] = [
   ['admin', 'Tout, y compris l’équipe, les tarifs et l’abonnement'],
   ['direction', 'Tout sauf l’équipe : réservations, véhicules, maintenance, tarifs'],
   ['agent', 'Réservations, contrats, remise des clés et retours, encaissements'],
   ['comptable', 'Paiements et remboursements de caution ; consulte le reste'],
   ['mecanicien', 'Véhicules et maintenance ; ne crée ni réservation ni paiement'],
 ];
+const RIGHTS_INTERNE: [Role, string][] = [
+  ['admin', 'Tout, y compris l’équipe, les services et l’abonnement'],
+  ['direction', 'Valide toutes les demandes, consulte les coûts et le carnet de bord'],
+  ['agent', 'Affecte les véhicules et les chauffeurs, note départs et retours, carburant et entretiens'],
+  ['comptable', 'Dépenses, carburant et exports ; consulte le reste'],
+  ['mecanicien', 'Véhicules et entretiens'],
+  ['employe', 'Demande un véhicule et suit ses demandes ; ne voit pas le reste. Le responsable d’un service valide les demandes de son service.'],
+];
+const rightsFor = (mode: FleetMode) => (mode === 'interne' ? RIGHTS_INTERNE : RIGHTS_LOCATION);
 
 export function inviteLink(inv: Pick<Invitation, 'email'>): string {
   return `${window.location.origin}/?invitation=1&email=${encodeURIComponent(inv.email)}`;
 }
 
-function inviteMessage(inv: Pick<Invitation, 'email' | 'role'>, orgName: string): string {
+function inviteMessage(inv: Pick<Invitation, 'email' | 'role'>, orgName: string, mode: FleetMode = 'location'): string {
   return (
-    `Bonjour, vous êtes invité(e) à rejoindre ${orgName} sur Yoon Fleet (profil : ${roleLabel[inv.role]}). ` +
+    `Bonjour, vous êtes invité(e) à rejoindre ${orgName} sur Yoon Fleet (profil : ${roleLabelFor(inv.role, mode)}). ` +
     `Créez votre compte avec l’adresse ${inv.email} : ${inviteLink(inv)}`
   );
 }
 
 export function Team() {
-  const { store, session, can, toast, setSession } = useData();
+  const { store, session, can, toast, setSession, data } = useData();
   const admin = can();
+  const mode: FleetMode = session?.org.fleetMode ?? 'location';
+  const roleRights = rightsFor(mode);
+  const roleLabel = Object.fromEntries(roleRights.map(([r]) => [r, roleLabelFor(r, mode)])) as Record<Role, string>;
+  const [unitId, setUnitId] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const unitName = (id: string | null | undefined) => data.org_units.find((u) => u.id === id)?.name;
   const [members, setMembers] = useState<Member[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [email, setEmail] = useState('');
@@ -51,7 +67,8 @@ export function Team() {
     e.preventDefault();
     setError(null);
     try {
-      const inv = await store.invite(email, role);
+      const inv = await store.invite(email, role, mode === 'interne' ? { unitId: unitId || null, displayName } : undefined);
+      setDisplayName('');
       setJustInvited(inv);
       setEmail('');
       await load();
@@ -74,7 +91,7 @@ export function Team() {
 
   async function copy(inv: Invitation) {
     try {
-      await navigator.clipboard.writeText(inviteMessage(inv, orgName));
+      await navigator.clipboard.writeText(inviteMessage(inv, orgName, mode));
       toast('Message d’invitation copié');
     } catch {
       setError('Copie impossible ici : utilisez WhatsApp ou l’email.');
@@ -83,12 +100,12 @@ export function Team() {
 
   const share = (inv: Invitation) => (
     <div className="row">
-      <a className="btn btn-sm" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(inv, orgName))}`} target="_blank" rel="noreferrer">
+      <a className="btn btn-sm" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(inv, orgName, mode))}`} target="_blank" rel="noreferrer">
         WhatsApp
       </a>
       <a
         className="btn btn-sm"
-        href={`mailto:${inv.email}?subject=${encodeURIComponent(`Invitation Yoon Fleet · ${orgName}`)}&body=${encodeURIComponent(inviteMessage(inv, orgName))}`}
+        href={`mailto:${inv.email}?subject=${encodeURIComponent(`Invitation Yoon Fleet · ${orgName}`)}&body=${encodeURIComponent(inviteMessage(inv, orgName, mode))}`}
       >
         Email
       </a>
@@ -125,8 +142,18 @@ export function Team() {
                     return (
                       <tr key={m.userId}>
                         <td>
-                          <strong>{m.email || '—'}</strong>
+                          <strong>{m.displayName || m.email || '—'}</strong>
                           {self && <span className="muted"> (vous)</span>}
+                          {m.displayName && <><br /><span className="small muted">{m.email}</span></>}
+                          {mode === 'interne' && (admin ? (
+                            <label className="field" style={{ minWidth: 160, marginTop: 6 }}>
+                              <span className="sr-only">Service de {m.email}</span>
+                              <select value={m.unitId ?? ''} onChange={(e) => act(() => store.updateMemberUnit(m.userId, e.target.value || null), `Service de ${m.displayName || m.email} modifié`)}>
+                                <option value="">Sans service</option>
+                                {data.org_units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                              </select>
+                            </label>
+                          ) : unitName(m.unitId) && <><br /><span className="small muted">{unitName(m.unitId)}</span></>)}
                         </td>
                         <td>
                           {admin ? (
@@ -178,7 +205,7 @@ export function Team() {
                   {invitations.map((inv) => (
                     <li key={inv.id} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
                       <span className="grow">
-                        <strong>{inv.email}</strong> · {roleLabel[inv.role]}
+                        <strong>{inv.displayName || inv.email}</strong> · {roleLabel[inv.role] ?? inv.role}{unitName(inv.unitId) ? ` · ${unitName(inv.unitId)}` : ''}
                         <br />
                         <span className="muted">Valable jusqu’au {dateShort(inv.expiresAt)}</span>
                       </span>
@@ -203,6 +230,21 @@ export function Team() {
                   Email
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom@entreprise.sn" />
                 </label>
+                {mode === 'interne' && (
+                  <label className="field">
+                    Nom et prénom
+                    <input maxLength={80} value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Awa Ndiaye" />
+                  </label>
+                )}
+                {mode === 'interne' && (
+                  <label className="field">
+                    Service
+                    <select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+                      <option value="">Sans service</option>
+                      {data.org_units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="field">
                   Profil
                   <select value={role} onChange={(e) => setRole(e.target.value as Role)}>

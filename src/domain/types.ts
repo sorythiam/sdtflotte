@@ -1,7 +1,7 @@
 // Modèle métier de Yoon Fleet. Les noms suivent le vocabulaire des loueurs.
 
 export type Plan = 'essentiel' | 'pro' | 'entreprise';
-export type Role = 'admin' | 'direction' | 'agent' | 'comptable' | 'mecanicien';
+export type Role = 'admin' | 'direction' | 'agent' | 'comptable' | 'mecanicien' | 'employe';
 
 export interface Organization {
   id: string;
@@ -23,6 +23,8 @@ export interface Organization {
   /** Page publique de réservation : /r/<bookingSlug>. */
   bookingSlug?: string | null;
   bookingEnabled?: boolean;
+  /** « location » (loueur) ou « interne » (flotte d'entreprise mise à disposition des employés). */
+  fleetMode?: import('./fleetInterne').FleetMode;
 }
 
 export type VehicleStatus = 'disponible' | 'loue' | 'maintenance' | 'hors_service';
@@ -449,6 +451,9 @@ export interface Tables {
   departures: import('./departures').Departure;
   departure_bookings: import('./departures').DepartureBooking;
   departure_payments: import('./departures').DeparturePayment;
+  org_units: import('./fleetInterne').OrgUnit;
+  vehicle_requests: import('./fleetInterne').VehicleRequest;
+  vehicle_trips: import('./fleetInterne').VehicleTrip;
 }
 export type TableName = keyof Tables;
 
@@ -456,12 +461,17 @@ export interface Member {
   userId: string;
   email: string;
   role: Role;
+  /** Service de l'employé (flotte interne). */
+  unitId?: string | null;
+  displayName?: string | null;
 }
 
 export interface Invitation {
   id: string;
   email: string;
   role: Role;
+  unitId?: string | null;
+  displayName?: string | null;
   token: string;
   createdAt: string;
   expiresAt: string;

@@ -21,7 +21,7 @@ export function Dashboard() {
   const nav = useNavigate();
   const veh = new Map(data.vehicles.map((v) => [v.id, v]));
   const cli = new Map(data.clients.map((c) => [c.id, c]));
-  const statuses = data.vehicles.map((v) => vehicleStatusAt(v, now, data.reservations, data.maintenances, data.departures));
+  const statuses = data.vehicles.map((v) => vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks));
   const available = statuses.filter((s) => s === 'disponible').length;
   const rented = statuses.filter((s) => s === 'loue').length;
   const current = data.reservations

@@ -7,6 +7,7 @@ export const roleLabel: Record<Role, string> = {
   agent: 'Agent de location',
   comptable: 'Comptabilité',
   mecanicien: 'Mécanicien',
+  employe: 'Employé',
 };
 
 /** Logo Yoon Fleet, identité Taxi Bogolan : tuile jaune taxi, route noire, tirets jaunes. */

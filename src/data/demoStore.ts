@@ -22,7 +22,7 @@ const STAFF_ONLY = 'console@yoonfleet.com';
 type Db = { [K in keyof Tables]: Tables[K][] };
 interface DemoState {
   db: Db;
-  session: { email: string; role: Role; dailyDigest?: boolean } | null;
+  session: { email: string; role: Role; dailyDigest?: boolean; unitId?: string | null; displayName?: string | null } | null;
   org: Organization;
   members?: Member[];
   invitations?: Invitation[];
@@ -172,6 +172,7 @@ export class DemoStore implements Store {
         st.db.fuel_cards ??= seedFuelCards();
         st.db.reservation_groups ??= [];
         if (!st.db.departures) Object.assign(st.db, { departures: [], departure_bookings: [], departure_payments: [] });
+        if (!st.db.vehicle_requests) Object.assign(st.db, { org_units: [], vehicle_requests: [], vehicle_trips: [] });
         st.org.bookingSlug ??= 'sdt-demo';
         st.org.bookingEnabled ??= true;
         return st;
@@ -201,12 +202,12 @@ export class DemoStore implements Store {
     const s = this.state.session;
     // Démo : console@yoonfleet.com joue le compte de l'équipe Yoon Fleet, sans entreprise.
     if (s?.email === STAFF_ONLY) return null;
-    return s ? { userId: SELF, userEmail: s.email, role: s.role, org: this.state.org, dailyDigest: s.dailyDigest ?? defaultDailyDigest(s.role) } : null;
+    return s ? { userId: SELF, userEmail: s.email, role: s.role, org: this.state.org, dailyDigest: s.dailyDigest ?? defaultDailyDigest(s.role), unitId: s.unitId ?? (s.role === 'employe' ? 'u-terrain' : null), displayName: s.displayName ?? null } : null;
   }
 
-  /** En démo, le mot de passe sert à choisir le profil : admin (par défaut), direction, agent, comptable, mecanicien. */
+  /** En démo, le mot de passe sert à choisir le profil : admin (par défaut), direction, agent, comptable, mecanicien, employe. */
   async signIn(email: string, password: string): Promise<void> {
-    const roles: Role[] = ['admin', 'direction', 'agent', 'comptable', 'mecanicien'];
+    const roles: Role[] = ['admin', 'direction', 'agent', 'comptable', 'mecanicien', 'employe'];
     const role = (roles.find((r) => r === password.trim().toLowerCase()) ?? 'admin') as Role;
     this.state.session = { email: email || 'demo@yoonfleet.com', role };
     this.save();
@@ -225,6 +226,7 @@ export class DemoStore implements Store {
     this.state.org.name = orgName;
     this.state.org.country = country;
     this.state.org.currency = _contact?.currency ?? currencyForCountry(country);
+    if (_contact?.fleetMode === 'interne') this.state.org.fleetMode = 'interne';
     this.state.session = { email, role: 'admin' };
     this.save();
   }
@@ -360,7 +362,7 @@ export class DemoStore implements Store {
     return structuredClone(this.state.invitations ?? []);
   }
 
-  async invite(email: string, role: Role): Promise<Invitation> {
+  async invite(email: string, role: Role, extra?: { unitId?: string | null; displayName?: string | null }): Promise<Invitation> {
     const e = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Adresse email invalide.');
     if ((await this.listMembers()).some((m) => m.email.toLowerCase() === e)) {
@@ -371,6 +373,7 @@ export class DemoStore implements Store {
     const inv: Invitation = {
       id: uid(), email: e, role, token: uid(), createdAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + 14 * 86400000).toISOString(),
+      unitId: extra?.unitId ?? null, displayName: extra?.displayName?.trim() || null,
     };
     (this.state.invitations ??= []).push(inv);
     this.save();
@@ -616,6 +619,42 @@ export class DemoStore implements Store {
   }
 
   async deleteReceipt(): Promise<void> {}
+
+  async updateMemberUnit(userId: string, unitId: string | null, displayName?: string | null): Promise<void> {
+    const name = displayName === undefined ? undefined : displayName?.trim() || null;
+    if (userId === SELF && this.state.session) {
+      this.state.session.unitId = unitId;
+      if (name !== undefined) this.state.session.displayName = name;
+    } else this.state.members = (this.state.members ?? []).map((m) => (m.userId === userId ? { ...m, unitId, ...(name !== undefined ? { displayName: name } : {}) } : m));
+    this.save();
+  }
+
+  async setFleetMode(mode: 'location' | 'interne'): Promise<void> {
+    const r = this.state.session?.role;
+    if (r !== 'admin' && r !== 'direction') throw new Error('Réservé à la direction.');
+    this.state.org.fleetMode = mode;
+    this.save();
+  }
+
+  async decideVehicleRequest(id: string, approve: boolean, note: string | null): Promise<void> {
+    const req = this.state.db.vehicle_requests.find((r) => r.id === id);
+    if (!req) throw new Error('Demande introuvable');
+    const role = this.state.session?.role;
+    const manager = !!req.unitId && this.state.db.org_units.some((u) => u.id === req.unitId && u.managerUserId === SELF);
+    if (role !== 'admin' && role !== 'direction' && !manager) throw new Error('Seul le responsable du service ou la direction peut valider cette demande.');
+    if (req.status !== 'en_attente') throw new Error('Cette demande a déjà été traitée.');
+    Object.assign(req, { status: approve ? 'validee' : 'refusee', decidedBy: SELF, decidedAt: new Date().toISOString(), decisionNote: note?.trim() || null });
+    this.log('vehicle_requests', 'modification', req as unknown as Record<string, unknown>, approve ? 'validée' : 'refusée');
+    this.save();
+  }
+
+  async cancelVehicleRequest(id: string): Promise<void> {
+    const req = this.state.db.vehicle_requests.find((r) => r.id === id);
+    if (!req) throw new Error('Demande introuvable');
+    if (!['en_attente', 'validee', 'affectee'].includes(req.status)) throw new Error('Cette demande ne peut plus être annulée.');
+    req.status = 'annulee';
+    this.save();
+  }
 
   async setDailyDigest(on: boolean): Promise<void> {
     if (!this.state.session) return;

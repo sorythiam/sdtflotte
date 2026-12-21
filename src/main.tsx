@@ -33,6 +33,10 @@ window.addEventListener('vite:preloadError', (event) => {
 // Pages chargées à la demande : premier affichage plus rapide sur un petit téléphone en 3G.
 const pages = {
   Clients: () => import('./pages/Clients'),
+  FleetHome: () => import('./pages/FleetHome'),
+  FleetRequests: () => import('./pages/FleetRequests'),
+  Logbook: () => import('./pages/Logbook'),
+  Units: () => import('./pages/Units'),
   VehicleDetail: () => import('./pages/VehicleDetail'),
   Drivers: () => import('./pages/Drivers'),
   Vtc: () => import('./pages/Vtc'),
@@ -67,6 +71,10 @@ const pages = {
   Profitability: () => import('./pages/Profitability'),
 };
 const Clients = lazy(() => pages.Clients().then((m) => ({ default: m.Clients })));
+const FleetHome = lazy(() => pages.FleetHome().then((m) => ({ default: m.FleetHome })));
+const FleetRequests = lazy(() => pages.FleetRequests().then((m) => ({ default: m.FleetRequests })));
+const Logbook = lazy(() => pages.Logbook().then((m) => ({ default: m.Logbook })));
+const Units = lazy(() => pages.Units().then((m) => ({ default: m.Units })));
 const VehicleDetail = lazy(() => pages.VehicleDetail().then((m) => ({ default: m.VehicleDetail })));
 const Drivers = lazy(() => pages.Drivers().then((m) => ({ default: m.Drivers })));
 const Vtc = lazy(() => pages.Vtc().then((m) => ({ default: m.Vtc })));
@@ -144,11 +152,30 @@ function App() {
     if ((pathname === '/' || /^\/vtc\/?$/.test(pathname)) && !wantsForm) return <Landing />;
     return <Login />;
   }
+  const interne = session.org.fleetMode === 'interne';
+  const home = interne ? <FleetHome /> : <Dashboard />;
+  // L'employé (flotte interne) ne voit que ses demandes de véhicule.
+  if (session.role === 'employe') {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<FleetHome />} />
+            <Route path="flotte/demandes" element={<FleetRequests />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<Loading />}>
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={home} />
+        <Route path="flotte/demandes" element={<FleetRequests />} />
+        <Route path="flotte/carnet" element={<Logbook />} />
+        <Route path="services" element={<Units />} />
         <Route path="planning" element={<Planning />} />
         <Route path="reservations" element={<Reservations />} />
         <Route path="abonnement" element={<Subscription />} />
@@ -188,7 +215,7 @@ function App() {
         <Route path="sorties/:id/feuille" element={<DepartureSheet />} />
         <Route path="factures" element={<Invoices />} />
         <Route path="factures/:id" element={<InvoicePage />} />
-        <Route path="*" element={<Dashboard />} />
+        <Route path="*" element={home} />
       </Route>
     </Routes>
     </Suspense>

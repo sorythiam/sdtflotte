@@ -1,3 +1,4 @@
+import type { FleetMode } from '../domain/fleetInterne';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
 import { storagePath } from '../domain/photos';
@@ -38,6 +39,9 @@ function friendly(e: { message?: string; code?: string } | null): Error {
   if (msg.includes('reservations_no_overlap')) {
     return new Error('Ce véhicule est déjà réservé sur cette période.');
   }
+  if (msg.includes('request_vehicle_busy')) {
+    return new Error('Ce véhicule est déjà pris sur cette période (demande, location ou sortie).');
+  }
   if (msg.includes('departure_vehicle_busy')) {
     return new Error('Ce véhicule est déjà pris sur cette période (location ou sortie).');
   }
@@ -67,7 +71,7 @@ export class SupabaseStore implements Store {
     if (!user) return null;
     const { data: m, error } = await this.sb
       .from('memberships')
-      .select('role, daily_digest, organizations(*)')
+      .select('role, daily_digest, unit_id, display_name, organizations(*)')
       .eq('user_id', user.id)
       .limit(1)
       .maybeSingle();
@@ -81,7 +85,7 @@ export class SupabaseStore implements Store {
         const { data: joined, error: e1 } = await this.sb.rpc('accept_invitations');
         if (e1) throw friendly(e1);
         if (!joined) {
-          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string; wa_optin?: boolean };
+          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string; wa_optin?: boolean; fleet_mode?: string };
           if (!meta?.org_name) return null;
           const { error: e2 } = await this.sb.rpc('create_organization', {
             p_name: meta.org_name, p_country: meta.country ?? 'SN', p_currency: meta.currency ?? currencyForCountry(meta.country ?? 'SN'),
@@ -90,6 +94,7 @@ export class SupabaseStore implements Store {
           if (e2) throw friendly(e2);
           // Accord WhatsApp coché à l'inscription : sans effet bloquant si l'enregistrement échoue.
           if (meta.wa_optin) await this.sb.rpc('set_whatsapp_optin', { p_optin: true }).then(() => undefined, () => undefined);
+          if (meta.fleet_mode === 'interne') await this.sb.rpc('set_fleet_mode', { p_mode: 'interne' }).then(() => undefined, () => undefined);
         }
       } finally {
         this.creatingOrg = false;
@@ -113,9 +118,10 @@ export class SupabaseStore implements Store {
       billing: (o.billing as Organization['billing']) ?? null,
       bookingSlug: (o.booking_slug as string) ?? null,
       bookingEnabled: !!o.booking_enabled,
+      fleetMode: o.fleet_mode === 'interne' ? 'interne' : 'location',
     };
-    const mm = m as { role: Role; daily_digest: boolean | null };
-    return { userId: user.id, userEmail: user.email ?? '', role: mm.role, org, dailyDigest: mm.daily_digest ?? defaultDailyDigest(mm.role) };
+    const mm = m as { role: Role; daily_digest: boolean | null; unit_id?: string | null; display_name?: string | null };
+    return { userId: user.id, userEmail: user.email ?? '', role: mm.role, org, dailyDigest: mm.daily_digest ?? defaultDailyDigest(mm.role), unitId: mm.unit_id ?? null, displayName: mm.display_name ?? null };
   }
 
   async signIn(email: string, password: string): Promise<void> {
@@ -125,7 +131,7 @@ export class SupabaseStore implements Store {
 
   async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<void> {
     const meta = orgName
-      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true } : {}) }
+      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true, fleet_mode: contact.fleetMode ?? 'location' } : {}) }
       : {};
     const { data, error } = await this.sb.auth.signUp({
       email,
@@ -176,9 +182,9 @@ export class SupabaseStore implements Store {
 
   // ---------------------------------------------------------------- équipe
   async listMembers(): Promise<Member[]> {
-    const { data, error } = await this.sb.from('memberships').select('user_id, email, role').eq('org_id', this.orgId);
+    const { data, error } = await this.sb.from('memberships').select('user_id, email, role, unit_id, display_name').eq('org_id', this.orgId);
     if (error) throw friendly(error);
-    return (data ?? []).map((r) => ({ userId: r.user_id as string, email: (r.email as string) ?? '', role: r.role as Role }));
+    return (data ?? []).map((r) => ({ userId: r.user_id as string, email: (r.email as string) ?? '', role: r.role as Role, unitId: (r.unit_id as string) ?? null, displayName: (r.display_name as string) ?? null }));
   }
 
   async listInvitations(): Promise<Invitation[]> {
@@ -192,11 +198,11 @@ export class SupabaseStore implements Store {
     return (data ?? []).map((r) => rowToApp<Invitation>(r));
   }
 
-  async invite(email: string, role: Role): Promise<Invitation> {
+  async invite(email: string, role: Role, extra?: { unitId?: string | null; displayName?: string | null }): Promise<Invitation> {
     if (!this.orgId) throw new Error('Session expirée, reconnectez-vous.');
     const { data, error } = await this.sb
       .from('invitations')
-      .insert({ org_id: this.orgId, email: email.trim().toLowerCase(), role })
+      .insert({ org_id: this.orgId, email: email.trim().toLowerCase(), role, unit_id: extra?.unitId ?? null, display_name: extra?.displayName?.trim() || null })
       .select('*')
       .single();
     if (error) {
@@ -213,6 +219,28 @@ export class SupabaseStore implements Store {
 
   async updateMemberRole(userId: string, role: Role): Promise<void> {
     const { error } = await this.sb.from('memberships').update({ role }).eq('org_id', this.orgId).eq('user_id', userId);
+    if (error) throw friendly(error);
+  }
+
+  async updateMemberUnit(userId: string, unitId: string | null, displayName?: string | null): Promise<void> {
+    const patch: Record<string, unknown> = { unit_id: unitId };
+    if (displayName !== undefined) patch.display_name = displayName?.trim() || null;
+    const { error } = await this.sb.from('memberships').update(patch).eq('org_id', this.orgId).eq('user_id', userId);
+    if (error) throw friendly(error);
+  }
+
+  async setFleetMode(mode: FleetMode): Promise<void> {
+    const { error } = await this.sb.rpc('set_fleet_mode', { p_mode: mode });
+    if (error) throw friendly(error);
+  }
+
+  async decideVehicleRequest(id: string, approve: boolean, note: string | null): Promise<void> {
+    const { error } = await this.sb.rpc('decide_vehicle_request', { p_id: id, p_approve: approve, p_note: note });
+    if (error) throw friendly(error);
+  }
+
+  async cancelVehicleRequest(id: string): Promise<void> {
+    const { error } = await this.sb.rpc('cancel_vehicle_request', { p_id: id });
     if (error) throw friendly(error);
   }
 

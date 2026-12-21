@@ -183,7 +183,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
         .filter((v) => !v.outOfService && (formula !== 'forfait' || !pkg || v.category === pkg.category))
         .map((v) => ({
           v,
-          busy: validPeriod ? findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.departures).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts) : false,
+          busy: validPeriod ? findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts) : false,
           // En groupe, les passagers se répartissent : on ne grise pas un véhicule trop petit pour tous.
           small: !isGroup && !fitsPassengers(v, pax, withDriver || !!v.driverRequired || formula === 'forfait'),
         }))

@@ -1,3 +1,4 @@
+import type { FleetMode } from '../domain/fleetInterne';
 import type { ReactNode } from 'react';
 import type { Role } from '../domain/types';
 
@@ -24,30 +25,39 @@ export const icons = {
 export interface Tab {
   to: string;
   label: string;
-  roles?: Role[]; // profils autorisés en plus de l'administrateur ; absent = tous
-  badge?: 'requests';
+  roles?: Role[]; // profils autorisés en plus de l'administrateur ; absent = tous sauf l'employé
+  badge?: 'requests' | 'vrequests';
+  modes?: FleetMode[]; // métiers où l'onglet existe ; absent = tous
+  employee?: boolean; // visible aussi par l'employé (flotte interne)
 }
 
 export interface Section {
-  key: 'home' | 'planning' | 'reservations' | 'fleet' | 'vtc' | 'clients' | 'finances' | 'settings';
+  key: 'home' | 'planning' | 'reservations' | 'missions' | 'fleet' | 'vtc' | 'clients' | 'finances' | 'settings';
   label: string;
   icon: ReactNode;
   tabs: Tab[]; // la première visible est la page d'arrivée
   also?: string[]; // autres adresses rattachées (fiches, sous-pages)
-  badge?: 'alerts' | 'requests';
+  badge?: 'alerts' | 'requests' | 'vrequests';
 }
 
 /** Le menu : sept sections, leurs onglets et les profils qui les voient. */
 export const SECTIONS: Section[] = [
-  { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil' }], also: ['/alertes'], badge: 'alerts' },
-  { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes' }] },
+  { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil', employee: true }], also: ['/alertes'], badge: 'alerts' },
+  { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes', modes: ['location'] }] },
   {
     key: 'reservations', label: 'Réservations', icon: icons.reservations, badge: 'requests',
     tabs: [
-      { to: '/reservations', label: 'Réservations et contrats' },
-      { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/devis', label: 'Devis', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/demandes', label: 'Demandes en ligne', roles: ['direction', 'agent'], badge: 'requests' },
+      { to: '/reservations', label: 'Réservations et contrats', modes: ['location'] },
+      { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
+      { to: '/devis', label: 'Devis', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
+      { to: '/demandes', label: 'Demandes en ligne', roles: ['direction', 'agent'], badge: 'requests', modes: ['location'] },
+    ],
+  },
+  {
+    key: 'missions', label: 'Demandes', icon: icons.reservations, badge: 'vrequests',
+    tabs: [
+      { to: '/flotte/demandes', label: 'Demandes de véhicule', roles: ['direction', 'agent', 'comptable', 'mecanicien'], employee: true, modes: ['interne'], badge: 'vrequests' },
+      { to: '/flotte/carnet', label: 'Carnet de bord', roles: ['direction', 'agent', 'comptable', 'mecanicien'], modes: ['interne'] },
     ],
   },
   {
@@ -58,33 +68,38 @@ export const SECTIONS: Section[] = [
       { to: '/maintenance', label: 'Entretiens' },
       { to: '/depenses', label: 'Dépenses' },
       { to: '/carburant', label: 'Carburant' },
-      { to: '/tarifs', label: 'Tarifs' },
+      { to: '/tarifs', label: 'Tarifs', modes: ['location'] },
     ],
   },
-  { key: 'clients', label: 'Clients', icon: icons.clients, tabs: [{ to: '/clients', label: 'Clients' }] },
+  { key: 'clients', label: 'Clients', icon: icons.clients, tabs: [{ to: '/clients', label: 'Clients', modes: ['location'] }] },
   {
     key: 'finances', label: 'Finances', icon: icons.finances,
     tabs: [
-      { to: '/factures', label: 'Factures', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/rapports', label: 'Rapports', roles: ['direction', 'comptable'] },
+      { to: '/factures', label: 'Factures', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
+      { to: '/rapports', label: 'Rapports', roles: ['direction', 'comptable'], modes: ['location'] },
       { to: '/rentabilite', label: 'Rentabilité', roles: ['direction', 'comptable'] },
     ],
   },
-  { key: 'vtc', label: 'Chauffeurs VTC', icon: icons.vtc, tabs: [{ to: '/vtc', label: 'Chauffeurs VTC', roles: ['direction', 'agent', 'comptable'] }] },
+  { key: 'vtc', label: 'Chauffeurs VTC', icon: icons.vtc, tabs: [{ to: '/vtc', label: 'Chauffeurs VTC', roles: ['direction', 'agent', 'comptable'], modes: ['location'] }] },
   {
     key: 'settings', label: 'Paramètres', icon: icons.settings,
     tabs: [
       { to: '/parametres', label: 'Entreprise et compte' },
       { to: '/abonnement', label: 'Abonnement', roles: ['direction'] },
       { to: '/equipe', label: 'Équipe', roles: ['direction'] },
+      { to: '/services', label: 'Services', roles: ['direction'], modes: ['interne'] },
       { to: '/journal', label: 'Journal des actions', roles: ['direction'] },
     ],
   },
 ];
 
-/** Onglets visibles pour un profil. */
-export function visibleTabs(s: Section, role: Role): Tab[] {
-  return s.tabs.filter((t) => !t.roles || role === 'admin' || t.roles.includes(role));
+/** Onglets visibles pour un profil et un métier (loueur ou flotte interne). */
+export function visibleTabs(s: Section, role: Role, mode: FleetMode = 'location'): Tab[] {
+  return s.tabs.filter((t) => {
+    if (t.modes && !t.modes.includes(mode)) return false;
+    if (role === 'employe') return !!t.employee;
+    return !t.roles || role === 'admin' || t.roles.includes(role);
+  });
 }
 
 /** La section qui contient une adresse (une fiche /reservations/123 relève de Réservations). */

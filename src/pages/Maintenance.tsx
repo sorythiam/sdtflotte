@@ -137,7 +137,7 @@ function MaintenanceForm({ init, onClose }: { init: { planId?: string; vehicleId
   const [error, setError] = useState<string | null>(null);
   const plans = data.maintenance_plans.filter((p) => p.vehicleId === vehicleId && p.active);
   const clash = vehicleId && start && end
-    ? findConflicts(vehicleId, fromLocalInput(start), fromLocalInput(end), data.reservations, [], undefined, data.departures).map((c) => c.label)
+    ? findConflicts(vehicleId, fromLocalInput(start), fromLocalInput(end), data.reservations, [], undefined, data.blocks).map((c) => c.label)
     : [];
 
   async function submit(e: FormEvent) {

@@ -6,20 +6,21 @@ import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
 import { useData } from '../state/DataContext';
 import { icons, SECTIONS, sectionOf, visibleTabs, type Section } from './nav';
+import { requestQueues } from '../domain/fleetInterne';
 import { Logo, Wordmark } from './ui';
 import { LockScreen, SubscriptionBanner } from './SubscriptionBanner';
 import { subscriptionStatus, vtcModuleActive } from '../domain/saas';
 
 const planLabel = { essentiel: 'Essentiel', pro: 'Pro', entreprise: 'Entreprise' };
 /** Sections de la barre du bas sur téléphone ; les autres vont dans « Plus ». */
-const BOTTOM: Section['key'][] = ['home', 'planning', 'reservations', 'fleet'];
+const BOTTOM: Section['key'][] = ['home', 'planning', 'reservations', 'missions', 'fleet'];
 
 export function Layout() {
   const { session, store, setSession, data, now, refresh, toast, offline, outboxCount, syncNow } = useData();
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [sheet, setSheet] = useState(false);
-  const alerts = useMemo(() => (session ? alertsFor(buildAlerts({ ...data, plans: data.maintenance_plans, declarations: data.deposit_declarations, drivers: data.drivers, fuel: { expenses: data.expenses, cards: data.fuel_cards }, sorties: { departures: data.departures, bookings: data.departure_bookings, payments: data.departure_payments, invoices: data.invoices }, vtc: session && !vtcModuleActive(session.org, now) ? undefined : { contracts: data.vtc_contracts, payments: data.vtc_payments, expenses: data.expenses, drivers: data.drivers, adjustments: data.vtc_adjustments } }, now), session.role) : []), [data, now, session]);
+  const alerts = useMemo(() => (session && session.role !== 'employe' ? alertsFor(buildAlerts({ ...data, plans: data.maintenance_plans, declarations: data.deposit_declarations, drivers: data.drivers, fuel: { expenses: data.expenses, cards: data.fuel_cards }, sorties: { departures: data.departures, bookings: data.departure_bookings, payments: data.departure_payments, invoices: data.invoices }, vtc: session && !vtcModuleActive(session.org, now) ? undefined : { contracts: data.vtc_contracts, payments: data.vtc_payments, expenses: data.expenses, drivers: data.drivers, adjustments: data.vtc_adjustments } }, now), session.role) : []), [data, now, session]);
   useEffect(() => setSheet(false), [pathname]);
   useEffect(() => {
     if (!sheet) return;
@@ -30,15 +31,18 @@ export function Layout() {
   if (!session) return null;
 
   const role = session.role;
+  const mode = session.org.fleetMode ?? 'location';
+  const q = mode === 'interne' ? requestQueues(data.vehicle_requests, role, session.userId, data.org_units) : null;
+  const pendingVehicleRequests = q ? q.toDecide.length + q.toAssign.length : 0;
   const urgent = alerts.filter((a) => a.level === 'urgent').length;
   const pendingRequests = role === 'admin' || role === 'direction' || role === 'agent' ? data.bookingRequests.filter((r) => r.status === 'nouvelle').length : 0;
   const { org } = session;
   const trialDays = org.trialEndsAt && !org.paidUntil ? Math.ceil((Date.parse(org.trialEndsAt) - now.getTime()) / 86400000) : null;
   const locked = store.mode === 'supabase' && subscriptionStatus(org, now).state === 'bloque' && !/^\/(abonnement|parametres)(\/|$)/.test(pathname);
 
-  const sections = SECTIONS.filter((s) => visibleTabs(s, role).length > 0);
+  const sections = SECTIONS.filter((s) => visibleTabs(s, role, mode).length > 0);
   const current = sectionOf(pathname);
-  const tabs = visibleTabs(current, role);
+  const tabs = visibleTabs(current, role, mode);
   // Un onglet porte déjà le nom de la page : le grand titre identique est masqué à l'écran
   // (gardé pour les lecteurs d'écran), le contenu remonte d'une ligne.
   const tabLabels = tabs.length > 1 ? tabs.map((t) => t.label).join('|') : '';
@@ -62,7 +66,9 @@ export function Layout() {
   const more = sections.filter((s) => !BOTTOM.includes(s.key));
   const moreActive = more.some((s) => s.key === current.key);
 
-  const badge = (kind?: 'alerts' | 'requests') => {
+  const badge = (kind?: 'alerts' | 'requests' | 'vrequests') => {
+    if (kind === 'vrequests' && pendingVehicleRequests > 0)
+      return <span className="nav-count" aria-label={`${pendingVehicleRequests} demande(s) de véhicule à traiter`}>{pendingVehicleRequests}</span>;
     if (kind === 'alerts' && alerts.length > 0)
       return (
         <span className={`nav-count${urgent ? ' urgent' : ''}`} aria-label={`${alerts.length} alerte(s), dont ${urgent} urgente(s)`}>
@@ -74,7 +80,7 @@ export function Layout() {
     return null;
   };
   const isActive = (s: Section) => s.key === current.key;
-  const first = (s: Section) => visibleTabs(s, role)[0].to;
+  const first = (s: Section) => visibleTabs(s, role, mode)[0].to;
 
   async function logout() {
     await store.signOut();

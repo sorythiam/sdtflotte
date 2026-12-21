@@ -129,7 +129,7 @@ function NewQuote({ onClose }: { onClose: () => void }) {
   }
   const freeOf = useMemo(() => (cat: string) => {
     if (!sIso || !eIso || Date.parse(eIso) <= Date.parse(sIso)) return null;
-    return data.vehicles.filter((v) => v.category === cat && !v.outOfService && findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.departures).length === 0 && !vtcOverlap(v.id, sIso, eIso, data.vtc_contracts)).length;
+    return data.vehicles.filter((v) => v.category === cat && !v.outOfService && findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks).length === 0 && !vtcOverlap(v.id, sIso, eIso, data.vtc_contracts)).length;
   }, [data, sIso, eIso]);
   const freeCount = freeOf(category);
 
