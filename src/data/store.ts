@@ -68,6 +68,8 @@ export interface Store {
   decideVehicleRequest(id: string, approve: boolean, note: string | null): Promise<void>;
   /** Flotte interne : le demandeur (ou le gestionnaire) annule une demande pas encore partie. */
   cancelVehicleRequest(id: string): Promise<void>;
+  /** Flotte interne : e-mail lié à une étape de la demande (sans effet bloquant s'il échoue). */
+  notifyFleet(requestId: string, event: 'nouvelle' | 'validee' | 'refusee' | 'affectee'): Promise<void>;
   // Photos des véhicules : envoi d'une image déjà réduite, renvoie son adresse publique
   uploadVehiclePhoto(image: Blob): Promise<string>;
   deleteVehiclePhoto(url: string): Promise<void>;

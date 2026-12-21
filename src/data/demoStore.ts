@@ -648,6 +648,9 @@ export class DemoStore implements Store {
     this.save();
   }
 
+  /** Démo : aucun e-mail n'est envoyé. */
+  async notifyFleet(): Promise<void> {}
+
   async cancelVehicleRequest(id: string): Promise<void> {
     const req = this.state.db.vehicle_requests.find((r) => r.id === id);
     if (!req) throw new Error('Demande introuvable');

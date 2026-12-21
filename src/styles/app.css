@@ -841,3 +841,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .mode-opt input { margin-top: 3px; }
 @media (max-width: 480px) { .mode-pick { grid-template-columns: 1fr; } }
 .vr-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ocre); color: var(--ink); font-size: 12px; font-weight: 700; }
+.budget-bar { height: 8px; border-radius: 4px; background: var(--sable-line); overflow: hidden; margin-bottom: 4px; }
+.budget-bar span { display: block; height: 100%; background: var(--success); }
+.budget-bar span.near { background: var(--ocre); }
+.budget-bar span.over { background: var(--danger); }

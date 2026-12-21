@@ -40,7 +40,7 @@ export async function createVehicleRequest(
   const err = validateRequest(input, now);
   if (err) throw new Error(err);
   const year = new Date(input.start).getUTCFullYear();
-  return store.insert('vehicle_requests', {
+  const created = await store.insert('vehicle_requests', {
     number: nextRequestNumber(snap.vehicle_requests.map((r) => r.number), year),
     requesterId: onBehalf ? null : session.userId,
     requesterName: onBehalf ? onBehalf.name.trim() : personName(session),
@@ -60,6 +60,14 @@ export async function createVehicleRequest(
     vehicleLabel: null,
     notes: input.notes?.trim() || null,
   } as Omit<VehicleRequest, 'id'>);
+  void store.notifyFleet(created.id, 'nouvelle');
+  return created;
+}
+
+/** Validation ou refus par le responsable, puis l'e-mail au gestionnaire ou à l'employé. */
+export async function decideVehicleRequest(store: Store, id: string, approve: boolean, note: string | null): Promise<void> {
+  await store.decideVehicleRequest(id, approve, note);
+  void store.notifyFleet(id, approve ? 'validee' : 'refusee');
 }
 
 /** Pourquoi ce véhicule ne peut pas être affecté à cette demande, ou null s'il convient. */
@@ -93,7 +101,9 @@ export async function assignVehicleRequest(store: Store, snap: FleetSnapshot, re
     if (db) throw new Error(db);
   }
   const label = `${v.brand} ${v.model} · ${v.plate}${d ? ` · chauffeur ${d.name}${d.phone ? ` (${d.phone})` : ''}` : ''}`;
-  return store.update('vehicle_requests', req.id, { status: 'affectee', vehicleId, driverId: d?.id ?? null, vehicleLabel: label.slice(0, 80) });
+  const done = await store.update('vehicle_requests', req.id, { status: 'affectee', vehicleId, driverId: d?.id ?? null, vehicleLabel: label.slice(0, 80) });
+  if (req.status === 'validee') void store.notifyFleet(req.id, 'affectee');
+  return done;
 }
 
 /** Départ : la sortie entre dans le carnet de bord avec le kilométrage au compteur. */

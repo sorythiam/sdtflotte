@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Empty, ErrorBox, Modal } from '../components/ui';
-import { assignVehicleRequest, createVehicleRequest, driverRequestBlocker, endTrip, personName, startTrip, vehicleBlocker, type FleetSnapshot } from '../data/fleetServices';
+import { assignVehicleRequest, createVehicleRequest, decideVehicleRequest, driverRequestBlocker, endTrip, personName, startTrip, vehicleBlocker, type FleetSnapshot } from '../data/fleetServices';
 import {
   canCancel, managesFleet, REQUEST_STATUS_LABEL, requestQueues, type RequestStatus, type VehicleRequest, type VehicleTrip,
 } from '../domain/fleetInterne';
@@ -100,7 +100,7 @@ export function FleetRequests() {
 
       {section('À valider', q.toDecide, (r) => (
         <>
-          <button className="btn btn-primary btn-sm" onClick={() => void run(() => store.decideVehicleRequest(r.id, true, null), `Demande ${r.number} validée.`)}>Valider</button>
+          <button className="btn btn-primary btn-sm" onClick={() => void run(() => decideVehicleRequest(store, r.id, true, null), `Demande ${r.number} validée.`)}>Valider</button>
           <button className="btn btn-sm" onClick={() => setRefusing(r)}>Refuser</button>
         </>
       ))}
@@ -142,7 +142,7 @@ export function FleetRequests() {
       {starting && <StartDialog req={starting} onClose={() => setStarting(null)} onDone={(m) => { setStarting(null); void refresh(); toast(m); }} />}
       {returning && <ReturnDialog trip={returning} onClose={() => setReturning(null)} onDone={(m) => { setReturning(null); void refresh(); toast(m); }} />}
       {refusing && (
-        <RefuseDialog req={refusing} onClose={() => setRefusing(null)} onRefuse={(note) => { const r = refusing; setRefusing(null); void run(() => store.decideVehicleRequest(r.id, false, note), `Demande ${r.number} refusée.`); }} />
+        <RefuseDialog req={refusing} onClose={() => setRefusing(null)} onRefuse={(note) => { const r = refusing; setRefusing(null); void run(() => decideVehicleRequest(store, r.id, false, note), `Demande ${r.number} refusée.`); }} />
       )}
     </>
   );

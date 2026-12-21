@@ -103,3 +103,44 @@ describe('flotte interne : parcours complet en démo', () => {
     expect(s.vehicles.find((v) => v.id === free.id)!.mileage).toBe(free.mileage + 140);
   });
 });
+
+describe('coût par service', () => {
+  it('répartit les coûts de chaque véhicule au prorata des km de chaque service, garde le reste non réparti', async () => {
+    const { unitCosts, monthsIn } = await import('./fleetInterne');
+    const trip = (vehicleId: string, unitId: string | null, km: number, day = '2026-12-10') => ({ id: Math.random().toString(), vehicleId, requestId: null, driverName: 'x', driverId: null, unitId, purpose: 'x', destination: 'x', startedAt: `${day}T08:00:00Z`, endedAt: `${day}T18:00:00Z`, kmStart: 1000, kmEnd: 1000 + km, notes: null });
+    const r = unitCosts({
+      vehicles: [{ id: 'v1', plate: 'A' }, { id: 'v2', plate: 'B' }],
+      expenses: [
+        { vehicleId: 'v1', date: '2026-12-05', kind: 'carburant', amount: 100000 },
+        { vehicleId: 'v1', date: '2026-12-06', kind: 'peage', amount: 20000 },
+        { vehicleId: 'v2', date: '2026-12-06', kind: 'carburant', amount: 50000 },
+        { vehicleId: 'v1', date: '2026-11-06', kind: 'carburant', amount: 999999 },
+      ],
+      maintenances: [{ vehicleId: 'v1', start: '2026-12-15T08:00:00Z', cost: 30000 }],
+      trips: [trip('v1', 'p', 300), trip('v1', 'c', 100), trip('v1', 'p', 50, '2026-11-02')],
+      units: [{ id: 'p', name: 'Projets', managerUserId: null, monthlyBudget: 100000 }, { id: 'c', name: 'Commercial', managerUserId: null }],
+    }, '2026-12-01', '2026-12-31');
+    const p = r.lines.find((l) => l.unitId === 'p')!;
+    const c = r.lines.find((l) => l.unitId === 'c')!;
+    expect(p).toMatchObject({ km: 300, trips: 1, fuel: 75000, maintenance: 22500, other: 15000, total: 112500, budget: 100000 });
+    expect(c).toMatchObject({ km: 100, fuel: 25000, total: 37500, budget: null });
+    expect(r.unallocated).toEqual([{ vehicleId: 'v2', plate: 'B', total: 50000 }]);
+    expect(r.allocated + r.unallocatedTotal).toBe(200000);
+    expect(monthsIn('2026-10-01', '2026-12-31')).toBe(3);
+  });
+});
+
+describe('e-mails des demandes', () => {
+  it('chaque étape a son objet et son lien', async () => {
+    const { fleetEmail } = await import('./fleetEmails');
+    const base = { orgName: 'ONG Sahel', appUrl: 'https://www.yoonfleet.com', number: 'DV-2026-0003', requesterName: 'Awa <Ndiaye>', unitName: 'Projets', start: '2026-12-22T08:00:00Z', end: '2026-12-22T18:00:00Z', destination: 'Thiès', purpose: 'Visite', passengers: 2, withDriver: true, vehicleLabel: 'Toyota Hilux · DK-2210-AB', decisionNote: 'Prendre le minibus' };
+    const n = fleetEmail({ ...base, event: 'nouvelle' });
+    expect(n.subject).toContain('à valider');
+    expect(n.html).toContain('Awa &lt;Ndiaye&gt;');
+    expect(n.html).toContain('https://www.yoonfleet.com/flotte/demandes');
+    expect(n.text).toContain('de 08:00 à 18:00');
+    expect(fleetEmail({ ...base, event: 'refusee' }).text).toContain('Prendre le minibus');
+    expect(fleetEmail({ ...base, event: 'affectee' }).subject).toContain('DK-2210-AB');
+    expect(fleetEmail({ ...base, event: 'validee' }).subject).toMatch(/^Véhicule à affecter/);
+  });
+});

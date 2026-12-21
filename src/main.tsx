@@ -37,6 +37,7 @@ const pages = {
   FleetRequests: () => import('./pages/FleetRequests'),
   Logbook: () => import('./pages/Logbook'),
   Units: () => import('./pages/Units'),
+  FleetCosts: () => import('./pages/FleetCosts'),
   VehicleDetail: () => import('./pages/VehicleDetail'),
   Drivers: () => import('./pages/Drivers'),
   Vtc: () => import('./pages/Vtc'),
@@ -75,6 +76,7 @@ const FleetHome = lazy(() => pages.FleetHome().then((m) => ({ default: m.FleetHo
 const FleetRequests = lazy(() => pages.FleetRequests().then((m) => ({ default: m.FleetRequests })));
 const Logbook = lazy(() => pages.Logbook().then((m) => ({ default: m.Logbook })));
 const Units = lazy(() => pages.Units().then((m) => ({ default: m.Units })));
+const FleetCosts = lazy(() => pages.FleetCosts().then((m) => ({ default: m.FleetCosts })));
 const VehicleDetail = lazy(() => pages.VehicleDetail().then((m) => ({ default: m.VehicleDetail })));
 const Drivers = lazy(() => pages.Drivers().then((m) => ({ default: m.Drivers })));
 const Vtc = lazy(() => pages.Vtc().then((m) => ({ default: m.Vtc })));
@@ -175,6 +177,7 @@ function App() {
         <Route index element={home} />
         <Route path="flotte/demandes" element={<FleetRequests />} />
         <Route path="flotte/carnet" element={<Logbook />} />
+        <Route path="flotte/couts" element={<FleetCosts />} />
         <Route path="services" element={<Units />} />
         <Route path="planning" element={<Planning />} />
         <Route path="reservations" element={<Reservations />} />

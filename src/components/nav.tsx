@@ -58,6 +58,7 @@ export const SECTIONS: Section[] = [
     tabs: [
       { to: '/flotte/demandes', label: 'Demandes de véhicule', roles: ['direction', 'agent', 'comptable', 'mecanicien'], employee: true, modes: ['interne'], badge: 'vrequests' },
       { to: '/flotte/carnet', label: 'Carnet de bord', roles: ['direction', 'agent', 'comptable', 'mecanicien'], modes: ['interne'] },
+      { to: '/flotte/couts', label: 'Coûts par service', roles: ['direction', 'comptable'], modes: ['interne'] },
     ],
   },
   {
@@ -87,7 +88,7 @@ export const SECTIONS: Section[] = [
       { to: '/parametres', label: 'Entreprise et compte' },
       { to: '/abonnement', label: 'Abonnement', roles: ['direction'] },
       { to: '/equipe', label: 'Équipe', roles: ['direction'] },
-      { to: '/services', label: 'Services', roles: ['direction'], modes: ['interne'] },
+      { to: '/services', label: 'Services et projets', roles: ['direction'], modes: ['interne'] },
       { to: '/journal', label: 'Journal des actions', roles: ['direction'] },
     ],
   },

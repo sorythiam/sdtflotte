@@ -14,7 +14,8 @@ function startOfDay(d: Date) {
 }
 
 export function Planning() {
-  const { data, now, can } = useData();
+  const { data, now, can, session } = useData();
+  const interne = session?.org.fleetMode === 'interne';
   const nav = useNavigate();
   const [span, setSpan] = useState<14 | 31>(14);
   const [offset, setOffset] = useState(0);
@@ -35,6 +36,11 @@ export function Planning() {
     const a = Math.floor(col(s) * 4) + 2;
     const b = Math.max(a + 1, Math.ceil(col(e) * 4) + 2);
     return `${a} / ${b}`;
+  };
+  // Une sortie d'une journée reste lisible : au moins la largeur d'un jour.
+  const gcDay = (s: string, e: string) => {
+    const [a, b] = gc(s, e).split(' / ').map(Number);
+    return `${a} / ${Math.max(b, a + 4)}`;
   };
   const visible = (s: string, e: string) => Date.parse(s) < to && Date.parse(e) > from.getTime();
   const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -75,12 +81,16 @@ export function Planning() {
               ))}
             </select>
           </label>
-          <Link className="btn btn-sm" to="/planning/sorties">Excursions et navettes</Link>
-          {can('direction', 'agent') && (
+          {!interne && <Link className="btn btn-sm" to="/planning/sorties">Excursions et navettes</Link>}
+          {can('direction', 'agent') && (interne ? (
+            <button className="btn btn-primary" onClick={() => nav('/flotte/demandes')}>
+              Demandes de véhicule
+            </button>
+          ) : (
             <button className="btn btn-primary" onClick={() => nav('/reservations?nouvelle=1')}>
               Nouvelle réservation
             </button>
-          )}
+          ))}
         </div>
       </header>
 
@@ -132,6 +142,23 @@ export function Planning() {
                     </Link>
                   );
                 })}
+              {data.vehicle_requests
+                .filter((q) => q.vehicleId === v.id && (q.status === 'affectee' || q.status === 'en_cours') && visible(q.start, q.end))
+                .map((q) => {
+                  const late = q.status === 'en_cours' && Date.parse(q.end) < now.getTime();
+                  const end = late ? now.toISOString() : q.end;
+                  return (
+                    <Link
+                      key={q.id}
+                      to="/flotte/demandes"
+                      className={`bar ${q.status === 'affectee' ? 'reservee' : ''} ${late ? 'late' : ''}`}
+                      style={{ gridColumn: gcDay(q.start, end), gridRow: 1 }}
+                      title={`${q.number} · ${q.requesterName} · ${q.destination}`}
+                    >
+                      {late ? `Retard · ${q.requesterName}` : `${q.requesterName} · ${q.destination}`}
+                    </Link>
+                  );
+                })}
               {data.reservations
                 .filter((r) => r.vehicleId === v.id && isActive(r) && visible(r.start, r.end))
                 .map((r) => {
@@ -156,9 +183,9 @@ export function Planning() {
       </section>
 
       <div className="legend">
-        <span><i className="sw" style={{ background: 'var(--atlantique)' }} />En location</span>
-        <span><i className="sw" style={{ background: 'var(--sable)', border: '2px dashed var(--atlantique)' }} />Réservé</span>
-        <span><i className="sw" style={{ background: '#F7C21B' }} />Excursion ou navette</span>
+        <span><i className="sw" style={{ background: 'var(--atlantique)' }} />{interne ? 'En sortie' : 'En location'}</span>
+        <span><i className="sw" style={{ background: 'var(--sable)', border: '2px dashed var(--atlantique)' }} />{interne ? 'Affecté, départ à venir' : 'Réservé'}</span>
+        {!interne && <span><i className="sw" style={{ background: '#F7C21B' }} />Excursion ou navette</span>}
         <span><i className="sw" style={{ background: 'var(--ink-muted)' }} />Entretien</span>
         <span><i className="sw" style={{ background: 'var(--danger)' }} />Retard</span>
       </div>

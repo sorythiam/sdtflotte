@@ -10,6 +10,10 @@ export interface OrgUnit {
   id: string;
   name: string;
   managerUserId: string | null;
+  /** Service de l'entreprise ou projet financé (bailleur). */
+  kind?: 'service' | 'projet';
+  /** Budget mensuel de flotte (carburant, entretien, dépenses), dans la devise de l'entreprise. */
+  monthlyBudget?: number | null;
 }
 
 export type RequestStatus = 'en_attente' | 'validee' | 'refusee' | 'affectee' | 'en_cours' | 'terminee' | 'annulee';
@@ -153,3 +157,110 @@ export function logbookCsv(rows: VehicleTrip[], plateOf: (id: string) => string,
   const lines = rows.map((t) => [q(plateOf(t.vehicleId)), q(t.driverName), q(unitOf(t.unitId)), q(t.purpose), q(t.destination), d(t.startedAt), d(t.endedAt), t.kmStart, t.kmEnd ?? '', tripKm(t) ?? ''].join(';'));
   return '\ufeff' + [head.join(';'), ...lines].join('\r\n');
 }
+
+// ——— Coût par service ou par projet ———
+// Les dépenses (carburant, entretien, autres) sont rattachées aux véhicules. Elles sont réparties
+// entre les services au prorata des kilomètres que chacun a parcourus avec le véhicule sur la
+// période (carnet de bord). Un véhicule qui a coûté sans aucune sortie notée reste « non réparti ».
+
+export interface CostInput {
+  vehicles: { id: string; plate: string }[];
+  expenses: { vehicleId: string; date: string; kind: string; amount: number; chargedTo?: string }[];
+  maintenances: { vehicleId: string; start: string; cost: number }[];
+  trips: VehicleTrip[];
+  units: OrgUnit[];
+}
+
+export interface UnitCost {
+  unitId: string | null; // null : sorties sans service
+  name: string;
+  km: number;
+  trips: number;
+  fuel: number;
+  maintenance: number;
+  other: number;
+  total: number;
+  budget: number | null; // budget de la période (mensuel × nombre de mois)
+}
+
+/** Nombre de mois couverts par la période (au moins 1), pour ramener le budget mensuel à la période. */
+export function monthsIn(from: string, to: string): number {
+  const a = new Date(from + 'T00:00:00Z');
+  const b = new Date(to + 'T00:00:00Z');
+  const days = Math.round((b.getTime() - a.getTime()) / 86400000) + 1;
+  return Math.max(1, Math.round((days / 30.44) * 10) / 10);
+}
+
+export function unitCosts(input: CostInput, from: string, to: string) {
+  const inP = (d: string) => d.slice(0, 10) >= from && d.slice(0, 10) <= to;
+  // Coûts de chaque véhicule sur la période, par nature
+  const veh = new Map<string, { fuel: number; maintenance: number; other: number }>();
+  const add = (id: string, k: 'fuel' | 'maintenance' | 'other', n: number) => {
+    const c = veh.get(id) ?? { fuel: 0, maintenance: 0, other: 0 };
+    c[k] += n;
+    veh.set(id, c);
+  };
+  for (const e of input.expenses) if (inP(e.date) && e.chargedTo !== 'chauffeur') add(e.vehicleId, e.kind === 'carburant' ? 'fuel' : e.kind === 'reparation' || e.kind === 'pneus' || e.kind === 'pieces' ? 'maintenance' : 'other', e.amount);
+  for (const m of input.maintenances) if (inP(m.start)) add(m.vehicleId, 'maintenance', m.cost);
+
+  // Kilomètres de chaque véhicule par service
+  const kmBy = new Map<string, Map<string | null, { km: number; trips: number }>>();
+  for (const t of input.trips) {
+    if (!inP(t.startedAt) || t.kmEnd === null) continue;
+    const m = kmBy.get(t.vehicleId) ?? new Map();
+    const cur = m.get(t.unitId) ?? { km: 0, trips: 0 };
+    cur.km += t.kmEnd - t.kmStart;
+    cur.trips += 1;
+    m.set(t.unitId, cur);
+    kmBy.set(t.vehicleId, m);
+  }
+
+  const months = monthsIn(from, to);
+  const lines = new Map<string | null, UnitCost>();
+  const line = (unitId: string | null): UnitCost => {
+    let l = lines.get(unitId);
+    if (!l) {
+      const u = input.units.find((x) => x.id === unitId);
+      l = { unitId, name: u?.name ?? 'Sans service', km: 0, trips: 0, fuel: 0, maintenance: 0, other: 0, total: 0, budget: u?.monthlyBudget ? Math.round(u.monthlyBudget * months) : null };
+      lines.set(unitId, l);
+    }
+    return l;
+  };
+  for (const u of input.units) line(u.id);
+  const unallocated: { vehicleId: string; plate: string; total: number }[] = [];
+
+  for (const [vid, c] of veh) {
+    const total = c.fuel + c.maintenance + c.other;
+    const shares = kmBy.get(vid);
+    const kmAll = shares ? [...shares.values()].reduce((a, s) => a + s.km, 0) : 0;
+    if (!shares || kmAll <= 0) {
+      if (total > 0) unallocated.push({ vehicleId: vid, plate: input.vehicles.find((v) => v.id === vid)?.plate ?? '—', total });
+      continue;
+    }
+    for (const [uid, s] of shares) {
+      const r = s.km / kmAll;
+      const l = line(uid);
+      l.fuel += c.fuel * r;
+      l.maintenance += c.maintenance * r;
+      l.other += c.other * r;
+    }
+  }
+  for (const [vid, shares] of kmBy) {
+    void vid;
+    for (const [uid, s] of shares) {
+      const l = line(uid);
+      l.km += s.km;
+      l.trips += s.trips;
+    }
+  }
+  const out = [...lines.values()].map((l) => {
+    const fuel = Math.round(l.fuel), maintenance = Math.round(l.maintenance), other = Math.round(l.other);
+    return { ...l, fuel, maintenance, other, total: fuel + maintenance + other };
+  });
+  out.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const allocated = out.reduce((a, l) => a + l.total, 0);
+  return { lines: out, unallocated: unallocated.sort((a, b) => b.total - a.total), allocated, unallocatedTotal: unallocated.reduce((a, u) => a + u.total, 0), months };
+}
+
+/** Coût au kilomètre d'une ligne, null sans kilomètre. */
+export const costPerKm = (l: Pick<UnitCost, 'total' | 'km'>) => (l.km > 0 ? Math.round(l.total / l.km) : null);

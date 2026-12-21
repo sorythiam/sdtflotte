@@ -239,6 +239,10 @@ export class SupabaseStore implements Store {
     if (error) throw friendly(error);
   }
 
+  async notifyFleet(requestId: string, event: 'nouvelle' | 'validee' | 'refusee' | 'affectee'): Promise<void> {
+    await this.sb.functions.invoke('fleet-notify', { body: { requestId, event } }).catch(() => undefined);
+  }
+
   async cancelVehicleRequest(id: string): Promise<void> {
     const { error } = await this.sb.rpc('cancel_vehicle_request', { p_id: id });
     if (error) throw friendly(error);

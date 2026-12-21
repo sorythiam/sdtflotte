@@ -42,8 +42,8 @@ export function Units() {
     <>
       <header className="page-head">
         <div>
-          <h1>Services</h1>
-          <p className="muted small">Chaque demande de véhicule est validée par le responsable de son service. Sans responsable, c’est la direction qui valide.</p>
+          <h1>Services et projets</h1>
+          <p className="muted small">Chaque demande de véhicule est validée par le responsable de son service ou de son projet ; sans responsable, c’est la direction. Le budget mensuel sert au suivi des coûts par service.</p>
         </div>
       </header>
       <ErrorBox error={error} />
@@ -53,11 +53,22 @@ export function Units() {
         ) : (
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th>Service</th><th>Responsable (valide les demandes)</th><th className="num">Membres</th>{editable && <th className="right">Action</th>}</tr></thead>
+              <thead><tr><th>Service ou projet</th><th>Responsable (valide les demandes)</th><th>Budget mensuel</th><th className="num">Membres</th>{editable && <th className="right">Action</th>}</tr></thead>
               <tbody>
                 {data.org_units.map((u) => (
                   <tr key={u.id}>
-                    <td><strong>{u.name}</strong></td>
+                    <td>
+                      <strong>{u.name}</strong>
+                      {editable ? (
+                        <label className="field" style={{ minWidth: 120, marginTop: 6 }}>
+                          <span className="sr-only">Type de {u.name}</span>
+                          <select value={u.kind ?? 'service'} onChange={(e) => void run(() => store.update('org_units', u.id, { kind: e.target.value as 'service' | 'projet' }), `${u.name} modifié.`)}>
+                            <option value="service">Service</option>
+                            <option value="projet">Projet financé</option>
+                          </select>
+                        </label>
+                      ) : <><br /><span className="small muted">{u.kind === 'projet' ? 'Projet financé' : 'Service'}</span></>}
+                    </td>
                     <td>
                       {editable ? (
                         <label className="field" style={{ minWidth: 220 }}>
@@ -68,6 +79,18 @@ export function Units() {
                           </select>
                         </label>
                       ) : (members.find((m) => m.userId === u.managerUserId) ? who(members.find((m) => m.userId === u.managerUserId)!) : 'La direction')}
+                    </td>
+                    <td>
+                      {editable ? (
+                        <label className="field" style={{ minWidth: 130 }}>
+                          <span className="sr-only">Budget mensuel de {u.name}</span>
+                          <input type="number" min={0} step={1000} defaultValue={u.monthlyBudget ?? ''} placeholder="Aucun"
+                            onBlur={(e) => {
+                              const v = e.target.value === '' ? null : Math.max(0, Math.round(Number(e.target.value)));
+                              if (v !== (u.monthlyBudget ?? null)) void run(() => store.update('org_units', u.id, { monthlyBudget: v }), `Budget de ${u.name} enregistré.`);
+                            }} />
+                        </label>
+                      ) : u.monthlyBudget ? u.monthlyBudget.toLocaleString('fr-FR') : '—'}
                     </td>
                     <td className="num">{count(u)}</td>
                     {editable && (

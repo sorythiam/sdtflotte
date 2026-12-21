@@ -61,6 +61,13 @@ test('flotte interne : mode, service, demande, validation, affectation, départ,
   await expect(page.locator('table.data')).toContainText('Awa Ndiaye');
   await expect(page.getByText('142 km parcourus')).toBeVisible();
 
+  // Coûts par service : les 142 km vont au service Projets
+  await page.goto('/flotte/couts');
+  const projets = page.getByRole('region', { name: 'Par service' }).getByRole('row', { name: /Projets/ });
+  await expect(projets).toContainText('142');
+  await page.goto('/planning');
+  await expect(page.getByRole('button', { name: 'Demandes de véhicule' })).toBeVisible();
+
   // L'employé : seulement ses demandes
   await page.getByRole('button', { name: 'Mon compte' }).click();
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
