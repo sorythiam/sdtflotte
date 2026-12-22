@@ -1,6 +1,40 @@
 // supabase/functions/daily-digest/source.ts
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
+// src/domain/expenses.ts
+var EXPENSE_KINDS = [
+  ["carburant", "Carburant"],
+  ["reparation", "Réparation"],
+  ["pieces", "Pièces"],
+  ["pneus", "Pneus"],
+  ["assurance", "Assurance"],
+  ["taxes", "Vignette et taxes"],
+  ["amende", "Amende"],
+  ["peage", "Péage"],
+  ["lavage", "Lavage"],
+  ["autre", "Autre"]
+];
+var expenseLabel = Object.fromEntries(EXPENSE_KINDS);
+
+// src/domain/vtcPlus.ts
+function transportPaperAlerts(vehicles, now, within = 30) {
+  const t = Date.parse(now.toISOString().slice(0, 10) + "T00:00:00Z");
+  const out = [];
+  for (const v of vehicles) {
+    if (v.outOfService) continue;
+    const papers = [
+      ["licence", "Licence de transport", v.transportLicenseExpiry],
+      ["carte", "Carte de taxi", v.taxiCardExpiry]
+    ];
+    for (const [paper, label, expiry] of papers) {
+      if (!expiry) continue;
+      const days = Math.round((Date.parse(expiry + "T00:00:00Z") - t) / 864e5);
+      if (days <= within) out.push({ vehicleId: v.id, plate: v.plate, paper, label, expiry, expired: days < 0, days });
+    }
+  }
+  return out.sort((a, b) => a.days - b.days);
+}
+
 // src/domain/currency.ts
 var CURRENCIES = {
   XOF: { code: "XOF", label: "FCFA", name: "Franc CFA d’Afrique de l’Ouest (FCFA)", step: 100, saasRate: 1, saasStep: 1, onlinePayment: true },
@@ -564,6 +598,17 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
       roles: FLEET,
       title: a.daysLeft < 0 ? `${what} expirée : ${vLabel(a.vehicleId)}` : `${what} à renouveler : ${vLabel(a.vehicleId)}`,
       detail: a.daysLeft < 0 ? `Expirée depuis le ${dmy(a.date)}. Ne pas louer ce véhicule avant renouvellement.` : a.daysLeft === 0 ? `Expire aujourd’hui (${dmy(a.date)}).` : `Expire le ${dmy(a.date)}, dans ${a.daysLeft} jour${a.daysLeft > 1 ? "s" : ""}.`
+    });
+  }
+  for (const a of transportPaperAlerts(input.vehicles, now, 30)) {
+    out.push({
+      id: `transport:${a.vehicleId}:${a.paper}`,
+      kind: "document",
+      level: a.days <= 7 ? "urgent" : "attention",
+      link: `/vehicules/${a.vehicleId}`,
+      roles: FLEET,
+      title: a.expired ? `${a.label} expirée : ${vLabel(a.vehicleId)}` : `${a.label} à renouveler : ${vLabel(a.vehicleId)}`,
+      detail: a.expired ? `Expirée depuis le ${dmy(a.expiry)}. Le chauffeur ne doit pas rouler pour une plateforme avant renouvellement.` : a.days === 0 ? `Expire aujourd’hui (${dmy(a.expiry)}).` : `Expire le ${dmy(a.expiry)}, dans ${a.days} jour${a.days > 1 ? "s" : ""}.`
     });
   }
   for (const m of input.maintenances) {
