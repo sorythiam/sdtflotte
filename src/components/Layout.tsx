@@ -1,3 +1,4 @@
+import { Copilot } from './Copilot';
 import { FeedbackDialog } from './FeedbackDialog';
 import { AccountMenu } from './AccountMenu';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -222,6 +223,7 @@ export function Layout() {
             </Suspense>
           )}
         </main>
+        {!locked && <Copilot />}
       </div>
 
       {/* Téléphone : barre du bas */}

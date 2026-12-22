@@ -11,6 +11,8 @@ import {
   type NewVehicle,
 } from '../domain/importer';
 import { useData } from '../state/DataContext';
+import { importRowsToSheet } from '../domain/ai';
+import { toAiImage } from './Copilot';
 import { ErrorBox, Modal } from './ui';
 
 type Kind = 'vehicles' | 'clients';
@@ -34,6 +36,9 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [pasted, setPasted] = useState('');
+  const [reading, setReading] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
 
   async function downloadTemplate() {
     const writeXlsxFile = (await import('write-excel-file/browser')).default;
@@ -59,7 +64,38 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
     if (!file) return;
     setFileName(file.name);
     try {
-      const sheet = await readFile(file);
+      review(await readFile(file));
+    } catch (err) {
+      setError((err as Error).message || 'Fichier illisible.');
+    }
+  }
+
+  // Copilote : photo du cahier (jusqu'à 4 pages) ou liste copiée, relue avant import comme un fichier.
+  async function fromCopilot(files: FileList | null) {
+    setError(null);
+    setResult(null);
+    setAiSummary(null);
+    const list = Array.from(files ?? []).slice(0, 4);
+    if (!list.length && !pasted.trim()) return setError('Ajoutez une photo du cahier ou collez la liste.');
+    setReading(true);
+    try {
+      const images = await Promise.all(list.map(toAiImage));
+      const hint = kind === 'vehicles' ? `Catégories acceptées : ${data.rates.map((r) => r.category).join(', ')}.\n` : '';
+      const res = await store.aiAssist({ mode: 'import', importKind: kind, images, text: (hint + pasted).trim() || undefined, today: new Date().toISOString().slice(0, 10) });
+      if (res.error || !res.imported) throw new Error(res.error ?? 'Rien n’a pu être lu.');
+      setAiSummary(res.imported.summary || null);
+      setFileName(list.length ? `${list.length} photo(s) lue(s) par le copilote` : 'Liste lue par le copilote');
+      review(importRowsToSheet(kind, res.imported.rows));
+      if (res.logId) void store.aiOutcome(res.logId, res.imported.rows.length ? 'partiel' : 'ignore', res.imported.rows.length).catch(() => undefined);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function review(sheet: Cell[][]) {
+    {
       const r =
         kind === 'vehicles'
           ? parseVehicles(sheet, {
@@ -70,8 +106,6 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
             })
           : parseClients(sheet, { existingPhones: data.clients.map((c) => c.phone) });
       setResult(r);
-    } catch (err) {
-      setError((err as Error).message || 'Fichier illisible.');
     }
   }
 
@@ -119,6 +153,25 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
         </label>
         {fileName && <span className="small muted">{fileName}</span>}
       </div>
+
+      <details className="cp-import">
+        <summary><strong>✦ Pas de fichier ? Photo du cahier ou liste WhatsApp</strong></summary>
+        <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
+          <p className="small muted" style={{ margin: 0 }}>Le copilote recopie les {L.many} de votre cahier (jusqu’à 4 pages) ou d’une liste collée. Vous relisez le bilan avant d’importer.</p>
+          <label className="field">Liste copiée (facultatif)
+            <textarea rows={3} maxLength={6000} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder={kind === 'vehicles' ? 'Hilux DK-1234-AB diesel 2021…' : 'Awa Diop 77 123 45 67…'} />
+          </label>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <label className="btn" style={{ cursor: 'pointer' }}>
+              📷 Photos du cahier
+              <input type="file" accept="image/*,application/pdf" multiple className="sr-only" disabled={reading} onChange={(e) => { const f = e.target.files; void fromCopilot(f); e.target.value = ''; }} />
+            </label>
+            <button type="button" className="btn" disabled={reading || !pasted.trim()} onClick={() => void fromCopilot(null)}>Lire la liste</button>
+            {reading && <span className="small muted" role="status">Le copilote lit…</span>}
+          </div>
+        </div>
+      </details>
+      {aiSummary && <div className="notice small">{aiSummary}</div>}
 
       {result && result.missingColumns.length > 0 && (
         <div className="error" role="alert">

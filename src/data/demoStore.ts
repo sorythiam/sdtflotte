@@ -1,3 +1,5 @@
+import type { AiRequest, AiResponse } from '../domain/ai';
+import { demoAssist } from '../domain/aiDemo';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry } from '../domain/currency';
 import { categoryPhotos } from '../domain/photos';
@@ -652,6 +654,20 @@ export class DemoStore implements Store {
 
   /** Démo : aucun e-mail n'est envoyé. */
   async notifyFleet(): Promise<void> {}
+
+  /** Démo : copilote à règles simples, sans appel au modèle. */
+  async aiAssist(req: Omit<AiRequest, 'orgId'>): Promise<AiResponse> {
+    await new Promise((r) => setTimeout(r, 300));
+    const db = this.state.db;
+    return demoAssist({ ...req, orgId: 'demo' }, {
+      vehicles: db.vehicles.filter((v) => !v.outOfService).map((v) => ({ id: v.id, plate: v.plate, brand: v.brand, model: v.model, mileage: v.mileage })),
+      drivers: db.drivers.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, phone: d.phone })),
+      clients: db.clients.map((c) => ({ id: c.id, name: c.name, phone: c.phone })),
+      contracts: db.vtc_contracts.filter((c) => c.status === 'actif' || c.status === 'suspendu').map((c) => ({ id: c.id, number: c.number, driverId: c.driverId, vehicleId: c.vehicleId, dailyAmount: c.dailyAmount })),
+    });
+  }
+
+  async aiOutcome(): Promise<void> {}
 
   async cancelVehicleRequest(id: string): Promise<void> {
     const req = this.state.db.vehicle_requests.find((r) => r.id === id);

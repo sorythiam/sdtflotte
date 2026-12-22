@@ -1,3 +1,4 @@
+import type { AiRequest, AiResponse } from '../domain/ai';
 import type { FleetMode } from '../domain/fleetInterne';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
@@ -241,6 +242,22 @@ export class SupabaseStore implements Store {
 
   async notifyFleet(requestId: string, event: 'nouvelle' | 'validee' | 'refusee' | 'affectee'): Promise<void> {
     await this.sb.functions.invoke('fleet-notify', { body: { requestId, event } }).catch(() => undefined);
+  }
+
+  async aiAssist(req: Omit<AiRequest, 'orgId'>): Promise<AiResponse> {
+    if (!this.orgId) throw new Error('Session expirée');
+    const { data, error } = await this.sb.functions.invoke('ai-assist', { body: { ...req, orgId: this.orgId } });
+    if (error) {
+      // Message lisible renvoyé par la fonction (quota atteint, photo manquante…)
+      const ctx = (error as { context?: Response }).context;
+      const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+      throw new Error((body as AiResponse | null)?.error ?? 'Le copilote est indisponible pour le moment. La saisie manuelle reste possible.');
+    }
+    return data as AiResponse;
+  }
+
+  async aiOutcome(logId: string, outcome: 'accepte' | 'corrige' | 'partiel' | 'ignore', accepted: number): Promise<void> {
+    await this.sb.rpc('ai_set_outcome', { p_id: logId, p_outcome: outcome, p_accepted: accepted });
   }
 
   async cancelVehicleRequest(id: string): Promise<void> {

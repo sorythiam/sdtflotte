@@ -143,23 +143,27 @@ function NewReservation({ onClose }: { onClose: () => void }) {
   const { data, store, refresh, toast, now } = useData();
   const billing = useBilling();
   const nav = useNavigate();
+  // Préremplissage (copilote) : ?vehicule=&client=&debut=AAAA-MM-JJTHH:MM&fin=&chauffeur=1&note=
+  const [pre] = useSearchParams();
+  const known = (id: string | null, list: { id: string }[]) => (id && list.some((x) => x.id === id) ? id : '');
+  const stamp = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? s : null);
   const defStart = new Date(now);
   defStart.setHours(defStart.getHours() + 1, 0, 0, 0);
   const defEnd = new Date(defStart.getTime() + 3 * 86400000);
   const [formula, setFormula] = useState<Formula>('jour');
-  const [start, setStart] = useState(toLocalInput(defStart.toISOString()));
-  const [end, setEnd] = useState(toLocalInput(defEnd.toISOString()));
+  const [start, setStart] = useState(stamp(pre.get('debut')) ?? toLocalInput(defStart.toISOString()));
+  const [end, setEnd] = useState(stamp(pre.get('fin')) ?? toLocalInput(defEnd.toISOString()));
   const [passengers, setPassengers] = useState('');
-  const [vehicleId, setVehicleId] = useState('');
+  const [vehicleId, setVehicleId] = useState(() => known(pre.get('vehicule'), data.vehicles));
   const [packageId, setPackageId] = useState('');
-  const [clientId, setClientId] = useState('');
-  const [withDriver, setWithDriver] = useState(false);
+  const [clientId, setClientId] = useState(() => known(pre.get('client'), data.clients));
+  const [withDriver, setWithDriver] = useState(pre.get('chauffeur') === '1');
   const [driverId, setDriverId] = useState('');
   const [missionFees, setMissionFees] = useState('');
   const [fuelIncluded, setFuelIncluded] = useState(false);
   const [itinerary, setItinerary] = useState('');
   const [crossBorder, setCrossBorder] = useState('');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState((pre.get('note') ?? '').slice(0, 300));
   const [flight, setFlight] = useState<FlightValue>(NO_FLIGHT);
   const [extra, setExtra] = useState<{ vehicleId: string; driverId: string }[]>([]); // dossier de groupe
   const [groupLabel, setGroupLabel] = useState('');
