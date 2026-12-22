@@ -140,7 +140,7 @@ function App() {
   usePrefetchPages(!!session);
   if (pathname === '/nouveau-mot-de-passe') return <NewPassword />;
   // yoonfleet.com/tourisme : la page d'accueil ouverte sur la section tourisme (lien des publicités dédiées).
-  if (/^\/tourisme\/?$/.test(pathname)) return <Landing />;
+  if (/^\/(tourisme|entreprises)\/?$/.test(pathname)) return <Landing />;
   if (pub) return <Suspense fallback={<Loading />}><PublicBooking slug={pub[1].toLowerCase()} /></Suspense>;
   // Espace client d'une réservation : le lien envoyé par WhatsApp suffit.
   const portal = pathname.match(/^\/c\/([a-f0-9]{64})\/?$/);

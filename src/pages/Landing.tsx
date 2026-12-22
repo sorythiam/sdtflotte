@@ -25,6 +25,13 @@ const VTC_PAINS: Pain[] = [
   { pain: 'La location-vente tenue au cahier', answer: 'La part du véhicule déjà payée, la date de fin au rythme réel du chauffeur, la caution et les pénalités de retard, calculées pour vous.' },
 ];
 
+const COMPANY_PAINS: Pain[] = [
+  { pain: 'Qui a pris le véhicule, et pour quoi ?', answer: 'Chaque employé demande un véhicule en ligne, son responsable valide, le gestionnaire de parc affecte. Plus de clés données sans trace.' },
+  { pain: 'Un carnet de bord que personne ne tient', answer: 'Départ et retour notés en un clic, avec le kilométrage, la destination et le motif. Export prêt pour l’audit ou le bailleur.' },
+  { pain: 'Le carburant qui part sans explication', answer: 'Chaque plein avec son ticket en photo, la consommation de chaque véhicule et l’import des relevés de cartes carburant.' },
+  { pain: 'Combien coûte la flotte à chaque service ?', answer: 'Carburant, entretien et dépenses répartis par service ou par projet financé, comparés au budget de chacun.' },
+];
+
 const TOURISM_PAINS: Pain[] = [
   { pain: 'Une excursion, quinze clients, quinze factures', answer: 'Vendez vos excursions à la place, au tarif adulte et enfant ou au prix unique. Chaque client reçoit sa propre facture.' },
   { pain: 'Des navettes aéroport à moitié vides', answer: 'Yoon Fleet vous propose de regrouper dans le même véhicule les clients dont les vols arrivent à la même heure.' },
@@ -47,8 +54,8 @@ export function Landing() {
   useEffect(() => {
     document.title = 'Yoon Fleet · N°1 de la gestion de flotte et de la location de véhicules';
     // yoonfleet.com/vtc et /tourisme (liens des publicités dédiées) : la page s'ouvre sur la bonne section.
-    const target = window.location.pathname.match(/^\/(vtc|tourisme)\/?$/)?.[1] ?? window.location.hash.slice(1);
-    if (target === 'vtc' || target === 'tourisme') window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }), 50);
+    const target = window.location.pathname.match(/^\/(vtc|tourisme|entreprises)\/?$/)?.[1] ?? window.location.hash.slice(1);
+    if (target === 'vtc' || target === 'tourisme' || target === 'entreprises') window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }), 50);
     const utm = utmFrom(window.location.search);
     try {
       if (utm) sessionStorage.setItem('yoonfleet-utm', utm);
@@ -72,6 +79,7 @@ export function Landing() {
         <nav aria-label="Sections">
           <a href="#fonctions">Fonctionnalités</a>
           <a href="#vtc">VTC</a>
+          <a href="#entreprises">Entreprises</a>
           <a href="#tourisme">Tourisme</a>
           <a href="#tarifs">Tarifs</a>
           <a href="#questions">FAQs</a>
@@ -101,7 +109,7 @@ export function Landing() {
         </section>
 
         <section className="lp-proof" aria-label="Pour qui">
-          <p><strong>Pour les loueurs, les propriétaires de VTC et les agences de tourisme</strong>, avec ou sans chauffeur. <a href="#vtc">VTC</a> · <a href="#tourisme">Excursions et navettes</a></p>
+          <p><strong>Pour les loueurs, les propriétaires de VTC, les entreprises et ONG, et les agences de tourisme.</strong> <a href="#vtc">VTC</a> · <a href="#entreprises">Flotte d’entreprise</a> · <a href="#tourisme">Excursions et navettes</a></p>
         </section>
 
         <section id="fonctions" className="lp-section">
@@ -125,6 +133,18 @@ export function Landing() {
           pains={VTC_PAINS}
           cta="Essayer avec mes chauffeurs"
           trial={trial}
+          wa={wa}
+        />
+
+        <Band
+          id="entreprises"
+          tone="light"
+          tag="Nouveau · Entreprises, ONG, institutions"
+          title="La flotte de votre entreprise, sous contrôle."
+          sub="Vos véhicules ne se louent pas, ils servent à vos équipes : demandes validées, carnet de bord tenu, coûts suivis par service et par projet."
+          pains={COMPANY_PAINS}
+          cta="Essayer pour mon entreprise"
+          trial="/?essai=1&mode=entreprise"
           wa={wa}
         />
 
@@ -216,7 +236,7 @@ export function Landing() {
 }
 
 /** Bande d'un métier à part (VTC, tourisme) sur la page d'accueil. */
-function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string; tone: 'dark' | 'ocre'; tag: string; title: string; sub: string; pains: Pain[]; cta: string; trial: string; wa: string | null | undefined }) {
+function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string; tone: 'dark' | 'ocre' | 'light'; tag: string; title: string; sub: string; pains: Pain[]; cta: string; trial: string; wa: string | null | undefined }) {
   return (
     <section id={id} className={`lp-band lp-band-${tone}`} aria-labelledby={`${id}-titre`}>
       <div className="lp-band-in">
@@ -233,7 +253,7 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
         </div>
         <div className="lp-cta">
           <a href={trial} onClick={() => trackTrialClick(id)} className="btn btn-primary">{cta}</a>
-          {wa && <a href={wa} className={`btn ${tone === 'dark' ? 'btn-on-dark' : 'btn-on-ocre'}`} target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
+          {wa && <a href={wa} className={`btn ${tone === 'dark' ? 'btn-on-dark' : tone === 'ocre' ? 'btn-on-ocre' : ''}`} target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
         </div>
       </div>
     </section>

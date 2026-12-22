@@ -162,10 +162,12 @@ test('la page d’accueil mène à l’inscription, qui demande le nom et le Wha
   await page.evaluate(() => localStorage.clear());
   await page.goto('/?utm_source=facebook&utm_campaign=lancement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre flotte, sur la bonne route.');
-  await expect(page.getByText('Pour les loueurs, les propriétaires de VTC et les agences de tourisme')).toBeVisible();
+  await expect(page.getByText('Pour les loueurs, les propriétaires de VTC, les entreprises et ONG, et les agences de tourisme.')).toBeVisible();
   await expect(page.locator('#fonctions .lp-card')).toHaveCount(4);
   await expect(page.locator('#tourisme .lp-card')).toHaveCount(4);
   await expect(page.locator('#vtc .lp-card')).toHaveCount(4);
+  await expect(page.locator('#entreprises .lp-card')).toHaveCount(4);
+  await expect(page.locator('#entreprises').getByRole('link', { name: 'Essayer pour mon entreprise' })).toHaveAttribute('href', '/?essai=1&mode=entreprise');
   await page.goto('/vtc');
   await expect(page.getByRole('heading', { name: 'Vos chauffeurs versent, vous le voyez.' })).toBeInViewport();
   await page.goto('/tourisme');

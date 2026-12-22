@@ -845,3 +845,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .budget-bar span { display: block; height: 100%; background: var(--success); }
 .budget-bar span.near { background: var(--ocre); }
 .budget-bar span.over { background: var(--danger); }
+.lp-band-light { background: #fff; color: var(--ink); }
+.lp-band-light h2 { color: var(--ink); }
+.lp-band-light .lp-sub { color: var(--ink-muted); }
+.lp-band-light .lp-tag { background: var(--atlantique); color: var(--sable); }
+.lp-band-light .lp-card { background: var(--sable); }

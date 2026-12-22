@@ -16,7 +16,7 @@ export function Login() {
   const [tab, setTab] = useState<'login' | 'signup' | 'join'>(invited ? 'join' : fromAd ? 'signup' : 'login');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
-  const [fleetMode, setFleetMode] = useState<'location' | 'interne'>('location');
+  const [fleetMode, setFleetMode] = useState<'location' | 'interne'>(params.get('mode') === 'entreprise' ? 'interne' : 'location');
   const [waOptin, setWaOptin] = useState(false);
   const [email, setEmail] = useState(params.get('email') ?? '');
   const [password, setPassword] = useState('');
