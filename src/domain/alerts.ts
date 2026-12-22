@@ -1,3 +1,4 @@
+import { transportPaperAlerts } from './vtcPlus';
 import { departureAlerts, type Departure, type DepartureBooking, type DeparturePayment } from './departures';
 import type { Invoice } from './billing';
 import { cur } from './currency';
@@ -215,6 +216,18 @@ export function buildAlerts(input: AlertInput, now: Date, offsetMin = -now.getTi
       detail: a.daysLeft < 0
         ? `Expirée depuis le ${dmy(a.date)}. Ne pas louer ce véhicule avant renouvellement.`
         : a.daysLeft === 0 ? `Expire aujourd’hui (${dmy(a.date)}).` : `Expire le ${dmy(a.date)}, dans ${a.daysLeft} jour${a.daysLeft > 1 ? 's' : ''}.`,
+    });
+  }
+
+  // Papiers de transport (VTC, taxi) : licence et carte professionnelle.
+  for (const a of transportPaperAlerts(input.vehicles, now, 30)) {
+    out.push({
+      id: `transport:${a.vehicleId}:${a.paper}`, kind: 'document',
+      level: a.days <= 7 ? 'urgent' : 'attention', link: `/vehicules/${a.vehicleId}`, roles: FLEET,
+      title: a.expired ? `${a.label} expirée : ${vLabel(a.vehicleId)}` : `${a.label} à renouveler : ${vLabel(a.vehicleId)}`,
+      detail: a.expired
+        ? `Expirée depuis le ${dmy(a.expiry)}. Le chauffeur ne doit pas rouler pour une plateforme avant renouvellement.`
+        : a.days === 0 ? `Expire aujourd’hui (${dmy(a.expiry)}).` : `Expire le ${dmy(a.expiry)}, dans ${a.days} jour${a.days > 1 ? 's' : ''}.`,
     });
   }
 

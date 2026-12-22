@@ -5,7 +5,7 @@ import { parseCsv, type Cell, type ImportResult } from '../domain/importer';
 import { useData } from '../state/DataContext';
 import { ErrorBox, Modal } from './ui';
 
-async function readFile(file: File): Promise<Cell[][]> {
+export async function readSheetFile(file: File): Promise<Cell[][]> {
   if (/\.csv$/i.test(file.name) || file.type === 'text/csv') return parseCsv(await file.text());
   if (!/\.xlsx$/i.test(file.name)) throw new Error('Format non reconnu : utilisez le relevé en Excel (.xlsx) ou CSV.');
   const { readSheet } = await import('read-excel-file/browser');
@@ -37,7 +37,7 @@ export function FuelImportDialog({ onClose }: { onClose: () => void }) {
     if (!file) return;
     setFileName(file.name);
     try {
-      const sheet = await readFile(file);
+      const sheet = await readSheetFile(file);
       setResult(parseFuelStatement(sheet, { vehicles: data.vehicles, cards: data.fuel_cards, expenses: data.expenses, today: now.toISOString().slice(0, 10) }));
     } catch (err) {
       setError((err as Error).message || 'Fichier illisible.');

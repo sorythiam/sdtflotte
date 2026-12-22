@@ -173,6 +173,8 @@ export class DemoStore implements Store {
         st.db.reservation_groups ??= [];
         if (!st.db.departures) Object.assign(st.db, { departures: [], departure_bookings: [], departure_payments: [] });
         if (!st.db.vehicle_requests) Object.assign(st.db, { org_units: [], vehicle_requests: [], vehicle_trips: [] });
+        st.db.vehicle_owners ??= [];
+        st.db.owner_payouts ??= [];
         st.org.bookingSlug ??= 'sdt-demo';
         st.org.bookingEnabled ??= true;
         return st;

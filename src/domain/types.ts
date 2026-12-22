@@ -51,6 +51,11 @@ export interface Vehicle {
   vin?: string | null; // numéro de châssis
   documents?: VehicleDocuments; // scans dans l'espace privé
   createdAt?: string; // entrée dans la flotte (rempli par la base)
+  ownerId?: string | null; // propriétaire investisseur (gestion pour compte)
+  transportLicense?: string | null; // autorisation ou licence de transport
+  transportLicenseExpiry?: string | null;
+  taxiCard?: string | null; // carte de taxi / carte professionnelle
+  taxiCardExpiry?: string | null;
 }
 
 export type VehicleDocSlot = 'carteGrise' | 'assurance' | 'visiteTechnique' | 'autre';
@@ -66,7 +71,21 @@ export interface Driver {
   active: boolean;
   notes: string | null;
   createdAt: string;
+  // dossier du chauffeur
+  idNumber?: string | null; // pièce d'identité (CNI, passeport)
+  idExpiry?: string | null;
+  address?: string | null;
+  emergencyName?: string | null;
+  emergencyPhone?: string | null;
+  guarantorName?: string | null;
+  guarantorPhone?: string | null;
+  guarantorId?: string | null;
+  guarantorRelation?: string | null;
+  documents?: DriverDocuments;
 }
+
+export type DriverDocSlot = 'piece' | 'permis' | 'garantPiece' | 'engagement' | 'autre';
+export type DriverDocuments = Partial<Record<DriverDocSlot, string>>;
 
 /** Forfait à prix fixe (transfert, excursion), toujours avec chauffeur. */
 export interface Package {
@@ -392,7 +411,14 @@ export interface VtcContract {
   createdAt: string;
   lateFee?: number; // pénalité par jour de retard au-delà de la tolérance, 0 = aucune
   graceDays?: number; // jours de retard tolérés avant pénalité
+  shift?: VtcShift | null; // équipe quand plusieurs chauffeurs se partagent le véhicule
+  signedAt?: string | null;
+  driverSignature?: string | null; // adresse de l'image dans l'espace privé
+  guarantorSignature?: string | null;
+  ownerSignature?: string | null;
 }
+
+export type VtcShift = 'jour' | 'nuit' | 'relais';
 
 export type VtcAdjustmentKind = 'jour_offert' | 'avance' | 'remise' | 'retenue_caution';
 
@@ -421,6 +447,35 @@ export interface VtcPayment {
   collectedBy?: string | null; // qui a reçu l'argent (caisse de l'encaisseur)
   handedAt?: string | null; // remis au propriétaire (espèces)
   handedBy?: string | null;
+  importRef?: string | null; // transaction d'un relevé Wave / Orange Money importé
+}
+
+export type CommissionKind = 'pourcentage' | 'forfait';
+
+/** Investisseur qui confie ses véhicules au gestionnaire. */
+export interface VehicleOwner {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  commissionKind: CommissionKind;
+  commissionRate: number; // % des recettes, ou forfait par véhicule et par mois
+  payoutMethod: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+/** Somme reversée au propriétaire, enregistrée par le gestionnaire. */
+export interface OwnerPayout {
+  id: string;
+  ownerId: string;
+  paidOn: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  periodLabel: string | null;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface Tables {
@@ -454,6 +509,8 @@ export interface Tables {
   org_units: import('./fleetInterne').OrgUnit;
   vehicle_requests: import('./fleetInterne').VehicleRequest;
   vehicle_trips: import('./fleetInterne').VehicleTrip;
+  vehicle_owners: VehicleOwner;
+  owner_payouts: OwnerPayout;
 }
 export type TableName = keyof Tables;
 

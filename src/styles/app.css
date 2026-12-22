@@ -850,3 +850,17 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .lp-band-light .lp-sub { color: var(--ink-muted); }
 .lp-band-light .lp-tag { background: var(--atlantique); color: var(--sable); }
 .lp-band-light .lp-card { background: var(--sable); }
+
+/* Dossier chauffeur, propriétaires, relevés */
+.dossier-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 900px) { .dossier-split { grid-template-columns: 1fr; } }
+.dossier-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.dossier-list li { padding-bottom: var(--space-3); border-bottom: 1px solid var(--sable-line); }
+.dossier-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.owner-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3); }
+.owner-cards a { display: block; padding: var(--space-4); border: 1px solid var(--sable-line); border-radius: 10px; color: inherit; text-decoration: none; background: var(--surface-card); }
+.owner-cards a:hover { border-color: var(--ink); }
+.imp-row-ok td:first-child { border-left: 3px solid var(--success); }
+.imp-row-inconnu td:first-child { border-left: 3px solid var(--ocre-text); }
+.imp-row-doublon { opacity: 0.55; }
+.ct-sig-pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }

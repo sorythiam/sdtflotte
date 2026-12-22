@@ -42,6 +42,9 @@ const pages = {
   Drivers: () => import('./pages/Drivers'),
   Vtc: () => import('./pages/Vtc'),
   VtcDetail: () => import('./pages/VtcDetail'),
+  VtcContractPaper: () => import('./pages/VtcContractPaper'),
+  Owners: () => import('./pages/Owners'),
+  DriverDetail: () => import('./pages/DriverDetail'),
   AuditLog: () => import('./pages/AuditLog'),
   ClientDetail: () => import('./pages/ClientDetail'),
   Team: () => import('./pages/Team'),
@@ -81,6 +84,10 @@ const VehicleDetail = lazy(() => pages.VehicleDetail().then((m) => ({ default: m
 const Drivers = lazy(() => pages.Drivers().then((m) => ({ default: m.Drivers })));
 const Vtc = lazy(() => pages.Vtc().then((m) => ({ default: m.Vtc })));
 const VtcDetail = lazy(() => pages.VtcDetail().then((m) => ({ default: m.VtcDetail })));
+const VtcContractPaper = lazy(() => pages.VtcContractPaper().then((m) => ({ default: m.VtcContractPaper })));
+const Owners = lazy(() => pages.Owners().then((m) => ({ default: m.Owners })));
+const OwnerDetail = lazy(() => pages.Owners().then((m) => ({ default: m.OwnerDetail })));
+const DriverDetail = lazy(() => pages.DriverDetail().then((m) => ({ default: m.DriverDetail })));
 const AuditLog = lazy(() => pages.AuditLog().then((m) => ({ default: m.AuditLog })));
 const ClientDetail = lazy(() => pages.ClientDetail().then((m) => ({ default: m.ClientDetail })));
 const Team = lazy(() => pages.Team().then((m) => ({ default: m.Team })));
@@ -197,8 +204,12 @@ function App() {
         <Route path="vehicules" element={<Vehicles />} />
         <Route path="vehicules/:id" element={<VehicleDetail />} />
         <Route path="chauffeurs" element={<Drivers />} />
+        <Route path="chauffeurs/:id" element={<DriverDetail />} />
         <Route path="vtc" element={<VtcGate><Vtc /></VtcGate>} />
+        <Route path="vtc/proprietaires" element={<VtcGate><Owners /></VtcGate>} />
+        <Route path="vtc/proprietaires/:id" element={<VtcGate><OwnerDetail /></VtcGate>} />
         <Route path="vtc/:id" element={<VtcGate><VtcDetail /></VtcGate>} />
+        <Route path="vtc/:id/contrat" element={<VtcGate><VtcContractPaper /></VtcGate>} />
         <Route path="clients" element={<Clients />} />
         <Route path="clients/:id" element={<ClientDetail />} />
         <Route path="maintenance" element={<Maintenance />} />

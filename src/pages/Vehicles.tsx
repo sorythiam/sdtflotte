@@ -106,7 +106,7 @@ export function Vehicles() {
 }
 
 export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, store, refresh, toast } = useData();
+  const { data, store, refresh, toast, session } = useData();
   const existing = data.vehicles.find((v) => v.id === id);
   const categories = data.rates.map((r) => r.category);
   const [f, setF] = useState<Omit<Vehicle, 'id'>>(
@@ -205,6 +205,26 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           <label className="field">Vignette jusqu’au<input type="date" value={f.vignetteExpiry ?? ''} onChange={(e) => set('vignetteExpiry', e.target.value || null)} /></label>
           <label className="field">Numéro de châssis<input value={f.vin ?? ''} maxLength={40} onChange={(e) => set('vin', e.target.value.toUpperCase() || null)} placeholder="17 caractères (VIN)" /></label>
         </div>
+        {session?.org.fleetMode !== 'interne' && (
+          <fieldset className="form-group stack">
+            <legend>Transport de personnes et propriétaire</legend>
+            <div className="grid-2">
+              <label className="field">Licence de transport n°<input maxLength={40} value={f.transportLicense ?? ''} onChange={(e) => set('transportLicense', e.target.value || null)} /></label>
+              <label className="field">Licence valable jusqu’au<input type="date" value={f.transportLicenseExpiry ?? ''} onChange={(e) => set('transportLicenseExpiry', e.target.value || null)} /></label>
+              <label className="field">Carte de taxi n°<input maxLength={40} value={f.taxiCard ?? ''} onChange={(e) => set('taxiCard', e.target.value || null)} /></label>
+              <label className="field">Carte valable jusqu’au<input type="date" value={f.taxiCardExpiry ?? ''} onChange={(e) => set('taxiCardExpiry', e.target.value || null)} /></label>
+              {data.vehicle_owners.length > 0 && (
+                <label className="field">Propriétaire
+                  <select value={f.ownerId ?? ''} onChange={(e) => set('ownerId', e.target.value || null)}>
+                    <option value="">Votre entreprise</option>
+                    {data.vehicle_owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+            <span className="hint">Licence et carte : alertes avant échéance, et reprises dans le contrat écrit du chauffeur VTC.</span>
+          </fieldset>
+        )}
         <fieldset className="form-group stack">
           <legend>Capacité</legend>
           <div className="grid-2">

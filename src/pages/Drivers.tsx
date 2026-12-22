@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { dateLong, dateShort } from '../domain/format';
 import { isActive } from '../domain/rules';
 import { ABSENCE_LABEL, driverDay, weekDays, type AbsenceKind } from '../domain/drivers';
 import type { Driver } from '../domain/types';
 import { useData } from '../state/DataContext';
+import { dossierGaps } from '../domain/vtcPlus';
 
 const wdFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
 
@@ -14,6 +15,7 @@ export function Drivers() {
   const { data, now, can } = useData();
   const [editing, setEditing] = useState<string | null>(null);
   const editable = can('direction', 'agent');
+  const go = useNavigate();
   const today = now.toISOString().slice(0, 10);
   const list = data.drivers.slice().sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
   const [params, setParams] = useSearchParams();
@@ -48,8 +50,8 @@ export function Drivers() {
                   const away = data.driver_absences.filter((a) => a.driverId === d.id && a.endDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
                   const soon = d.licenseExpiry && !expired && Date.parse(d.licenseExpiry) - now.getTime() < 30 * 86400000;
                   return (
-                    <tr key={d.id} className={editable ? 'clickable' : undefined} onClick={() => editable && setEditing(d.id)} style={d.active ? undefined : { opacity: 0.55 }}>
-                      <td><strong>{d.name}</strong><br /><span className="muted">{d.phone}</span></td>
+                    <tr key={d.id} className="clickable" onClick={() => go(`/chauffeurs/${d.id}`)} style={d.active ? undefined : { opacity: 0.55 }}>
+                      <td><Link to={`/chauffeurs/${d.id}`} onClick={(e) => e.stopPropagation()}><strong>{d.name}</strong></Link><br /><span className="muted">{d.phone}</span>{dossierGaps(d).length > 0 && data.vtc_contracts.some((c) => c.driverId === d.id && c.status === 'actif') && <><br /><span className="small" style={{ color: 'var(--ocre-text)' }}>Dossier incomplet</span></>}</td>
                       <td>
                         {d.licenseCategory ? `Catégorie ${d.licenseCategory}` : '—'}
                         {d.licenseExpiry && (
@@ -145,7 +147,7 @@ function DriverForm({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 /** Absences d'un chauffeur : il ne peut pas être affecté sur ces dates. */
-function Absences({ driverId }: { driverId: string }) {
+export function Absences({ driverId }: { driverId: string }) {
   const { data, store, refresh, toast, now } = useData();
   const today = now.toISOString().slice(0, 10);
   const mine = data.driver_absences.filter((a) => a.driverId === driverId && a.endDate >= today).sort((a, b) => a.startDate.localeCompare(b.startDate));

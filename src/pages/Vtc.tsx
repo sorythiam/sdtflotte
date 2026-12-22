@@ -2,19 +2,22 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ReceiptsModal, VtcCash, VtcToday } from './VtcTools';
+import { MoneyImportDialog } from '../components/MoneyImportDialog';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { money } from '../domain/format';
 import { isActive, overlaps } from '../domain/rules';
-import type { PaymentMethod, VtcContract, VtcFormula, VtcPayment } from '../domain/types';
+import type { PaymentMethod, VtcContract, VtcFormula, VtcPayment, VtcShift } from '../domain/types';
 import { DAYS_FR, defaultCharges, nextVtcNumber, PLATFORMS, regularityGrade, reminderText, VTC_CHARGES, vtcBalance } from '../domain/vtc';
 import { useData } from '../state/DataContext';
+import { freeShifts, shiftClash, SHIFT_LABEL, SHIFT_SHORT, vehicleCrew } from '../domain/vtcPlus';
 import { methodLabel } from './ReservationDetail';
 
 /** Chauffeurs VTC : l'écran du matin du propriétaire. */
 export function Vtc() {
   const { data, now, can, session } = useData();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [params, setParams] = useSearchParams();
@@ -43,7 +46,11 @@ export function Vtc() {
           <h1>Chauffeurs VTC</h1>
           <p className="muted small">Véhicules confiés à des chauffeurs contre un versement chaque jour travaillé, en location simple ou en location-vente.</p>
         </div>
-        {editable && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouveau contrat VTC</button>}
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <Link className="btn" to="/vtc/proprietaires">Propriétaires{data.vehicle_owners.length ? ` (${data.vehicle_owners.length})` : ''}</Link>
+          {can('direction', 'agent', 'comptable') && <button className="btn" onClick={() => setImporting(true)}>Importer un relevé Wave / OM</button>}
+          {editable && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouveau contrat VTC</button>}
+        </div>
       </header>
 
       <div className="tabs" role="tablist" aria-label="Vues">
@@ -82,7 +89,7 @@ export function Vtc() {
                     <strong>{d?.name ?? '—'}</strong>
                     <span style={{ color: b.balance > 0 ? 'var(--ink)' : 'var(--success)', fontWeight: 700 }}>{b.balance > 0 ? money(b.balance) : b.balance < 0 ? `+${money(-b.balance)}` : 'À jour'}</span>
                   </div>
-                  <span className="small muted">{v ? `${v.model} ${v.plate}` : ''} · {money(c.dailyAmount)}/jour{b.daysBehind > 0 ? ` · ${b.daysBehind} j de retard` : ''}{b.progress !== null ? ` · payé à ${Math.round(b.progress * 100)} %` : ''}</span>
+                  <span className="small muted">{v ? `${v.model} ${v.plate}` : ''}{c.shift ? ` · ${SHIFT_SHORT[c.shift].toLowerCase()}` : ''} · {money(c.dailyAmount)}/jour{b.daysBehind > 0 ? ` · ${b.daysBehind} j de retard` : ''}{b.progress !== null ? ` · payé à ${Math.round(b.progress * 100)} %` : ''}</span>
                 </Link>
                 <div className="row" style={{ gap: 6 }}>
                   {can('direction', 'agent', 'comptable') && c.status !== 'termine' && c.status !== 'transfere' && <button className="btn btn-sm btn-primary" onClick={() => setPaying(c.id)}>Versement</button>}
@@ -101,7 +108,7 @@ export function Vtc() {
                     <tr key={c.id} className="clickable" onClick={() => go(`/vtc/${c.id}`)}>
                       <td>
                         <Link to={`/vtc/${c.id}`} onClick={(e) => e.stopPropagation()}><strong>{d?.name ?? '—'}</strong></Link>
-                        <br /><span className="muted small">{c.number} · {c.formula === 'location_vente' ? 'location-vente' : 'versement'}{c.platform ? ` · ${c.platform}` : ''}{c.status !== 'actif' ? ` · ${c.status}` : ''}</span>
+                        <br /><span className="muted small">{c.number} · {c.formula === 'location_vente' ? 'location-vente' : 'versement'}{c.shift ? ` · ${SHIFT_SHORT[c.shift].toLowerCase()}` : ''}{c.platform ? ` · ${c.platform}` : ''}{c.status !== 'actif' ? ` · ${c.status}` : ''}</span>
                       </td>
                       <td>{v ? `${v.brand} ${v.model}` : '—'}<br /><span className="muted small">{v?.plate}</span></td>
                       <td className="right num">{money(c.dailyAmount)}</td>
@@ -137,6 +144,7 @@ export function Vtc() {
       </>)}
 
       {creating && <VtcContractForm onClose={() => setCreating(false)} />}
+      {importing && <MoneyImportDialog onClose={() => setImporting(false)} />}
       {paying && <VtcPaymentForm contractId={paying} onClose={() => setPaying(null)} />}
     </>
   );
@@ -221,14 +229,16 @@ export function VtcContractForm({ id, onClose }: { id?: string; onClose: () => v
   const [f, setF] = useState<Omit<VtcContract, 'id' | 'number' | 'createdAt'>>(
     existing ?? {
       vehicleId: '', driverId: '', formula: 'versement', platform: 'Yango', dailyAmount: 15000, restDays: [0], startDate: today, endDate: null,
-      caution: 100000, totalPrice: null, charges: defaultCharges(), status: 'actif', notes: null, lateFee: 0, graceDays: 2,
+      caution: 100000, totalPrice: null, charges: defaultCharges(), status: 'actif', notes: null, lateFee: 0, graceDays: 2, shift: null,
     },
   );
   const [newDriver, setNewDriver] = useState({ name: '', phone: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF({ ...f, [k]: v });
-  const takenVehicle = (vid: string) => data.vtc_contracts.find((c) => c.vehicleId === vid && c.status === 'actif' && c.id !== id);
+  const takenVehicle = (vid: string, shift: VtcShift | null | undefined = f.shift) => shiftClash(data.vtc_contracts, vid, shift, id);
+  const fullVehicle = (vid: string) => freeShifts(data.vtc_contracts, vid, id).length === 0;
+  const crewOn = (vid: string) => vehicleCrew(data.vtc_contracts, vid).filter((c) => c.id !== id);
   const rentalClash = (vid: string) => data.reservations.find((r) => r.vehicleId === vid && isActive(r) && overlaps(f.startDate + 'T00:00:00Z', (f.endDate ?? '2100-01-01') + 'T23:59:59Z', r.start, r.end));
   const busyDriver = (did: string) => data.vtc_contracts.find((c) => c.driverId === did && c.status === 'actif' && c.id !== id);
   const weekly = f.dailyAmount * (7 - f.restDays.length);
@@ -238,7 +248,12 @@ export function VtcContractForm({ id, onClose }: { id?: string; onClose: () => v
     e.preventDefault();
     setError(null);
     if (!f.vehicleId) return setError('Choisissez le véhicule.');
-    if (takenVehicle(f.vehicleId)) return setError('Ce véhicule a déjà un contrat VTC actif.');
+    const clashWith = takenVehicle(f.vehicleId);
+    if (clashWith) {
+      return setError(clashWith.shift || f.shift
+        ? `Cette équipe est déjà prise sur ce véhicule (contrat ${clashWith.number}). Choisissez une autre équipe.`
+        : `Ce véhicule a déjà un chauffeur (contrat ${clashWith.number}). Pour le partager, indiquez l’équipe de chacun : jour, nuit ou relais.`);
+    }
     const clash = rentalClash(f.vehicleId);
     if (clash && !existing) return setError(`Ce véhicule est réservé en location (contrat ${clash.number}). Libérez-le d’abord.`);
     if (!(f.dailyAmount >= 1000)) return setError('Versement journalier trop faible.');
@@ -296,8 +311,9 @@ export function VtcContractForm({ id, onClose }: { id?: string; onClose: () => v
             <select required value={f.vehicleId} disabled={!!existing} onChange={(e) => set('vehicleId', e.target.value)}>
               <option value="">Choisir</option>
               {vehicles.map((v) => {
-                const t = takenVehicle(v.id);
-                return <option key={v.id} value={v.id} disabled={!!t}>{v.brand} {v.model} · {v.plate}{t ? ' — déjà en VTC' : rentalClash(v.id) ? ' — réservé en location' : ''}</option>;
+                const full = fullVehicle(v.id);
+                const crew = crewOn(v.id).length;
+                return <option key={v.id} value={v.id} disabled={full}>{v.brand} {v.model} · {v.plate}{full ? ' — complet' : crew ? ` — ${crew} chauffeur${crew > 1 ? 's' : ''}, équipe libre` : rentalClash(v.id) ? ' — réservé en location' : ''}</option>;
               })}
             </select>
           </label>
@@ -308,6 +324,24 @@ export function VtcContractForm({ id, onClose }: { id?: string; onClose: () => v
             </select>
           </label>
         </div>
+        {(() => {
+          const crew = f.vehicleId ? crewOn(f.vehicleId) : [];
+          return (
+            <label className="field">Équipe
+              <select value={f.shift ?? ''} onChange={(e) => set('shift', (e.target.value || null) as VtcShift | null)}>
+                <option value="" disabled={crew.length > 0}>Seul sur le véhicule</option>
+                {(['jour', 'nuit', 'relais'] as VtcShift[]).map((s) => (
+                  <option key={s} value={s} disabled={!!f.vehicleId && !!takenVehicle(f.vehicleId, s)}>{SHIFT_LABEL[s]}</option>
+                ))}
+              </select>
+              <span className="hint">
+                {crew.length
+                  ? `Déjà sur ce véhicule : ${crew.map((c) => `${data.drivers.find((d) => d.id === c.driverId)?.name ?? c.number}${c.shift ? ` (${SHIFT_SHORT[c.shift].toLowerCase()})` : ''}`).join(', ')}.`
+                  : 'Pour faire tourner le véhicule jour et nuit, créez un contrat par chauffeur avec son équipe.'}
+              </span>
+            </label>
+          );
+        })()}
         {!f.driverId && !existing && (
           <div className="grid-2">
             <label className="field">Nom du chauffeur<input value={newDriver.name} maxLength={120} onChange={(e) => setNewDriver({ ...newDriver, name: e.target.value })} /></label>

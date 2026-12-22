@@ -7,7 +7,7 @@ import { SupabaseStore } from '../data/supabaseStore';
 import type { BookingRequest } from '../domain/booking';
 import type { Invoice } from '../domain/billing';
 import type { Inspection } from '../domain/inspection';
-import type { Client, Driver, Expense, Incident, Maintenance, MaintenancePlan, Package, ReservationChange, VtcContract, VtcPayment, Payment, Rate, Reservation, Role, Vehicle, Season, Quote, VtcAdjustment, FuelCard } from '../domain/types';
+import type { Client, Driver, Expense, Incident, Maintenance, MaintenancePlan, Package, ReservationChange, VtcContract, VtcPayment, Payment, Rate, Reservation, Role, Vehicle, Season, Quote, VtcAdjustment, FuelCard, VehicleOwner, OwnerPayout } from '../domain/types';
 import type { DepositDeclaration, ReservationPortal } from '../domain/portal';
 import type { ReservationGroup } from '../domain/groups';
 import type { DriverAbsence } from '../domain/drivers';
@@ -68,11 +68,13 @@ export interface Data {
   org_units: OrgUnit[];
   vehicle_requests: VehicleRequest[];
   vehicle_trips: VehicleTrip[];
+  vehicle_owners: VehicleOwner[];
+  owner_payouts: OwnerPayout[];
   /** Sorties et demandes de véhicule affectées : ce qui occupe un véhicule en plus des locations et entretiens. */
   blocks: { id: string; number: string; label: string; vehicleId: string | null; status: string; start: string; end: string }[];
 }
 
-const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [], departures: [], departure_bookings: [], departure_payments: [], org_units: [], vehicle_requests: [], vehicle_trips: [], blocks: [] };
+const empty: Data = { vehicles: [], clients: [], rates: [], reservations: [], payments: [], maintenances: [], expenses: [], invoices: [], inspections: [], incidents: [], drivers: [], packages: [], reservation_changes: [], maintenance_plans: [], vtc_contracts: [], vtc_payments: [], vtc_adjustments: [], reservation_portals: [], deposit_declarations: [], driver_absences: [], fuel_cards: [], reservation_groups: [], seasons: [], quotes: [], bookingRequests: [], departures: [], departure_bookings: [], departure_payments: [], org_units: [], vehicle_requests: [], vehicle_trips: [], vehicle_owners: [], owner_payouts: [], blocks: [] };
 
 interface Ctx {
   store: Store;
@@ -130,7 +132,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips] = await Promise.all([
+      const [vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips, vehicle_owners, owner_payouts] = await Promise.all([
         store.list('vehicles'),
         store.list('clients'),
         store.list('rates'),
@@ -163,8 +165,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         store.list('org_units').catch(() => [] as OrgUnit[]),
         store.list('vehicle_requests').catch(() => [] as VehicleRequest[]),
         store.list('vehicle_trips').catch(() => [] as VehicleTrip[]),
+        store.list('vehicle_owners').catch(() => [] as VehicleOwner[]),
+        store.list('owner_payouts').catch(() => [] as OwnerPayout[]),
       ]);
-      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips, blocks: [...departures, ...requestBlocks(vehicle_requests)] };
+      const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips, vehicle_owners, owner_payouts, blocks: [...departures, ...requestBlocks(vehicle_requests)] };
       setData(fresh);
       setOffline(navigator.onLine === false);
       setNow(new Date());

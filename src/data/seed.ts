@@ -42,7 +42,7 @@ export function seed(now = new Date()): Db {
     v('v-hiace', 'DK-9012-AE', 'Toyota', 'Hiace', 'Minibus', 88100, { seats: 15, luggage: 12, driverRequired: true }),
     v('v-lc', 'DK-6610-AA', 'Toyota', 'Land Cruiser', '4x4', 97400, { inspectionExpiry: day(now, -3), seats: 7, luggage: 5 }),
     v('v-picanto', 'DK-1188-BE', 'Kia', 'Picanto', 'Citadine', 15300, { fuel: 'essence', seats: 4, luggage: 1 }),
-    v('v-celerio', 'DK-7301-BF', 'Suzuki', 'Celerio', 'Citadine', 64200, { fuel: 'essence', seats: 4, luggage: 1, year: 2024 }),
+    v('v-celerio', 'DK-7301-BF', 'Suzuki', 'Celerio', 'Citadine', 64200, { fuel: 'essence', seats: 4, luggage: 1, year: 2024, ownerId: 'o-1', transportLicense: 'LT-DK-2291', transportLicenseExpiry: day(now, 12) }),
     v('v-yaris', 'DK-8820-BG', 'Toyota', 'Yaris', 'Berline', 41800, { fuel: 'essence', seats: 5, luggage: 2, year: 2023, createdAt: at(now, -130, 9) }),
     v('v-coaster', 'DK-5050-AG', 'Toyota', 'Coaster', 'Bus', 132500, { seats: 30, luggage: 25, driverRequired: true, year: 2019 }),
   ];
@@ -118,7 +118,7 @@ export function seed(now = new Date()): Db {
     { id: 'm-2', vehicleId: 'v-tucson', label: 'Vidange', start: at(now, 1, 8), end: at(now, 1, 18), cost: 45000 },
   ];
 
-  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), ...seedDepartures(now), org_units: [{ id: 'u-dg', name: 'Direction générale', managerUserId: null }, { id: 'u-terrain', name: 'Opérations terrain', managerUserId: null }], vehicle_requests: [], vehicle_trips: [], reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
+  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), ...seedDepartures(now), org_units: [{ id: 'u-dg', name: 'Direction générale', managerUserId: null }, { id: 'u-terrain', name: 'Opérations terrain', managerUserId: null }], vehicle_requests: [], vehicle_trips: [], vehicle_owners: [{ id: 'o-1', name: 'Mamadou Ba', phone: '+221 77 500 60 70', email: null, commissionKind: 'pourcentage', commissionRate: 15, payoutMethod: 'Wave 77 500 60 70', notes: 'Mandat de gestion signé en octobre.', createdAt: at(now, -70, 9) }], owner_payouts: [{ id: 'op-1', ownerId: 'o-1', paidOn: day(now, -25), amount: 250000, method: 'wave', reference: 'WV-OP-1', periodLabel: 'mois précédent', note: null, createdAt: at(now, -25, 18) }], reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
 }
 
 /** Factures des réservations d'exemple, numérotées dans l'ordre de création. */
@@ -187,7 +187,8 @@ export function seedDrivers(now = new Date()): Driver[] {
   const d = (id: string, name: string, phone: string, licenseCategory: string, licenseExpiry: string): Driver => ({
     id, name, phone, licenseNumber: `SN-${id.toUpperCase()}-2012`, licenseCategory, licenseExpiry, active: true, notes: null, createdAt: now.toISOString(),
   });
-  return [d('d-4', 'Modou Faye', '+221 77 655 12 90', 'B', day(now, 700)), d('d-5', 'Pape Diallo', '+221 78 120 45 67', 'B', day(now, 1100)), d('d-1', 'Mamadou Sarr', '+221 77 410 22 10', 'B, D', day(now, 600)), d('d-2', 'Ibrahima Ba', '+221 76 520 33 41', 'B, C, D', day(now, 25)), d('d-3', 'Cheikh Ndour', '+221 78 230 44 05', 'B', day(now, 900))];
+  const pape = { idNumber: '1 754 1990 01234', address: 'Parcelles Assainies, unité 14, Dakar', emergencyName: 'Fatou Diallo', emergencyPhone: '+221 77 300 11 22', guarantorName: 'Oumar Diallo', guarantorPhone: '+221 76 444 55 66', guarantorId: '1 620 1975 00456', guarantorRelation: 'oncle' };
+  return [d('d-4', 'Modou Faye', '+221 77 655 12 90', 'B', day(now, 700)), { ...d('d-5', 'Pape Diallo', '+221 78 120 45 67', 'B', day(now, 1100)), ...pape }, d('d-1', 'Mamadou Sarr', '+221 77 410 22 10', 'B, D', day(now, 600)), d('d-2', 'Ibrahima Ba', '+221 76 520 33 41', 'B, C, D', day(now, 25)), d('d-3', 'Cheikh Ndour', '+221 78 230 44 05', 'B', day(now, 900))];
 }
 
 export function seedPackages(now = new Date()): Package[] {
@@ -221,7 +222,7 @@ export function seedVtc(now = new Date()): { vtc_contracts: VtcContract[]; vtc_p
       id: 'vtc-1', number: 'VTC-2026-0001', vehicleId: 'v-celerio', driverId: 'd-4', formula: 'versement', platform: 'Yango',
       dailyAmount: 15000, restDays: [0], startDate: day(now, -60), endDate: null, caution: 100000, totalPrice: null,
       charges: { vidange: 'proprietaire', pneus: 'proprietaire', reparation: 'proprietaire', assurance: 'proprietaire', carburant: 'chauffeur', amende: 'chauffeur', degats: 'chauffeur', lavage: 'chauffeur' },
-      status: 'actif', notes: null, createdAt: at(now, -60, 9), lateFee: 1000, graceDays: 2,
+      status: 'actif', notes: null, createdAt: at(now, -60, 9), lateFee: 1000, graceDays: 2, shift: 'jour',
     },
     {
       id: 'vtc-2', number: 'VTC-2026-0002', vehicleId: 'v-yaris', driverId: 'd-5', formula: 'location_vente', platform: 'Heetch',

@@ -45,6 +45,7 @@ export function VehicleDetail() {
   const revenue = rentals.filter((r) => r.status === 'terminee' || r.status === 'en_cours').reduce((s, r) => s + r.total + r.fees, 0);
   const costs = maint.reduce((s, m) => s + m.cost, 0) + expenses.reduce((s, e) => s + e.amount, 0);
   const alerts = expiryAlerts([v], now, 30);
+  const owner = v.ownerId ? data.vehicle_owners.find((o) => o.id === v.ownerId) : undefined;
   const docs = v.documents ?? {};
   const shown = DOCS.filter((d) => docs[d.slot]);
 
@@ -93,6 +94,9 @@ export function VehicleDetail() {
               <div><dt>Assurance</dt><dd>{v.insuranceExpiry ? `jusqu’au ${dateLong(v.insuranceExpiry)}` : '—'}</dd></div>
               <div><dt>Visite technique</dt><dd>{v.inspectionExpiry ? `jusqu’au ${dateLong(v.inspectionExpiry)}` : '—'}</dd></div>
               <div><dt>Vignette</dt><dd>{v.vignetteExpiry ? `jusqu’au ${dateLong(v.vignetteExpiry)}` : '—'}</dd></div>
+              {v.transportLicense || v.transportLicenseExpiry ? <div><dt>Licence de transport</dt><dd>{v.transportLicense ?? ''}{v.transportLicenseExpiry ? ` · jusqu’au ${dateLong(v.transportLicenseExpiry)}` : ''}</dd></div> : null}
+              {v.taxiCard || v.taxiCardExpiry ? <div><dt>Carte de taxi</dt><dd>{v.taxiCard ?? ''}{v.taxiCardExpiry ? ` · jusqu’au ${dateLong(v.taxiCardExpiry)}` : ''}</dd></div> : null}
+              {owner && <div><dt>Propriétaire</dt><dd><Link to={`/vtc/proprietaires/${owner.id}`}>{owner.name}</Link> (gestion pour son compte)</dd></div>}
             </dl>
             {alerts.length > 0 && (
               <ul className="issue-list">

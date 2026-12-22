@@ -8,6 +8,7 @@ import type { ExpenseKind, VtcStatus } from '../domain/types';
 import { ADJUSTMENT_LABELS, cautionSettlement, DAYS_FR, isRestDay, regularityGrade, reminderText, VTC_CHARGES, vtcBalance } from '../domain/vtc';
 import { AdjustmentForm, CautionSettleButton, DayOffForm } from './VtcTools';
 import { useData } from '../state/DataContext';
+import { dossierGaps, SHIFT_LABEL, SHIFT_SHORT, vehicleCrew } from '../domain/vtcPlus';
 import { methodLabel } from './ReservationDetail';
 import { VtcContractForm, VtcPaymentForm, vtcStatusLabel } from './Vtc';
 
@@ -41,6 +42,8 @@ export function VtcDetail() {
   const [grade, gcls] = regularityGrade(b.regularity);
   const editable = can('direction', 'agent');
   const open = c.status === 'actif' || c.status === 'suspendu';
+  const crew = vehicleCrew(data.vtc_contracts, c.vehicleId).filter((x) => x.id !== c.id);
+  const gaps = d ? dossierGaps(d) : [];
 
   // Les 28 derniers jours : versé, manqué ou repos.
   const days = Array.from({ length: 28 }, (_, k) => {
@@ -82,12 +85,25 @@ export function VtcDetail() {
             <span className={`badge ${gcls}`}>{grade}</span>
           </div>
           <p className="small muted">
-            {d?.phone} · {v ? `${v.brand} ${v.model} ${v.plate}` : ''} · {c.formula === 'location_vente' ? 'location-vente' : 'versement simple'}{c.platform ? ` · ${c.platform}` : ''}
+            {d?.phone} · {v ? `${v.brand} ${v.model} ${v.plate}` : ''} · {c.formula === 'location_vente' ? 'location-vente' : 'versement simple'}{c.shift ? ` · ${SHIFT_LABEL[c.shift].toLowerCase()}` : ''}{c.platform ? ` · ${c.platform}` : ''}
           </p>
+          {crew.length > 0 && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Partage le véhicule avec {crew.map((x, k) => (
+                <span key={x.id}>{k > 0 ? ', ' : ''}<Link to={`/vtc/${x.id}`}>{data.drivers.find((y) => y.id === x.driverId)?.name ?? x.number}</Link>{x.shift ? ` (${SHIFT_SHORT[x.shift].toLowerCase()})` : ''}</span>
+              ))}
+            </p>
+          )}
+          {d && gaps.length > 0 && open && (
+            <p className="small" style={{ margin: '4px 0 0', color: 'var(--ocre-text)' }}>
+              Dossier incomplet : {gaps.join(', ')}. <Link to={`/chauffeurs/${d.id}`}>Compléter</Link>
+            </p>
+          )}
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {open && can('direction', 'agent', 'comptable') && <button className="btn btn-primary" onClick={() => setPaying(true)}>Enregistrer un versement</button>}
           {b.balance > 0 && d && <a className="btn" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, session!.org.name))} target="_blank" rel="noreferrer">Relancer sur WhatsApp</a>}
+          <Link className="btn" to={`/vtc/${c.id}/contrat`}>{c.signedAt ? 'Contrat signé' : 'Contrat écrit'}</Link>
           {editable && open && <button className="btn btn-ghost" onClick={() => setEditing(true)}>Modifier</button>}
         </div>
       </header>
