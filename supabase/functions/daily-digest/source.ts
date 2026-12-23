@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   const appUrl = Deno.env.get('APP_URL') ?? 'https://www.yoonfleet.com';
   const now = new Date();
 
-  let q = sb.from('organizations').select('id, name, country, created_at, trial_ends_at, contact_name');
+  let q = sb.from('organizations').select('id, name, country, created_at, trial_ends_at, contact_name, fleet_mode');
   if (body.orgId) q = q.eq('id', body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
@@ -96,15 +96,17 @@ Deno.serve(async (req) => {
     let tips: { title: string; why: string; link?: string }[] = [];
     try {
       const d90 = new Date(now.getTime() - 120 * 86400000);
-      const [m90, e90, rates, vc, vp, va, drv, allRes] = await Promise.all([
+      const [m90, e90, rates, vc, vp, va, drv, allRes, trips] = await Promise.all([
         sb.from('maintenances').select('*').eq('org_id', org.id).gte('start', d90.toISOString()),
-        sb.from('expenses').select('id, vehicle_id, date, kind, amount, mileage, charged_to').eq('org_id', org.id).gte('date', d90.toISOString().slice(0, 10)),
+        sb.from('expenses').select('id, vehicle_id, date, kind, amount, mileage, charged_to, liters, full_tank').eq('org_id', org.id).gte('date', d90.toISOString().slice(0, 10)),
         sb.from('rates').select('*').eq('org_id', org.id),
         sb.from('vtc_contracts').select('*').eq('org_id', org.id).in('status', ['actif', 'suspendu']),
         sb.from('vtc_payments').select('id, contract_id, paid_on, amount').eq('org_id', org.id).gte('paid_on', d90.toISOString().slice(0, 10)),
         sb.from('vtc_adjustments').select('*').eq('org_id', org.id),
         sb.from('drivers').select('id, name, phone').eq('org_id', org.id),
         sb.from('reservations').select('*').eq('org_id', org.id).neq('status', 'annulee').gte('end', new Date(now.getTime() - 365 * 86400000).toISOString()),
+        // Carnet de bord (flotte interne) : kilomètres non justifiés et pleins sans sortie.
+        sb.from('vehicle_trips').select('*').eq('org_id', org.id).gte('started_at', d90.toISOString()),
       ]);
       const bad = [m90, e90, rates, vc, vp, drv, allRes].find((r) => r.error);
       if (!bad) {
@@ -114,6 +116,7 @@ Deno.serve(async (req) => {
           payments: toApp(payments.data) as never, maintenances: toApp(m90.data) as never, expenses: toApp(e90.data) as never,
           rates: toApp(rates.data) as never, plans: toApp(plans.data) as never, vtc_contracts: toApp(vc.data) as never,
           vtc_payments: toApp(vp.data) as never, vtc_adjustments: (va.error ? [] : toApp(va.data)) as never, drivers: toApp(drv.data) as never,
+          trips: (trips.error ? [] : toApp(trips.data)) as never, interne: (org as { fleet_mode?: string }).fleet_mode === 'interne',
         }, now);
         tips = ins.slice(0, 3).map((i) => ({ title: i.title, why: i.why, link: i.link }));
       }

@@ -232,6 +232,7 @@ function verificationOf(c, now, minAge = 0) {
   if (!c.licenseNumber) issues.push("Numéro du permis");
   if (!c.licenseExpiry) issues.push("Date de validité du permis");
   if (!docs.license) issues.push("Photo du permis");
+  if (c.kind !== "entreprise" && !(c.refName && c.refPhone)) issues.push("Second contact joignable (nom et téléphone d’un proche)");
   const expired = [];
   if (c.idExpiry && day(c.idExpiry) < today) expired.push("Pièce d’identité expirée");
   if (c.licenseExpiry && day(c.licenseExpiry) < today) expired.push("Permis expiré");
@@ -248,11 +249,11 @@ var SOON_KM = 1e3;
 var SOON_DAYS = 15;
 function addMonths(iso, months) {
   const d = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
-  const day2 = d.getUTCDate();
+  const day3 = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + months);
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(day2, last));
+  d.setUTCDate(Math.min(day3, last));
   return d.toISOString().slice(0, 10);
 }
 function planDue(plan, vehicle, now) {
@@ -264,9 +265,9 @@ function planDue(plan, vehicle, now) {
   const daysLeft = nextDate ? Math.round((Date.parse(nextDate + "T00:00:00Z") - today) / 864e5) : null;
   const over = kmLeft !== null && kmLeft < 0 || daysLeft !== null && daysLeft < 0;
   const soon = !over && (kmLeft !== null && kmLeft <= SOON_KM || daysLeft !== null && daysLeft <= SOON_DAYS);
-  const fmt2 = (n) => n.toLocaleString("fr-FR");
+  const fmt3 = (n) => n.toLocaleString("fr-FR");
   const parts = [];
-  if (kmLeft !== null) parts.push(kmLeft < 0 ? `dépassé de ${fmt2(-kmLeft)} km` : `dans ${fmt2(kmLeft)} km`);
+  if (kmLeft !== null) parts.push(kmLeft < 0 ? `dépassé de ${fmt3(-kmLeft)} km` : `dans ${fmt3(kmLeft)} km`);
   if (daysLeft !== null) parts.push(daysLeft < 0 ? `en retard de ${-daysLeft} jour(s)` : daysLeft === 0 ? "aujourd’hui" : `dans ${daysLeft} jour(s)`);
   return { plan, nextKm, nextDate, kmLeft, daysLeft, state: over ? "depasse" : soon ? "bientot" : "ok", text: parts.join(" ou ") };
 }
@@ -275,10 +276,10 @@ function planDue(plan, vehicle, now) {
 var DAY2 = 864e5;
 var isoDay = (d) => d.toISOString().slice(0, 10);
 var parse = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
-var isRestDay = (c, day2) => c.restDays.includes(new Date(parse(day2)).getUTCDay());
+var isRestDay = (c, day3) => c.restDays.includes(new Date(parse(day3)).getUTCDay());
 var mineOf = (rows, id) => (rows ?? []).filter((r) => r.contractId === id);
-function isDueDay(c, day2, offDays) {
-  return day2 >= c.startDate && (!c.endDate || day2 <= c.endDate) && !isRestDay(c, day2) && !offDays.has(day2);
+function isDueDay(c, day3, offDays) {
+  return day3 >= c.startDate && (!c.endDate || day3 <= c.endDate) && !isRestDay(c, day3) && !offDays.has(day3);
 }
 function vtcBalance(c, payments, expenses, now, adjustments = []) {
   const today = isoDay(now);
@@ -295,10 +296,10 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
   let paidCum = 0;
   const end = c.endDate && c.endDate < until ? c.endDate : until;
   for (let t = parse(c.startDate); t <= parse(end); t += DAY2) {
-    const day2 = isoDay(new Date(t));
+    const day3 = isoDay(new Date(t));
     const arrears = expectedDays * c.dailyAmount - paidCum;
-    while (k < mine.length && mine[k].paidOn <= day2) paidCum += mine[k++].amount;
-    if (!isDueDay(c, day2, offDays)) continue;
+    while (k < mine.length && mine[k].paidOn <= day3) paidCum += mine[k++].amount;
+    if (!isDueDay(c, day3, offDays)) continue;
     if (fee > 0 && arrears > grace * c.dailyAmount) penalties += fee;
     expectedDays++;
   }
@@ -350,12 +351,12 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
     cautionLeft: Math.max(0, c.caution - retained)
   };
 }
-function vtcDay(c, payments, adjustments, day2) {
+function vtcDay(c, payments, adjustments, day3) {
   const offDays = new Set(mineOf(adjustments, c.id).filter((a) => a.kind === "jour_offert").map((a) => a.day));
-  const paid = mineOf(payments, c.id).filter((p) => p.paidOn === day2).reduce((s, p) => s + p.amount, 0);
-  if (day2 < c.startDate || c.endDate && day2 > c.endDate || c.status === "termine" || c.status === "transfere") return { due: 0, paid, state: "hors_contrat" };
-  if (offDays.has(day2)) return { due: 0, paid, state: "non_du" };
-  if (isRestDay(c, day2) || c.status !== "actif") return { due: 0, paid, state: "repos" };
+  const paid = mineOf(payments, c.id).filter((p) => p.paidOn === day3).reduce((s, p) => s + p.amount, 0);
+  if (day3 < c.startDate || c.endDate && day3 > c.endDate || c.status === "termine" || c.status === "transfere") return { due: 0, paid, state: "hors_contrat" };
+  if (offDays.has(day3)) return { due: 0, paid, state: "non_du" };
+  if (isRestDay(c, day3) || c.status !== "actif") return { due: 0, paid, state: "repos" };
   const due = c.dailyAmount;
   return { due, paid, state: paid >= due ? "paye" : paid > 0 ? "partiel" : "non_paye" };
 }
@@ -506,7 +507,7 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
           link,
           roles: OPS,
           title: `Retour en retard : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} · contrat ${r.number} · prévu le ${dmy(r.end)} à ${hhmm(r.end, offsetMin)}, ${d} jour${d > 1 ? "s" : ""} de retard`
+          detail: `${cName(r.clientId)} · contrat ${r.number} · prévu le ${dmy(r.end)} à ${hhmm(r.end, offsetMin)}, ${(t - e) / 36e5 < 24 ? `${Math.floor((t - e) / 36e5)} h` : `${d} jour${d > 1 ? "s" : ""}`} de retard${t - e >= 36e5 ? ` · procédure de non-retour : ${t - e >= 24 * 36e5 ? "dossier de plainte" : t - e >= 6 * 36e5 ? "joindre le second contact" : "appeler le client"}` : ""}`
         });
       } else if (e < tomorrow) {
         out.push({
@@ -832,15 +833,15 @@ ${tips.map((t) => `<tr><td style="padding:8px 28px"><a href="${esc(base + (t.lin
 var NUDGE_DAYS = [3, 10, 17];
 var NUDGE_GAP_DAYS = 7;
 function nextNudge(c, now) {
-  const DAY5 = 864e5;
+  const DAY6 = 864e5;
   const last = Date.parse(c.lastSignInAt ?? c.memberSince);
   const lastSent = c.sent.reduce((m, s) => Math.max(m, Date.parse(s.sentAt)), 0);
   if (lastSent && last > lastSent) return null;
-  const idle = (now.getTime() - last) / DAY5;
+  const idle = (now.getTime() - last) / DAY6;
   const step = c.sent.length + 1;
   if (step > NUDGE_DAYS.length) return null;
   if (idle < NUDGE_DAYS[step - 1]) return null;
-  if (lastSent && now.getTime() - lastSent < NUDGE_GAP_DAYS * DAY5) return null;
+  if (lastSent && now.getTime() - lastSent < NUDGE_GAP_DAYS * DAY6) return null;
   return step;
 }
 var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -970,12 +971,179 @@ ${links.map(([t, u, d], i) => `<tr><td style="padding:6px 28px"><a href="${esc2(
   return { subject, text, html };
 }
 
-// src/domain/insights.ts
+// src/domain/control.ts
+var ANOMALY_LABEL = {
+  plein_reservoir: "Plein supérieur au réservoir",
+  pleins_rapproches: "Pleins trop rapprochés",
+  plein_sans_sortie: "Plein sans sortie notée",
+  conso_derive: "Consommation en hausse",
+  km_non_justifies: "Kilomètres non justifiés",
+  compteur_recule: "Compteur incohérent"
+};
+var TANK_MARGIN = 1.05;
+var CLOSE_FILL_KM = 150;
+var GAP_KM = 30;
+var DRIFT_RATIO = 1.25;
 var DAY4 = 864e5;
-var ymd = (t) => new Date(t).toISOString().slice(0, 10);
+var day2 = (iso) => iso.slice(0, 10);
+var daysBetween = (a, b) => Math.round((Date.parse(day2(b)) - Date.parse(day2(a))) / DAY4);
 var fmt = (n) => Math.round(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
-var F = (n) => `${fmt(n)} F`;
-var dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+var dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+function fleetAnomalies(input, from, to) {
+  const out = [];
+  const inP = (d) => day2(d) >= from && day2(d) <= to;
+  for (const v of input.vehicles) {
+    const fills = input.expenses.filter((e) => e.kind === "carburant" && e.vehicleId === v.id).sort((a, b) => a.date.localeCompare(b.date) || (a.mileage ?? 0) - (b.mileage ?? 0));
+    const trips = input.trips.filter((t) => t.vehicleId === v.id).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    if (v.tankLiters && v.tankLiters > 0) {
+      for (const f of fills) {
+        const l = f.liters == null ? null : Number(f.liters);
+        if (l != null && l > v.tankLiters * TANK_MARGIN && inP(f.date)) {
+          out.push({
+            id: `reservoir:${f.id}`,
+            kind: "plein_reservoir",
+            level: "haute",
+            vehicleId: v.id,
+            date: f.date,
+            liters: l,
+            amount: f.amount,
+            expenseIds: [f.id],
+            text: `${v.plate} : ${fmt(l)} L mis le ${dm(f.date)} pour un réservoir de ${fmt(v.tankLiters)} L. Vérifiez le ticket et le véhicule réellement servi.`
+          });
+        }
+      }
+    }
+    for (let i = 1; i < fills.length; i++) {
+      const a = fills[i - 1], b = fills[i];
+      if (!inP(b.date) || daysBetween(a.date, b.date) > 1) continue;
+      const km = a.mileage != null && b.mileage != null ? b.mileage - a.mileage : null;
+      if (km !== null && km >= CLOSE_FILL_KM) continue;
+      const liters2 = (Number(a.liters) || 0) + (Number(b.liters) || 0);
+      out.push({
+        id: `rapproches:${a.id}:${b.id}`,
+        kind: "pleins_rapproches",
+        level: "moyenne",
+        vehicleId: v.id,
+        date: b.date,
+        amount: a.amount + b.amount,
+        km: km ?? void 0,
+        liters: liters2 || void 0,
+        expenseIds: [a.id, b.id],
+        text: `${v.plate} : deux pleins le ${dm(a.date)}${a.date !== b.date ? ` et le ${dm(b.date)}` : ""}${km !== null ? `, ${fmt(km)} km entre les deux` : ", kilométrage non noté"}. Un plein à cheval sur deux tickets ou du carburant détourné ?`
+      });
+    }
+    if (input.interne && trips.length > 0) {
+      for (const f of fills) {
+        if (!inP(f.date)) continue;
+        const covered = trips.some((t) => day2(t.startedAt) <= f.date && day2(t.endedAt ?? (/* @__PURE__ */ new Date()).toISOString()) >= f.date);
+        if (!covered) {
+          out.push({
+            id: `sanssortie:${f.id}`,
+            kind: "plein_sans_sortie",
+            level: "moyenne",
+            vehicleId: v.id,
+            date: f.date,
+            amount: f.amount,
+            expenseIds: [f.id],
+            text: `${v.plate} : plein de ${fmt(f.amount)} F le ${dm(f.date)}, aucune sortie notée au carnet de bord ce jour-là.`
+          });
+        }
+      }
+    }
+    const segs = fuelSegments(input.expenses, v.id);
+    for (let i = MIN_HISTORY; i < segs.length; i++) {
+      const s = segs[i];
+      if (!inP(s.date)) continue;
+      const usual = median2(segs.slice(Math.max(0, i - 10), i).map((x) => x.per100));
+      if (usual > 0 && s.per100 >= usual * DRIFT_RATIO) {
+        const excess = Math.round((s.per100 / usual - 1) * 100);
+        out.push({
+          id: `derive:${v.id}:${s.toKm}`,
+          kind: "conso_derive",
+          level: excess >= 50 ? "haute" : "moyenne",
+          vehicleId: v.id,
+          date: s.date,
+          km: s.km,
+          liters: s.liters,
+          amount: s.amount,
+          text: `${v.plate} : ${s.per100.toLocaleString("fr-FR")} L/100 km sur ${fmt(s.km)} km jusqu'au ${dm(s.date)}, contre ${usual.toLocaleString("fr-FR")} d'habitude (+${excess} %). Fuite, panne, conduite ou carburant à vérifier.`
+        });
+      }
+    }
+    if (input.interne) {
+      for (let i = 1; i < trips.length; i++) {
+        const a = trips[i - 1], b = trips[i];
+        if (a.kmEnd === null || !inP(b.startedAt)) continue;
+        const gap = b.kmStart - a.kmEnd;
+        if (gap > GAP_KM) {
+          out.push({
+            id: `km:${a.id}:${b.id}`,
+            kind: "km_non_justifies",
+            level: gap > 200 ? "haute" : "moyenne",
+            vehicleId: v.id,
+            date: day2(b.startedAt),
+            km: gap,
+            tripIds: [a.id, b.id],
+            text: `${v.plate} : ${fmt(gap)} km roulés entre le retour du ${dm(a.endedAt ?? a.startedAt)} (${fmt(a.kmEnd)} km) et le départ du ${dm(b.startedAt)} (${fmt(b.kmStart)} km), sans sortie notée.`
+          });
+        } else if (gap < -5) {
+          out.push({
+            id: `compteur:${a.id}:${b.id}`,
+            kind: "compteur_recule",
+            level: "moyenne",
+            vehicleId: v.id,
+            date: day2(b.startedAt),
+            km: gap,
+            tripIds: [a.id, b.id],
+            text: `${v.plate} : départ du ${dm(b.startedAt)} noté à ${fmt(b.kmStart)} km, moins que le retour précédent (${fmt(a.kmEnd)} km). Erreur de saisie à corriger.`
+          });
+        }
+      }
+      const last = trips[trips.length - 1];
+      if (last && last.kmEnd !== null && last.endedAt && v.mileage - last.kmEnd > GAP_KM && inP(to)) {
+        const gap = v.mileage - last.kmEnd;
+        out.push({
+          id: `kmdernier:${last.id}:${v.mileage}`,
+          kind: "km_non_justifies",
+          level: gap > 200 ? "haute" : "moyenne",
+          vehicleId: v.id,
+          date: to,
+          km: gap,
+          tripIds: [last.id],
+          text: `${v.plate} : compteur à ${fmt(v.mileage)} km, ${fmt(gap)} km de plus qu'au dernier retour noté (${dm(last.endedAt)}).`
+        });
+      }
+    }
+    for (let i = 1; i < fills.length; i++) {
+      const a = fills[i - 1], b = fills[i];
+      if (a.mileage != null && b.mileage != null && b.mileage < a.mileage && inP(b.date)) {
+        out.push({
+          id: `compteurplein:${b.id}`,
+          kind: "compteur_recule",
+          level: "moyenne",
+          vehicleId: v.id,
+          date: b.date,
+          expenseIds: [a.id, b.id],
+          text: `${v.plate} : plein du ${dm(b.date)} noté à ${fmt(b.mileage)} km, moins que le plein précédent (${fmt(a.mileage)} km).`
+        });
+      }
+    }
+  }
+  const rank2 = (a) => a.level === "haute" ? 0 : 1;
+  return out.sort((a, b) => rank2(a) - rank2(b) || b.date.localeCompare(a.date));
+}
+function median2(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// src/domain/insights.ts
+var DAY5 = 864e5;
+var ymd = (t) => new Date(t).toISOString().slice(0, 10);
+var fmt2 = (n) => Math.round(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+var F = (n) => `${fmt2(n)} F`;
+var dm2 = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 function vehicleMargin(v, input, from, to) {
   const p = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
   const rental = input.reservations.filter((r) => r.vehicleId === v.id).reduce((s, r) => s + revenueInPeriod(r, p), 0);
@@ -985,7 +1153,7 @@ function vehicleMargin(v, input, from, to) {
   return { income: rental + vtc, costs, margin: rental + vtc - costs };
 }
 function kmPerDay(v, input, now) {
-  const since = now.getTime() - 90 * DAY4;
+  const since = now.getTime() - 90 * DAY5;
   const pts = [
     ...input.expenses.filter((e) => e.vehicleId === v.id && e.mileage).map((e) => [Date.parse(e.date), e.mileage]),
     ...input.reservations.filter((r) => r.vehicleId === v.id && r.mileageIn).map((r) => [Date.parse(r.end), r.mileageIn])
@@ -993,17 +1161,17 @@ function kmPerDay(v, input, now) {
   if (pts.length < 2) return null;
   const [t0, k0] = pts[0];
   const [t1, k1] = pts[pts.length - 1];
-  const days = (t1 - t0) / DAY4;
+  const days = (t1 - t0) / DAY5;
   if (days < 7 || k1 <= k0) return null;
   return (k1 - k0) / days;
 }
 function regularity(c, input, fromDay, toDay) {
   let due = 0;
   let paid = 0;
-  for (let t = fromDay; t < toDay; t += DAY4) {
-    const day2 = ymd(t);
-    if (day2 < c.startDate || c.endDate && day2 > c.endDate) continue;
-    const d = vtcDay(c, input.vtc_payments, input.vtc_adjustments, day2);
+  for (let t = fromDay; t < toDay; t += DAY5) {
+    const day3 = ymd(t);
+    if (day3 < c.startDate || c.endDate && day3 > c.endDate) continue;
+    const d = vtcDay(c, input.vtc_payments, input.vtc_adjustments, day3);
     due += d.due;
     paid += Math.min(d.paid, d.due || d.paid);
   }
@@ -1015,8 +1183,8 @@ function computeInsights(input, now) {
   const fleet = input.vehicles.filter((v) => !v.outOfService);
   const plate = (id) => input.vehicles.find((v) => v.id === id)?.plate ?? "";
   for (const v of fleet) {
-    const m1 = vehicleMargin(v, input, t - 30 * DAY4, t);
-    const m2 = vehicleMargin(v, input, t - 60 * DAY4, t - 30 * DAY4);
+    const m1 = vehicleMargin(v, input, t - 30 * DAY5, t);
+    const m2 = vehicleMargin(v, input, t - 60 * DAY5, t - 30 * DAY5);
     if (m1.margin < 0 && m2.margin < 0 && m1.costs + m2.costs > 0) {
       out.push({
         id: `deficit:${v.id}`,
@@ -1032,8 +1200,8 @@ function computeInsights(input, now) {
   }
   const today0 = Date.parse(ymd(t) + "T00:00:00Z");
   for (const c of input.vtc_contracts.filter((x) => x.status === "actif")) {
-    const recent = regularity(c, input, today0 - 14 * DAY4, today0);
-    const before = regularity(c, input, today0 - 42 * DAY4, today0 - 14 * DAY4);
+    const recent = regularity(c, input, today0 - 14 * DAY5, today0);
+    const before = regularity(c, input, today0 - 42 * DAY5, today0 - 14 * DAY5);
     if (recent === null || before === null) continue;
     if (recent < 0.75 && before - recent >= 0.2) {
       const d = input.drivers.find((x) => x.id === c.driverId);
@@ -1054,9 +1222,9 @@ function computeInsights(input, now) {
     }
   }
   for (const v of fleet) {
-    const ms = input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= t - 90 * DAY4 && Date.parse(m.start) <= t);
+    const ms = input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= t - 90 * DAY5 && Date.parse(m.start) <= t);
     if (ms.length >= 3) {
-      const days = ms.reduce((s, m) => s + Math.max(0.5, (Date.parse(m.end) - Date.parse(m.start)) / DAY4), 0);
+      const days = ms.reduce((s, m) => s + Math.max(0.5, (Date.parse(m.end) - Date.parse(m.start)) / DAY5), 0);
       const cost = ms.reduce((s, m) => s + m.cost, 0);
       out.push({
         id: `immo:${v.id}`,
@@ -1064,7 +1232,7 @@ function computeInsights(input, now) {
         level: "action",
         amount: cost,
         title: `${v.plate} est passé ${ms.length} fois au garage en 3 mois`,
-        why: `${fmt(days)} jour(s) d’immobilisation et ${F(cost)} de réparations. Une panne qui revient mérite un diagnostic complet, ou un autre garage.`,
+        why: `${fmt2(days)} jour(s) d’immobilisation et ${F(cost)} de réparations. Une panne qui revient mérite un diagnostic complet, ou un autre garage.`,
         link: `/vehicules/${v.id}`,
         linkLabel: "Historique d’entretien"
       });
@@ -1079,13 +1247,13 @@ function computeInsights(input, now) {
     if (!pace) continue;
     const days = Math.round(due.kmLeft / pace);
     if (days <= 21) {
-      const when = ymd(t + days * DAY4);
+      const when = ymd(t + days * DAY5);
       out.push({
         id: `entretien:${p.id}`,
         kind: "entretien_prevu",
         level: "action",
-        title: `${p.label} de ${v.plate} à prévoir vers le ${dm(when)}`,
-        why: `Encore ${fmt(due.kmLeft)} km, et le véhicule roule environ ${fmt(pace)} km par jour. Réservez le garage maintenant pour éviter de bloquer une location.`,
+        title: `${p.label} de ${v.plate} à prévoir vers le ${dm2(when)}`,
+        why: `Encore ${fmt2(due.kmLeft)} km, et le véhicule roule environ ${fmt2(pace)} km par jour. Réservez le garage maintenant pour éviter de bloquer une location.`,
         link: "/maintenance",
         linkLabel: "Planifier"
       });
@@ -1093,7 +1261,7 @@ function computeInsights(input, now) {
   }
   for (const r of input.reservations.filter((x) => x.status === "reservee")) {
     const s = Date.parse(r.start);
-    if (s < t || s > t + 3 * DAY4) continue;
+    if (s < t || s > t + 3 * DAY5) continue;
     const c = input.clients.find((x) => x.id === r.clientId);
     const paid = input.payments.filter((p) => p.reservationId === r.id && p.status === "paye" && (p.kind === "acompte" || p.kind === "solde")).reduce((x, p) => x + p.amount, 0);
     const watch = c?.score === "surveiller";
@@ -1105,22 +1273,22 @@ function computeInsights(input, now) {
         level: "action",
         amount: r.total,
         title: `Réservation ${r.number} (${c?.name ?? "client"}) : ${paid === 0 ? "aucun acompte reçu" : "client à surveiller"}`,
-        why: `Départ le ${dm(r.start.slice(0, 10))} pour ${F(r.total)}${paid === 0 ? ", sans rien d’encaissé" : ""}. ${paid === 0 ? "Demandez un acompte pour confirmer, sinon le véhicule risque de rester bloqué pour rien." : "Vérifiez sa pièce et demandez la caution avant de remettre les clés."}`,
+        why: `Départ le ${dm2(r.start.slice(0, 10))} pour ${F(r.total)}${paid === 0 ? ", sans rien d’encaissé" : ""}. ${paid === 0 ? "Demandez un acompte pour confirmer, sinon le véhicule risque de rester bloqué pour rien." : "Vérifiez sa pièce et demandez la caution avant de remettre les clés."}`,
         link: `/reservations/${r.id}`,
         linkLabel: "Voir la réservation",
         message: c?.phone && paid === 0 ? {
           to: c.name,
           phone: c.phone,
-          text: `Bonjour ${c.name}, votre location du ${dm(r.start.slice(0, 10))} (${v}) est bien notée. Pour la confirmer, merci de verser un acompte par Wave ou Orange Money. À très vite, ${input.orgName}`
+          text: `Bonjour ${c.name}, votre location du ${dm2(r.start.slice(0, 10))} (${v}) est bien notée. Pour la confirmer, merci de verser un acompte par Wave ou Orange Money. À très vite, ${input.orgName}`
         } : void 0
       });
     }
   }
   const dow = now.getUTCDay();
-  const sat = today0 + (6 - dow) * DAY4;
+  const sat = today0 + (6 - dow) * DAY5;
   if (dow >= 3 && dow <= 6) {
     const satStart = new Date(sat).toISOString();
-    const sunEnd = new Date(sat + 2 * DAY4).toISOString();
+    const sunEnd = new Date(sat + 2 * DAY5).toISOString();
     const busy = /* @__PURE__ */ new Set([
       ...input.reservations.filter((r) => isActive(r) && r.start < sunEnd && r.end > satStart).map((r) => r.vehicleId),
       ...input.vtc_contracts.filter((c) => c.status === "actif").map((c) => c.vehicleId),
@@ -1145,10 +1313,10 @@ function computeInsights(input, now) {
       });
     }
   }
-  const p30 = { from: new Date(t - 30 * DAY4).toISOString(), to: now.toISOString() };
+  const p30 = { from: new Date(t - 30 * DAY5).toISOString(), to: now.toISOString() };
   const cats = /* @__PURE__ */ new Map();
   for (const v of fleet) {
-    const rented = input.reservations.filter((r) => r.vehicleId === v.id && isActive(r) && r.start < p30.to && r.end > p30.from).reduce((s, r) => s + Math.max(0, Math.min(Date.parse(r.end), t) - Math.max(Date.parse(r.start), t - 30 * DAY4)) / DAY4, 0);
+    const rented = input.reservations.filter((r) => r.vehicleId === v.id && isActive(r) && r.start < p30.to && r.end > p30.from).reduce((s, r) => s + Math.max(0, Math.min(Date.parse(r.end), t) - Math.max(Date.parse(r.start), t - 30 * DAY5)) / DAY5, 0);
     const inVtc = input.vtc_contracts.some((c) => c.vehicleId === v.id && c.status === "actif");
     if (inVtc) continue;
     const cur2 = cats.get(v.category) ?? { n: 0, days: 0, revenue: 0 };
@@ -1187,7 +1355,7 @@ function computeInsights(input, now) {
   }
   const perCat = /* @__PURE__ */ new Map();
   for (const v of fleet) {
-    const m = vehicleMargin(v, input, t - 90 * DAY4, t);
+    const m = vehicleMargin(v, input, t - 90 * DAY5, t);
     const cur2 = perCat.get(v.category) ?? { n: 0, revenue: 0 };
     cur2.n += 1;
     cur2.revenue += m.margin;
@@ -1234,7 +1402,7 @@ function computeInsights(input, now) {
     cur2.last = Math.max(cur2.last, Date.parse(r.end));
     byClient.set(r.clientId, cur2);
   }
-  const dormant = [...byClient.entries()].filter(([, x]) => x.n >= 2 && x.last < t - 90 * DAY4 && x.last > t - 365 * DAY4).sort((a, b) => b[1].total - a[1].total).slice(0, 3);
+  const dormant = [...byClient.entries()].filter(([, x]) => x.n >= 2 && x.last < t - 90 * DAY5 && x.last > t - 365 * DAY5).sort((a, b) => b[1].total - a[1].total).slice(0, 3);
   for (const [cid, x] of dormant) {
     const c = input.clients.find((y) => y.id === cid);
     if (!c || c.score === "blacklist") continue;
@@ -1243,7 +1411,7 @@ function computeInsights(input, now) {
       kind: "client_dormant",
       level: "idee",
       amount: x.total,
-      title: `${c.name} n’a pas loué depuis ${Math.round((t - x.last) / DAY4 / 30)} mois`,
+      title: `${c.name} n’a pas loué depuis ${Math.round((t - x.last) / DAY5 / 30)} mois`,
       why: `${x.n} locations pour ${F(x.total)} au total. Un petit message suffit souvent à faire revenir un bon client.`,
       link: `/clients/${cid}`,
       linkLabel: "Voir le client",
@@ -1252,6 +1420,21 @@ function computeInsights(input, now) {
         phone: c.contactPhone || c.phone,
         text: `Bonjour ${c.contactName || c.name}, cela fait un moment ! ${input.orgName} a des véhicules disponibles si vous avez un déplacement prévu. Je vous fais un bon prix en souvenir de nos précédentes locations. Bonne journée.`
       } : void 0
+    });
+  }
+  const anomalies = fleetAnomalies({ vehicles: input.vehicles, expenses: input.expenses, trips: input.trips ?? [], interne: !!input.interne }, ymd(t - 30 * DAY5), ymd(t));
+  if (anomalies.length > 0) {
+    const top = anomalies[0];
+    const high = anomalies.filter((a) => a.level === "haute").length;
+    out.push({
+      id: `anomalies:${ymd(t).slice(0, 7)}`,
+      kind: "anomalie_flotte",
+      level: "action",
+      amount: anomalies.reduce((n, a) => n + (a.amount ?? 0), 0),
+      title: `${anomalies.length} anomalie${anomalies.length > 1 ? "s" : ""} de carburant ou de compteur à vérifier${high ? `, dont ${high} importante${high > 1 ? "s" : ""}` : ""}`,
+      why: `Sur 30 jours. La plus nette : ${ANOMALY_LABEL[top.kind].toLowerCase()}. ${top.text}`,
+      link: "/controle",
+      linkLabel: "Voir le rapport de contrôle"
     });
   }
   return out.sort((a, b) => a.level === b.level ? (b.amount ?? 0) - (a.amount ?? 0) : a.level === "action" ? -1 : 1);
@@ -1272,7 +1455,7 @@ Deno.serve(async (req) => {
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
   const now = /* @__PURE__ */ new Date();
-  let q = sb.from("organizations").select("id, name, country, created_at, trial_ends_at, contact_name");
+  let q = sb.from("organizations").select("id, name, country, created_at, trial_ends_at, contact_name, fleet_mode");
   if (body.orgId) q = q.eq("id", body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
@@ -1323,20 +1506,22 @@ Deno.serve(async (req) => {
       now,
       offset
     );
-    const day2 = new Date(localDay(now, offset).start + offset * 6e4).toISOString().slice(0, 10);
-    const dateLabel = day2.split("-").reverse().join("/");
+    const day3 = new Date(localDay(now, offset).start + offset * 6e4).toISOString().slice(0, 10);
+    const dateLabel = day3.split("-").reverse().join("/");
     let tips = [];
     try {
       const d90 = new Date(now.getTime() - 120 * 864e5);
-      const [m90, e90, rates, vc, vp, va, drv, allRes] = await Promise.all([
+      const [m90, e90, rates, vc, vp, va, drv, allRes, trips] = await Promise.all([
         sb.from("maintenances").select("*").eq("org_id", org.id).gte("start", d90.toISOString()),
-        sb.from("expenses").select("id, vehicle_id, date, kind, amount, mileage, charged_to").eq("org_id", org.id).gte("date", d90.toISOString().slice(0, 10)),
+        sb.from("expenses").select("id, vehicle_id, date, kind, amount, mileage, charged_to, liters, full_tank").eq("org_id", org.id).gte("date", d90.toISOString().slice(0, 10)),
         sb.from("rates").select("*").eq("org_id", org.id),
         sb.from("vtc_contracts").select("*").eq("org_id", org.id).in("status", ["actif", "suspendu"]),
         sb.from("vtc_payments").select("id, contract_id, paid_on, amount").eq("org_id", org.id).gte("paid_on", d90.toISOString().slice(0, 10)),
         sb.from("vtc_adjustments").select("*").eq("org_id", org.id),
         sb.from("drivers").select("id, name, phone").eq("org_id", org.id),
-        sb.from("reservations").select("*").eq("org_id", org.id).neq("status", "annulee").gte("end", new Date(now.getTime() - 365 * 864e5).toISOString())
+        sb.from("reservations").select("*").eq("org_id", org.id).neq("status", "annulee").gte("end", new Date(now.getTime() - 365 * 864e5).toISOString()),
+        // Carnet de bord (flotte interne) : kilomètres non justifiés et pleins sans sortie.
+        sb.from("vehicle_trips").select("*").eq("org_id", org.id).gte("started_at", d90.toISOString())
       ]);
       const bad = [m90, e90, rates, vc, vp, drv, allRes].find((r) => r.error);
       if (!bad) {
@@ -1353,7 +1538,9 @@ Deno.serve(async (req) => {
           vtc_contracts: toApp(vc.data),
           vtc_payments: toApp(vp.data),
           vtc_adjustments: va.error ? [] : toApp(va.data),
-          drivers: toApp(drv.data)
+          drivers: toApp(drv.data),
+          trips: trips.error ? [] : toApp(trips.data),
+          interne: org.fleet_mode === "interne"
         }, now);
         tips = ins.slice(0, 3).map((i) => ({ title: i.title, why: i.why, link: i.link }));
       }
@@ -1370,7 +1557,7 @@ Deno.serve(async (req) => {
         report.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true });
         continue;
       }
-      const { data: claimed } = await sb.from("digest_log").upsert({ org_id: org.id, user_id: m.user_id, sent_on: day2, alerts: alertsFor(all, m.role).length }, { onConflict: "org_id,user_id,sent_on", ignoreDuplicates: true }).select("user_id");
+      const { data: claimed } = await sb.from("digest_log").upsert({ org_id: org.id, user_id: m.user_id, sent_on: day3, alerts: alertsFor(all, m.role).length }, { onConflict: "org_id,user_id,sent_on", ignoreDuplicates: true }).select("user_id");
       if (!claimed?.length) {
         report.push({ org: org.name, to: m.email, skipped: "déjà envoyé aujourd’hui" });
         continue;
@@ -1382,11 +1569,11 @@ Deno.serve(async (req) => {
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) {
-        await sb.from("digest_log").delete().match({ org_id: org.id, user_id: m.user_id, sent_on: day2 });
+        await sb.from("digest_log").delete().match({ org_id: org.id, user_id: m.user_id, sent_on: day3 });
         report.push({ org: org.name, to: m.email, error: out.message ?? `HTTP ${res.status}` });
         continue;
       }
-      await sb.from("digest_log").update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day2 });
+      await sb.from("digest_log").update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day3 });
       report.push({ org: org.name, to: m.email, subject: mail.subject, sent: true });
     }
   }
