@@ -100,7 +100,24 @@ interface Ctx {
 
 const DataCtx = createContext<Ctx | null>(null);
 
+/** Démo publique (yoonfleet.com/demo) : données fictives dans le navigateur, sans compte, pour les prospects. */
+export const DEMO_FLAG = 'yoonfleet-demo-public';
+export function publicDemoRequested(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.location.pathname === '/demo' || new URLSearchParams(window.location.search).has('demo')) sessionStorage.setItem(DEMO_FLAG, '1');
+    return sessionStorage.getItem(DEMO_FLAG) === '1';
+  } catch {
+    return false;
+  }
+}
+export function leavePublicDemo() {
+  try { sessionStorage.removeItem(DEMO_FLAG); } catch { /* rien */ }
+  window.location.assign('/');
+}
+
 function makeStore(): Store {
+  if (publicDemoRequested()) return new DemoStore();
   const env = import.meta.env;
   const url = (env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL) as string | undefined;
   const key = (env.VITE_SUPABASE_ANON_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string | undefined;
@@ -202,6 +219,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const cached = store.mode === 'supabase' ? readSessionCache() : null;
     store
       .session()
+      // Démo publique : connexion directe en profil direction, sans formulaire.
+      .then((s) => (!s && store.mode === 'demo' && publicDemoRequested() ? store.signIn('demo@yoonfleet.com', 'direction').then(() => store.session()) : s))
       .then((s) => {
         // Sans réseau, la vérification échoue : on reprend la dernière session connue.
         if (!s && cached && !navigator.onLine) {

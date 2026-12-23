@@ -108,3 +108,12 @@ test('demande en ligne : réponse préparée avec prix et disponibilité', async
   await expect(page.getByRole('group', { name: 'Réécrire avec le copilote' })).toBeVisible();
   check();
 });
+
+test('démo publique : /demo ouvre directement le compte fictif, puis on peut la quitter', async ({ page }) => {
+  await page.goto('/demo');
+  await expect(page.getByText('Mode démo.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Copilote/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Quitter la démo' }).click();
+  await expect(page.getByRole('button', { name: 'Quitter la démo' })).toHaveCount(0);
+});

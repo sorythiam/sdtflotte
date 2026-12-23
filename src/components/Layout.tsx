@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
-import { useData } from '../state/DataContext';
+import { leavePublicDemo, publicDemoRequested, useData } from '../state/DataContext';
 import { icons, SECTIONS, sectionOf, visibleTabs, type Section } from './nav';
 import { requestQueues } from '../domain/fleetInterne';
 import { Logo, Wordmark } from './ui';
@@ -202,6 +202,7 @@ export function Layout() {
           {store.mode === 'demo' && (
             <div className="notice no-print">
               <strong>Mode démo.</strong> Les données sont fictives et restent dans ce navigateur.
+              {publicDemoRequested() && <> <button type="button" className="btn btn-sm btn-ghost" onClick={leavePublicDemo}>Quitter la démo</button></>}
             </div>
           )}
           {(offline || outboxCount > 0) && (
