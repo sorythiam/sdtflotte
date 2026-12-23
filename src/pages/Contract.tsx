@@ -9,6 +9,7 @@ import { contractSettings, FUEL_LEVELS, INSPECTION_ZONES, parseTerms } from '../
 import { dateLong, dateTime, money, num } from '../domain/format';
 import { balanceDue, billedDays, cautionHeld } from '../domain/rules';
 import { useData } from '../state/DataContext';
+import { departureCheck } from '../domain/verification';
 import { dealFor, dealLabel, formulaLabel, kmIncludedFor } from '../domain/tariff';
 
 const kindText = { acompte: 'Acompte', solde: 'Solde', caution: 'Caution', frais: 'Frais', remboursement_caution: 'Remboursement de caution', remboursement: 'Remboursement du trop-perçu' };
@@ -16,7 +17,7 @@ const blank = '……………………';
 
 export function Contract() {
   const { id } = useParams();
-  const { data, session } = useData();
+  const { data, session, now } = useData();
   const billing = useBilling();
   const org = session!.org;
   const r = data.reservations.find((x) => x.id === id);
@@ -53,6 +54,8 @@ export function Contract() {
   const articles = parseTerms(s.terms);
   const issued = r.createdAt || r.start;
   const returned = r.status === 'terminee';
+  // Contrat bloqué tant que le dossier du client n'est pas vérifié, si l'entreprise l'exige.
+  const gate = r.status === 'reservee' ? departureCheck(c, now, s.requireVerifiedClient, s.minDriverAge, r.withDriver) : { ok: true, message: null };
 
   return (
     <>
@@ -65,15 +68,22 @@ export function Contract() {
         </div>
         <div className="row">
           <Link className="btn" to={`/reservations/${r.id}`}>Retour à la réservation</Link>
-          <button className="btn btn-dark" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</button>
+          {gate.ok ? (
+            <button className="btn btn-dark" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</button>
+          ) : c && <Link className="btn btn-primary" to={`/clients/${c.id}`}>Compléter le dossier client</Link>}
         </div>
       </header>
+      {!gate.ok && (
+        <div className="notice notice-danger no-print" role="alert">
+          <strong>Contrat bloqué.</strong> {gate.message} Le contrat pourra être imprimé et signé une fois le dossier validé.
+        </div>
+      )}
       <p className="hint no-print" style={{ marginTop: 0 }}>
         Pour un PDF : cliquez sur le bouton puis choisissez « Enregistrer au format PDF » comme imprimante. Coordonnées, logo et
         conditions générales : <Link to="/parametres">Paramètres</Link>, rubrique Contrat.
       </p>
 
-      <article className="paper">
+      <article className={gate.ok ? "paper" : "paper no-print ct-blocked"}>
         <header className="ct-head">
           <div className="ct-brand">
             {s.logo && <img src={s.logo} alt="" className="ct-logo" />}

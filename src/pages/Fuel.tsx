@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { FuelImportDialog } from '../components/FuelImportDialog';
-import { byGrade, cardSpend, fuelAnomaly, gradeLabel, gradeOf, fuelByVehicle, mileageIssues, validateFuelCard } from '../domain/fuel';
+import { byGrade, cardSpend, gradeLabel, gradeOf, fuelByVehicle, validateFuelCard } from '../domain/fuel';
+import { ANOMALY_LABEL, fleetAnomalies } from '../domain/control';
 import { money, num } from '../domain/format';
 import type { FuelCard } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -18,7 +19,7 @@ const dayBefore = (iso: string) => {
 
 /** Carburant : consommation par véhicule, écarts à vérifier et cartes carburant. */
 export function Fuel() {
-  const { data, now, can } = useData();
+  const { data, now, can, session } = useData();
   const [range, setRange] = useState<Range>('mois');
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -46,8 +47,11 @@ export function Fuel() {
   const fleetCostKm = km ? Math.round(measured.reduce((n, l) => n + (l.costPerKm ?? 0) * l.km, 0) / km) : null;
   const missing = lines.reduce((n, l) => n + l.missingLiters, 0);
 
-  const anomalies = data.vehicles.map((v) => fuelAnomaly(data.expenses, v.id)).filter((a) => a != null);
-  const issues = data.vehicles.flatMap((v) => mileageIssues(data.expenses, v.id));
+  const interne = session?.org.fleetMode === 'interne';
+  const anomalies = useMemo(
+    () => fleetAnomalies({ vehicles: data.vehicles, expenses: data.expenses, trips: data.vehicle_trips, interne }, from, last).filter((a) => a.kind !== 'km_non_justifies'),
+    [data.vehicles, data.expenses, data.vehicle_trips, interne, from, last],
+  );
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   return (
@@ -99,18 +103,13 @@ export function Fuel() {
         </div>
       </section>
 
-      {(anomalies.length > 0 || issues.length > 0 || missing > 0) && (
+      {(anomalies.length > 0 || missing > 0) && (
         <section className="card" aria-labelledby="ecarts">
-          <h2 id="ecarts">À vérifier</h2>
+          <h2 id="ecarts">À vérifier <span className="vr-count">{anomalies.length}</span></h2>
           <ul className="stack" style={{ gap: 8, margin: 0, paddingLeft: 18 }}>
-            {anomalies.map((a) => (
-              <li key={a.vehicleId}>
-                <strong>{vName(a.vehicleId)}</strong> : {String(a.segment.per100).replace('.', ',')} L/100 km sur les {num(a.segment.km)} derniers km, contre {String(a.usual).replace('.', ',')} habituellement (+{a.excess} %). Fuite, panne, conduite ou plein détourné ?
-              </li>
-            ))}
-            {issues.map((e) => (
-              <li key={e.id}>
-                <strong>{vName(e.vehicleId)}</strong> : le compteur du plein du {e.date.split('-').reverse().join('/')} ({num(e.mileage ?? 0)} km) est inférieur au plein précédent. Corrigez le kilométrage.
+            {anomalies.slice(0, 12).map((a) => (
+              <li key={a.id}>
+                <strong style={a.level === 'haute' ? { color: 'var(--danger)' } : undefined}>{ANOMALY_LABEL[a.kind]}</strong> · {a.text}
               </li>
             ))}
             {missing > 0 && (
@@ -119,6 +118,10 @@ export function Fuel() {
               </li>
             )}
           </ul>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            Des signaux à vérifier, pas des fautes établies. Indiquez la contenance du réservoir sur la fiche de chaque véhicule pour repérer les pleins impossibles.
+            {' '}<Link to="/controle">Rapport de contrôle du mois</Link>
+          </p>
         </section>
       )}
 

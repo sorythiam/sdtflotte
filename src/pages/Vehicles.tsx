@@ -230,6 +230,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           <div className="grid-2">
             <label className="field">Places assises (chauffeur compris)<input type="number" min={1} max={99} value={f.seats ?? ''} onChange={(e) => set('seats', e.target.value ? Number(e.target.value) : null)} /></label>
             <label className="field">Bagages<input type="number" min={0} max={99} value={f.luggage ?? ''} onChange={(e) => set('luggage', e.target.value ? Number(e.target.value) : null)} /></label>
+            <label className="field">Réservoir (litres)<input type="number" min={5} max={1500} value={f.tankLiters ?? ''} onChange={(e) => set('tankLiters', e.target.value ? Number(e.target.value) : null)} /></label>
           </div>
           <label className="check">
             <input type="checkbox" checked={!!f.driverRequired} onChange={(e) => set('driverRequired', e.target.checked)} />

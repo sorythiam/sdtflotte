@@ -54,9 +54,15 @@ const pages = {
   Contract: () => import('./pages/Contract'),
   PublicBooking: () => import('./pages/PublicBooking'),
   ClientPortal: () => import('./pages/ClientPortal'),
+  DriverPortal: () => import('./pages/DriverPortal'),
+  PublicExcursions: () => import('./pages/PublicExcursions'),
   BookingRequests: () => import('./pages/BookingRequests'),
   Expenses: () => import('./pages/Expenses'),
   Fuel: () => import('./pages/Fuel'),
+  ControlReport: () => import('./pages/ControlReport'),
+  ComplaintPaper: () => import('./pages/ComplaintPaper'),
+  Fines: () => import('./pages/Fines'),
+  FineProof: () => import('./pages/FineProof'),
   Departures: () => import('./pages/Departures'),
   DeparturePlanning: () => import('./pages/DeparturePlanning'),
   Invoices: () => import('./pages/Invoices'),
@@ -98,9 +104,15 @@ const Reports = lazy(() => pages.Reports().then((m) => ({ default: m.Reports }))
 const Contract = lazy(() => pages.Contract().then((m) => ({ default: m.Contract })));
 const PublicBooking = lazy(() => pages.PublicBooking().then((m) => ({ default: m.PublicBooking })));
 const ClientPortal = lazy(() => pages.ClientPortal().then((m) => ({ default: m.ClientPortal })));
+const PublicExcursions = lazy(() => pages.PublicExcursions().then((m) => ({ default: m.PublicExcursions })));
+const DriverPortal = lazy(() => pages.DriverPortal().then((m) => ({ default: m.DriverPortal })));
 const BookingRequests = lazy(() => pages.BookingRequests().then((m) => ({ default: m.BookingRequests })));
 const Expenses = lazy(() => pages.Expenses().then((m) => ({ default: m.Expenses })));
 const Fuel = lazy(() => pages.Fuel().then((m) => ({ default: m.Fuel })));
+const Fines = lazy(() => pages.Fines().then((m) => ({ default: m.Fines })));
+const FineProof = lazy(() => pages.FineProof().then((m) => ({ default: m.FineProof })));
+const ComplaintPaper = lazy(() => pages.ComplaintPaper().then((m) => ({ default: m.ComplaintPaper })));
+const ControlReportPage = lazy(() => pages.ControlReport().then((m) => ({ default: m.ControlReportPage })));
 const DeparturePlanning = lazy(() => pages.DeparturePlanning().then((m) => ({ default: m.DeparturePlanning })));
 const Departures = lazy(() => pages.Departures().then((m) => ({ default: m.Departures })));
 const DeparturePage = lazy(() => pages.Departures().then((m) => ({ default: m.DeparturePage })));
@@ -151,9 +163,15 @@ function App() {
   // yoonfleet.com/tourisme : la page d'accueil ouverte sur la section tourisme (lien des publicités dédiées).
   if (/^\/(tourisme|entreprises)\/?$/.test(pathname)) return <Landing />;
   if (pub) return <Suspense fallback={<Loading />}><PublicBooking slug={pub[1].toLowerCase()} /></Suspense>;
+  // Excursions réservables en ligne : lien de l'agence, ou QR code d'un hôtel (?hotel=…).
+  const excursions = pathname.match(/^\/x\/([a-z0-9-]+)\/?$/i);
+  if (excursions) return <Suspense fallback={<Loading />}><PublicExcursions slug={excursions[1].toLowerCase()} /></Suspense>;
   // Espace client d'une réservation : le lien envoyé par WhatsApp suffit.
   const portal = pathname.match(/^\/c\/([a-f0-9]{64})\/?$/);
   if (portal) return <Suspense fallback={<Loading />}><ClientPortal token={portal[1]} /></Suspense>;
+  // Espace chauffeur VTC : solde et reçus, par le lien personnel.
+  const driverLink = pathname.match(/^\/ch\/([a-f0-9]{64})\/?$/);
+  if (driverLink) return <Suspense fallback={<Loading />}><DriverPortal token={driverLink[1]} /></Suspense>;
   if (!session && staffEmail) return <StaffConsole />;
   if (!session) {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
@@ -201,6 +219,7 @@ function App() {
         <Route path="rentabilite" element={<Profitability />} />
         <Route path="reservations/:id" element={<ReservationDetail />} />
         <Route path="reservations/:id/contrat" element={<Contract />} />
+        <Route path="reservations/:id/plainte" element={<ComplaintPaper />} />
         <Route path="reservations/:id/depart" element={<InspectionPage kind="depart" />} />
         <Route path="reservations/:id/retour" element={<InspectionPage kind="retour" />} />
         <Route path="vehicules" element={<Vehicles />} />
@@ -225,6 +244,9 @@ function App() {
         <Route path="demandes" element={<BookingRequests />} />
         <Route path="depenses" element={<Expenses />} />
         <Route path="carburant" element={<Fuel />} />
+        <Route path="controle" element={<ControlReportPage />} />
+        <Route path="amendes" element={<Fines />} />
+        <Route path="amendes/:id/preuve" element={<FineProof />} />
         <Route path="planning/sorties" element={<DeparturePlanning />} />
         <Route path="sorties" element={<Departures />} />
         <Route path="sorties/releves" element={<HotelStatements />} />

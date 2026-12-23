@@ -34,6 +34,9 @@ export interface Departure {
   status: DepartureStatus;
   notes: string | null;
   createdAt: string;
+  online?: boolean; // ouverte à la réservation en ligne (lien de l'agence, QR code d'hôtel)
+  fixedCost?: number; // coûts du départ quel que soit le remplissage : véhicule, chauffeur, guide, carburant
+  perPaxCost?: number; // coûts par personne : entrées, repas, pirogue…
 }
 
 export interface DepartureBooking {
@@ -57,6 +60,10 @@ export interface DepartureBooking {
   status: SeatStatus;
   notes: string | null;
   createdAt: string;
+  source?: 'agence' | 'en_ligne';
+  depositMethod?: 'wave' | 'orange_money' | null; // acompte déclaré par le client en ligne, à vérifier
+  depositRef?: string | null;
+  depositAmount?: number | null;
 }
 
 export interface DeparturePayment {
@@ -357,3 +364,46 @@ export const samePhone = (a: string, b: string) => {
   const n = (x: string) => x.replace(/\D/g, '').replace(/^00/, '');
   return n(a).length >= 6 && n(a) === n(b);
 };
+
+// ——— Marge et seuil de rentabilité par départ ———
+
+export interface DepartureMargin {
+  pax: number; // personnes inscrites (absents compris : ils ont payé leur place)
+  revenue: number; // prix convenus, hors taxes
+  fixed: number;
+  variable: number;
+  cost: number;
+  margin: number;
+  marginRate: number | null; // marge sur le chiffre d'affaires, en %
+  avgPrice: number | null; // prix moyen par personne
+  breakEven: number | null; // personnes nécessaires pour couvrir les coûts ; null si un prix ne couvre pas le coût par personne
+  missing: number; // personnes manquantes pour atteindre le seuil
+  verdict: 'rentable' | 'sous_seuil' | 'sans_cout';
+}
+
+/** Marge d'un départ et nombre de personnes nécessaires pour couvrir ses coûts. */
+export function departureMargin(d: Pick<Departure, 'id' | 'fixedCost' | 'perPaxCost' | 'pricing' | 'priceAdult' | 'priceChild'>, bookings: DepartureBooking[]): DepartureMargin {
+  const mine = bookings.filter((b) => b.departureId === d.id && holdsSeats(b));
+  const pax = mine.reduce((n, b) => n + seatsOf(b), 0);
+  const revenue = mine.reduce((n, b) => n + b.total, 0);
+  const fixed = Math.max(0, d.fixedCost ?? 0);
+  const per = Math.max(0, d.perPaxCost ?? 0);
+  const variable = per * pax;
+  const cost = fixed + variable;
+  const margin = revenue - cost;
+  // Prix moyen : celui des inscrits, sinon le prix catalogue adulte.
+  const avgPrice = pax > 0 ? Math.round(revenue / pax) : d.priceAdult || null;
+  const unit = (avgPrice ?? 0) - per;
+  const breakEven = fixed === 0 ? (per > 0 && unit <= 0 ? null : 0) : unit > 0 ? Math.ceil(fixed / unit) : null;
+  const verdict: DepartureMargin['verdict'] = fixed === 0 && per === 0 ? 'sans_cout' : margin >= 0 && pax > 0 ? 'rentable' : 'sous_seuil';
+  return {
+    pax, revenue, fixed, variable, cost, margin, marginRate: revenue > 0 ? Math.round((margin / revenue) * 100) : null,
+    avgPrice, breakEven, missing: breakEven === null ? 0 : Math.max(0, breakEven - pax), verdict,
+  };
+}
+
+/** Lien public des excursions de l'agence, éventuellement au nom d'un hôtel (QR code posé à la réception). */
+export function excursionsUrl(origin: string, slug: string, hotel?: string | null): string {
+  const base = `${origin.replace(/\/$/, '')}/x/${slug}`;
+  return hotel && hotel.trim() ? `${base}?hotel=${encodeURIComponent(hotel.trim())}` : base;
+}

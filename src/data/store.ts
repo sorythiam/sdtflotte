@@ -128,6 +128,11 @@ export interface Store {
   portalSubmit(token: string, client: PortalClient, signerName: string, signature: string): Promise<void>;
   portalUpload(token: string, info: PortalInfo, slot: 'idFront' | 'idBack' | 'license', image: Blob): Promise<void>;
   portalDeclare(token: string, method: DepositMethod, reference: string, amount: number): Promise<void>;
+  /** Excursions ouvertes à la réservation en ligne, et inscription d'un visiteur. */
+  publicDepartures(slug: string): Promise<import('../domain/publicDepartures').PublicDepartures | null>;
+  bookDeparture(slug: string, r: import('../domain/publicDepartures').SeatRequest): Promise<{ total: number; deposit: number | null; seatsLeft: number }>;
+  /** Espace chauffeur VTC, par le jeton du lien (lecture seule). */
+  driverPortal(token: string): Promise<import('../domain/driverPortal').DriverPortalInfo | null>;
   /** Démo seulement : simule la réponse du prestataire de paiement. */
   simulatePayment?(paymentId: string, paid: boolean): Promise<void>;
 }

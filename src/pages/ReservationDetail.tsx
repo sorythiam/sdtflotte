@@ -15,6 +15,7 @@ import { dealFor, kmIncludedFor, priceFor } from '../domain/tariff';
 import { payeeLines, payState, payStatusLabel, termsFor } from '../domain/billing';
 import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
 import { PortalCard } from '../components/PortalCard';
+import { OverdueCard } from '../components/OverdueCard';
 import { flightLabel, flightTrackUrl } from '../domain/flight';
 import { driverBlocker, missionSheet } from '../domain/drivers';
 
@@ -113,6 +114,7 @@ export function ReservationDetail() {
 
       <div className="cols no-print">
         <div className="col-2 stack" style={{ gap: 'var(--space-6)' }}>
+          <OverdueCard r={r} />
           <section className="grid-2" aria-label="Client et véhicule">
             <div className="card" style={{ gap: 'var(--space-2)' }}>
               <span className="kpi-label">Client</span>

@@ -35,13 +35,13 @@ export function seed(now = new Date()): Db {
     insuranceExpiry: day(now, 200), inspectionExpiry: day(now, 150), vignetteExpiry: day(now, 300), createdAt: at(now, -75, 9), ...extra,
   });
   const vehicles: Vehicle[] = [
-    v('v-hilux', 'DK-2210-AB', 'Toyota', 'Hilux', '4x4', 61200, { seats: 5, luggage: 4, vin: 'MR0FB3CD300712245' }),
+    v('v-hilux', 'DK-2210-AB', 'Toyota', 'Hilux', '4x4', 61200, { seats: 5, luggage: 4, vin: 'MR0FB3CD300712245', tankLiters: 80 }),
     v('v-tucson', 'DK-4521-BC', 'Hyundai', 'Tucson', 'SUV', 44210, { seats: 5, luggage: 3 }),
     v('v-prado', 'DK-7788-AF', 'Toyota', 'Prado', '4x4', 52800, { insuranceExpiry: day(now, 7), seats: 7, luggage: 4 }),
     v('v-dzire', 'DK-3305-BD', 'Suzuki', 'Dzire', 'Berline', 23900, { fuel: 'essence', seats: 5, luggage: 2 }),
-    v('v-hiace', 'DK-9012-AE', 'Toyota', 'Hiace', 'Minibus', 88100, { seats: 15, luggage: 12, driverRequired: true }),
+    v('v-hiace', 'DK-9012-AE', 'Toyota', 'Hiace', 'Minibus', 88100, { seats: 15, luggage: 12, driverRequired: true, tankLiters: 70 }),
     v('v-lc', 'DK-6610-AA', 'Toyota', 'Land Cruiser', '4x4', 97400, { inspectionExpiry: day(now, -3), seats: 7, luggage: 5 }),
-    v('v-picanto', 'DK-1188-BE', 'Kia', 'Picanto', 'Citadine', 15300, { fuel: 'essence', seats: 4, luggage: 1 }),
+    v('v-picanto', 'DK-1188-BE', 'Kia', 'Picanto', 'Citadine', 15300, { fuel: 'essence', seats: 4, luggage: 1, tankLiters: 35 }),
     v('v-celerio', 'DK-7301-BF', 'Suzuki', 'Celerio', 'Citadine', 64200, { fuel: 'essence', seats: 4, luggage: 1, year: 2024, ownerId: 'o-1', transportLicense: 'LT-DK-2291', transportLicenseExpiry: day(now, 12) }),
     v('v-yaris', 'DK-8820-BG', 'Toyota', 'Yaris', 'Berline', 41800, { fuel: 'essence', seats: 5, luggage: 2, year: 2023, createdAt: at(now, -130, 9) }),
     v('v-coaster', 'DK-5050-AG', 'Toyota', 'Coaster', 'Bus', 132500, { seats: 30, luggage: 25, driverRequired: true, year: 2019 }),
@@ -55,7 +55,7 @@ export function seed(now = new Date()): Db {
     c('c-diop', 'Aïssatou Diop', '+221 77 000 00 02', {
       idType: 'cni', idNumber: '1 754 1992 01234', idExpiry: day(now, 1400), birthDate: '1992-04-17', licenseNumber: 'SN-DK-2014-08812', licenseCategory: 'B',
       documents: { idFront: demoDoc('CNI recto'), idBack: demoDoc('CNI verso'), license: demoDoc('Permis'), selfie: demoDoc('Photo') },
-      verifiedAt: at(now, -40, 10), verifiedBy: 'agent@sdt.sn',
+      verifiedAt: at(now, -40, 10), verifiedBy: 'agent@sdt.sn', refName: 'Ibrahima Diop', refPhone: '+221 77 455 10 10', refRelation: 'Frère',
     }),
     c('c-teranga', 'Mission Teranga Tours', '+221 33 800 00 03', { kind: 'entreprise', licenseExpiry: null, address: 'Avenue Cheikh Anta Diop', city: 'Dakar', taxId: '006120987 2V2', tradeRegister: 'SN-DKR-2019-B-04521', contactName: 'Fatou Diallo', contactRole: 'Directrice des opérations', contactPhone: '+221 78 110 45 45' }),
     c('c-ndiaye', 'Moussa Ndiaye', '+221 76 000 00 04'),
@@ -118,7 +118,7 @@ export function seed(now = new Date()): Db {
     { id: 'm-2', vehicleId: 'v-tucson', label: 'Vidange', start: at(now, 1, 8), end: at(now, 1, 18), cost: 45000 },
   ];
 
-  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), ...seedDepartures(now), org_units: [{ id: 'u-dg', name: 'Direction générale', managerUserId: null }, { id: 'u-terrain', name: 'Opérations terrain', managerUserId: null }], vehicle_requests: [], vehicle_trips: [], vehicle_owners: [{ id: 'o-1', name: 'Mamadou Ba', phone: '+221 77 500 60 70', email: null, commissionKind: 'pourcentage', commissionRate: 15, payoutMethod: 'Wave 77 500 60 70', notes: 'Mandat de gestion signé en octobre.', createdAt: at(now, -70, 9) }], owner_payouts: [{ id: 'op-1', ownerId: 'o-1', paidOn: day(now, -25), amount: 250000, method: 'wave', reference: 'WV-OP-1', periodLabel: 'mois précédent', note: null, createdAt: at(now, -25, 18) }], reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
+  return { rates, vehicles, clients, reservations, payments, maintenances, expenses: seedExpenses(now), invoices: seedInvoices({ rates, vehicles, clients, reservations }, now), inspections: [], incidents: seedIncidents(now), drivers: seedDrivers(now), packages: seedPackages(now), reservation_changes: [], maintenance_plans: seedPlans(now), ...seedVtc(now), seasons: seedSeasons(now), quotes: [], ...seedPortals(reservations, now), driver_absences: seedAbsences(now), fuel_cards: seedFuelCards(), ...seedDepartures(now), org_units: [{ id: 'u-dg', name: 'Direction générale', managerUserId: null }, { id: 'u-terrain', name: 'Opérations terrain', managerUserId: null }], vehicle_requests: [], vehicle_trips: [], vehicle_owners: [{ id: 'o-1', name: 'Mamadou Ba', phone: '+221 77 500 60 70', email: null, commissionKind: 'pourcentage', commissionRate: 15, payoutMethod: 'Wave 77 500 60 70', notes: 'Mandat de gestion signé en octobre.', createdAt: at(now, -70, 9) }], owner_payouts: [{ id: 'op-1', ownerId: 'o-1', paidOn: day(now, -25), amount: 250000, method: 'wave', reference: 'WV-OP-1', periodLabel: 'mois précédent', note: null, createdAt: at(now, -25, 18) }], fines: [], reservation_groups: [{ id: 'g-1', number: `DO-${year}-0001`, clientId: 'c-teranga', label: 'Circuit Lompoul et Saint-Louis', notes: null, createdAt: at(now, -2, 10) }] };
 }
 
 /** Factures des réservations d'exemple, numérotées dans l'ordre de création. */
@@ -292,7 +292,7 @@ export function seedAbsences(now = new Date()): DriverAbsence[] {
 export function seedDepartures(now = new Date()) {
   const ex = { id: 'so-1', number: `SO-${now.getFullYear()}-0001`, kind: 'excursion' as const, label: 'Excursion Lac Rose', destination: 'Lac Rose, village peul, dunes', meetingPoint: null,
     start: at(now, 4, 8), end: at(now, 4, 17), vehicleId: 'v-hiace', driverId: 'd-1', capacity: 14, minPax: 6, pricing: 'adulte_enfant' as const, priceAdult: 25000, priceChild: 15000,
-    status: 'confirmee' as const, notes: 'Déjeuner inclus au campement.', createdAt: at(now, -3, 10) };
+    status: 'confirmee' as const, notes: 'Déjeuner inclus au campement.', createdAt: at(now, -3, 10), online: true, fixedCost: 95000, perPaxCost: 6000 };
   const sh = { id: 'so-2', number: `SO-${now.getFullYear()}-0002`, kind: 'navette_arrivee' as const, label: 'Navette AIBD → Saly', destination: 'Saly', meetingPoint: 'AIBD, sortie des arrivées',
     start: at(now, 1, 15), end: at(now, 1, 17), vehicleId: null, driverId: null, capacity: 14, minPax: null, pricing: 'place' as const, priceAdult: 15000, priceChild: null,
     status: 'ouverte' as const, notes: null, createdAt: at(now, -2, 9) };

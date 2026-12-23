@@ -56,6 +56,7 @@ export interface Vehicle {
   transportLicenseExpiry?: string | null;
   taxiCard?: string | null; // carte de taxi / carte professionnelle
   taxiCardExpiry?: string | null;
+  tankLiters?: number | null; // contenance du réservoir, pour repérer un plein impossible
 }
 
 export type VehicleDocSlot = 'carteGrise' | 'assurance' | 'visiteTechnique' | 'autre';
@@ -226,6 +227,12 @@ export interface Client {
   verifiedAt?: string | null;
   verifiedBy?: string | null;
   scoreReason?: string | null; // motif d'un client à surveiller ou blacklisté
+  // Second contact joignable si le client ne répond plus (proche, employeur)
+  refName?: string | null;
+  refPhone?: string | null;
+  refRelation?: string | null;
+  /** Contrôles faits par l'agent au moment de valider : originaux vus, visage comparé, téléphone appelé. */
+  verifyChecks?: { originals?: boolean; face?: boolean; phone?: boolean } | null;
   // Contrat cadre (entreprises surtout) : remise en %, ou prix par jour négociés par catégorie
   dealDiscount?: number;
   dealRates?: Record<string, number>;
@@ -283,6 +290,7 @@ export interface Reservation {
   flightNumber?: string | null;
   flightAt?: string | null;
   groupId?: string | null; // dossier de groupe : plusieurs véhicules pour un même client
+  overdueLog?: import('./nonReturn').OverdueEntry[] | null; // démarches de la procédure de non-retour
 }
 
 export type Formula = 'jour' | 'demi_journee' | 'forfait';
@@ -416,6 +424,7 @@ export interface VtcContract {
   driverSignature?: string | null; // adresse de l'image dans l'espace privé
   guarantorSignature?: string | null;
   ownerSignature?: string | null;
+  portalToken?: string | null; // lien de l'espace chauffeur, null = désactivé
 }
 
 export type VtcShift = 'jour' | 'nuit' | 'relais';
@@ -511,6 +520,7 @@ export interface Tables {
   vehicle_trips: import('./fleetInterne').VehicleTrip;
   vehicle_owners: VehicleOwner;
   owner_payouts: OwnerPayout;
+  fines: import('./fines').Fine;
 }
 export type TableName = keyof Tables;
 

@@ -1,10 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { payStatusLabel } from '../domain/billing';
 import { whatsappLink } from '../domain/booking';
 import {
-  bookingBalance, departureInvoiceState, fillOf, invoicesOf, isLive, isShuttle, KINDS, kindLabel, listPrice, matchShuttles, paidOnInvoice, pickupList,
+  bookingBalance, departureInvoiceState, departureMargin, excursionsUrl, fillOf, invoicesOf, isLive, isShuttle, KINDS, kindLabel, listPrice, matchShuttles, paidOnInvoice, pickupList,
   seatsOf, STATUSES, suggestedShuttleStart, unbilledForHotel, type Departure, type DepartureBooking, type DepartureKind, type Payer, type Pricing,
 } from '../domain/departures';
 import { dateLong, dateShort, fromLocalInput, money, num, time, toLocalInput } from '../domain/format';
@@ -43,6 +43,7 @@ export function Departures() {
   const [params] = useSearchParams();
   const [creating, setCreating] = useState(params.has('nouvelle'));
   const [placing, setPlacing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const canWrite = can('direction', 'agent');
 
   const t = now.getTime();
@@ -62,6 +63,7 @@ export function Departures() {
           </p>
         </div>
         <div className="head-actions">
+          {canWrite && <button className="btn" onClick={() => setSharing(true)}>Lien et QR code</button>}
           {canWrite && <button className="btn" onClick={() => setPlacing(true)}>Placer un voyageur sur une navette</button>}
           {canWrite && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouvelle excursion ou navette</button>}
         </div>
@@ -114,6 +116,7 @@ export function Departures() {
                     <td>
                       <Gauge booked={f.booked} limit={f.limit} />
                       {f.belowMin && <><br /><span className="small" style={{ color: 'var(--warning, #B54708)' }}>seuil {d.minPax} non atteint</span></>}
+                      {(() => { const m = departureMargin(d, data.departure_bookings); return m.verdict === 'sans_cout' ? null : <><br /><span className="small" style={{ color: m.margin < 0 ? 'var(--danger)' : 'var(--success)' }}>marge {money(m.margin)}{m.missing > 0 ? `, ${m.missing} pers. sous le seuil` : ''}</span></>; })()}
                     </td>
                     <td className="right num">{money(f.revenue)}</td>
                     <td><span className={`badge ${STATUSES[d.status][1]}`}>{STATUSES[d.status][0]}</span></td>
@@ -128,6 +131,7 @@ export function Departures() {
 
       {creating && <DepartureDialog onClose={() => setCreating(false)} onSaved={(d) => nav(`/sorties/${d.id}`)} />}
       {placing && <ShuttleFinder onClose={() => setPlacing(false)} />}
+      {sharing && <ShareExcursions onClose={() => setSharing(false)} />}
     </>
   );
 }
@@ -154,6 +158,9 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
     priceAdult: base?.priceAdult != null ? String(base.priceAdult) : '',
     priceChild: base?.priceChild != null ? String(base.priceChild) : '',
     notes: base?.notes ?? '',
+    online: base?.online ?? false,
+    fixedCost: base?.fixedCost ? String(base.fixedCost) : '',
+    perPaxCost: base?.perPaxCost ? String(base.perPaxCost) : '',
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,6 +175,7 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
       start: fromLocalInput(f.start), end: fromLocalInput(f.end), vehicleId: f.vehicleId || null, driverId: f.driverId || null,
       capacity: n(f.capacity), minPax: f.minPax.trim() ? n(f.minPax) : null, pricing: f.pricing, priceAdult: n(f.priceAdult),
       priceChild: f.pricing === 'adulte_enfant' ? n(f.priceChild) : null, status: departure?.status ?? 'ouverte', notes: f.notes.trim() || null,
+      online: f.online, fixedCost: f.fixedCost.trim() ? n(f.fixedCost) : 0, perPaxCost: f.perPaxCost.trim() ? n(f.perPaxCost) : 0,
     };
     setBusy(true);
     try {
@@ -222,6 +230,18 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
             <input inputMode="numeric" value={f.minPax} onChange={(e) => setF({ ...f, minPax: e.target.value.replace(/\D/g, '') })} placeholder="alerte la veille en dessous" />
           </label>
         </div>
+
+        <fieldset className="form-group stack" style={{ gap: 6 }}>
+          <legend>Coûts du départ (pour la marge et le seuil de rentabilité)</legend>
+          <div className="grid-2">
+            <label className="field">Coûts fixes<input inputMode="numeric" value={f.fixedCost} onChange={(e) => setF({ ...f, fixedCost: e.target.value.replace(/\D/g, '') })} placeholder="véhicule, chauffeur, guide, carburant" /></label>
+            <label className="field">Coût par personne<input inputMode="numeric" value={f.perPaxCost} onChange={(e) => setF({ ...f, perPaxCost: e.target.value.replace(/\D/g, '') })} placeholder="entrées, repas, pirogue" /></label>
+          </div>
+        </fieldset>
+        <label className="check">
+          <input type="checkbox" checked={f.online} onChange={(e) => setF({ ...f, online: e.target.checked })} />
+          Ouverte à la réservation en ligne (lien de l’agence et QR codes des hôtels)
+        </label>
 
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small muted">Prix</legend>
@@ -330,6 +350,8 @@ export function DeparturePage() {
       who: (
         <>
           <strong>{b.name}</strong>{b.status === 'absent' && <> <span className="badge badge-danger">Absent</span></>}{off && <> <span className="badge badge-muted">Annulée</span></>}
+          {b.source === 'en_ligne' && <> <span className="badge badge-info">En ligne</span></>}
+          {b.depositRef && <><br /><span className="small" style={{ color: 'var(--ocre-text)' }}>Acompte déclaré {b.depositMethod === 'wave' ? 'Wave' : 'Orange Money'} {b.depositAmount ? money(b.depositAmount) : ''} · réf. {b.depositRef} : à vérifier puis enregistrer</span></>}
           <br /><a className="small" href={whatsappLink(b.phone, message(b))} target="_blank" rel="noreferrer">{b.phone} · WhatsApp</a>
         </>
       ),
@@ -389,6 +411,26 @@ export function DeparturePage() {
           <span className="kpi-value num">{money(f.revenue, '')}</span>
           <span className="small muted">{f.bookings} inscription{f.bookings > 1 ? 's' : ''}</span>
         </div>
+        {(() => {
+          const m = departureMargin(d, data.departure_bookings);
+          if (m.verdict === 'sans_cout') return (
+            <div className="card kpi">
+              <span className="kpi-label">Marge</span>
+              <span className="kpi-value" style={{ fontSize: 16 }}>Coûts non renseignés</span>
+              {canWrite && <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setEditing(true)}>Indiquer les coûts</button>}
+            </div>
+          );
+          return (
+            <div className="card kpi">
+              <span className="kpi-label">Marge</span>
+              <span className="kpi-value num" style={{ color: m.margin < 0 ? 'var(--danger)' : 'var(--success)' }}>{money(m.margin, '')}</span>
+              <span className="small muted">
+                coûts {money(m.cost)}{m.marginRate !== null ? ` · ${m.marginRate} %` : ''}
+                <br />{m.breakEven === null ? 'Le prix ne couvre pas le coût par personne' : m.missing > 0 ? `Seuil : ${m.breakEven} personnes, il en manque ${m.missing}` : `Seuil de ${m.breakEven} personnes atteint`}
+              </span>
+            </div>
+          );
+        })()}
         <div className="card kpi">
           <span className="kpi-label">Encaissé</span>
           <span className="kpi-value num">{money(paid, '')}</span>
@@ -461,6 +503,63 @@ export function DeparturePage() {
       {paying && <PaymentDialog title={`Paiement de ${paying.name}`} max={Math.max(bal(paying).remaining, bal(paying).refund)} refund={bal(paying).refund > 0}
         onClose={() => setPaying(null)} onSave={(p) => recordDeparturePayment(store, { ...p, bookingId: paying.id })} />}
     </>
+  );
+}
+
+// ---------------------------------------------------------------- lien public et QR code des hôtels
+
+function ShareExcursions({ onClose }: { onClose: () => void }) {
+  const { session, data } = useData();
+  const [hotel, setHotel] = useState('');
+  const [qr, setQr] = useState<string | null>(null);
+  const org = session!.org;
+  const ready = !!org.bookingSlug && !!org.bookingEnabled;
+  const url = ready ? excursionsUrl(window.location.origin, org.bookingSlug!, hotel) : '';
+  const online = data.departures.filter((d) => d.online && isLive(d) && Date.parse(d.start) > Date.now()).length;
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    import('qrcode').then((q) => q.toDataURL(url, { margin: 1, width: 440, errorCorrectionLevel: 'M' })).then((x) => { if (live) setQr(x); }).catch(() => setQr(null));
+    return () => { live = false; };
+  }, [url]);
+  const hotels = [...new Set(data.departure_bookings.map((b) => b.hotel).filter(Boolean) as string[])].sort();
+
+  function printPoster() {
+    if (!qr) return;
+    const w = window.open('', '_blank', 'width=600,height=800');
+    if (!w) return;
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Excursions</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px}img{width:320px;height:320px}h1{margin:0 0 6px}p{margin:4px 0}.u{font-size:12px;color:#555}</style></head><body><h1>${esc(org.name)}</h1><p>Excursions et navettes${hotel ? ` · ${esc(hotel)}` : ''}</p><img src="${qr}" alt=""><p><strong>Scannez pour voir les places et réserver</strong></p><p class="u">${esc(url)}</p></body></html>`);
+    w.document.close();
+    window.setTimeout(() => w.print(), 400);
+  }
+
+  return (
+    <Modal title="Réservation des excursions en ligne" onClose={onClose}>
+      <div className="stack">
+        {!ready ? (
+          <p>Activez d’abord la page de réservation en ligne dans <Link to="/parametres">Paramètres</Link> (adresse de votre page). Les excursions y seront proposées à part.</p>
+        ) : (
+          <>
+            <p className="small" style={{ margin: 0 }}>
+              {online === 0 ? 'Aucune sortie n’est encore ouverte en ligne : cochez « Ouverte à la réservation en ligne » sur les sorties à vendre.' : `${online} sortie${online > 1 ? 's' : ''} ouverte${online > 1 ? 's' : ''} en ligne.`}
+              {' '}Les clients voient les places restantes, s’inscrivent et peuvent déclarer un acompte payé sur votre Wave ou votre Orange Money. Vous vérifiez la réception avant de l’enregistrer.
+            </p>
+            <label className="field">Pour un hôtel (facultatif)
+              <input list="hotels-qr" maxLength={120} value={hotel} onChange={(e) => setHotel(e.target.value)} placeholder="Nom de l’hôtel : pré-rempli sur la page, QR code à poser à la réception" />
+              <datalist id="hotels-qr">{hotels.map((h) => <option key={h} value={h} />)}</datalist>
+            </label>
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Lien de la page des excursions" />
+            {qr && <div className="qr-poster"><img src={qr} alt={`QR code vers ${url}`} /></div>}
+            <div className="row" style={{ flexWrap: 'wrap' }}>
+              <a className="btn" href={url} target="_blank" rel="noreferrer">Ouvrir la page</a>
+              {qr && <a className="btn" href={qr} download={`qr-excursions${hotel ? '-' + hotel.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''}.png`}>Télécharger le QR code</a>}
+              {qr && <button className="btn btn-primary" onClick={printPoster}>Imprimer l’affiche</button>}
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

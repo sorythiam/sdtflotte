@@ -8,7 +8,7 @@ const now = new Date('2026-11-22T10:00:00Z');
 const base: Client = { id: 'c1', kind: 'particulier', name: 'Awa', phone: '771234567', email: null, idNumber: null, licenseExpiry: null, score: 'fiable' };
 const full: Client = {
   ...base, idType: 'cni', idNumber: '123', idExpiry: '2030-01-01', licenseNumber: 'P1', licenseExpiry: '2029-01-01', birthDate: '2000-01-01',
-  documents: { idFront: 'a.jpg', license: 'b.jpg' },
+  documents: { idFront: 'a.jpg', license: 'b.jpg' }, refName: 'Moussa', refPhone: '770000000',
 };
 
 describe('vérification du client', () => {
@@ -16,7 +16,13 @@ describe('vérification du client', () => {
     const v = verificationOf(base, now);
     expect(v.state).toBe('incomplet');
     expect(v.ready).toBe(false);
-    expect(v.issues.length).toBe(5);
+    expect(v.issues.length).toBe(6);
+  });
+  it('demande un second contact pour un particulier, pas pour une entreprise', () => {
+    const { refName: _a, refPhone: _b, ...noRef } = full;
+    expect(verificationOf(noRef, now).ready).toBe(false);
+    expect(verificationOf(noRef, now).issues.join()).toContain('second contact');
+    expect(verificationOf({ ...noRef, kind: 'entreprise' }, now).ready).toBe(true);
   });
   it('dossier complet : prêt à valider, puis vérifié', () => {
     expect(verificationOf(full, now)).toMatchObject({ state: 'incomplet', ready: true, issues: [] });

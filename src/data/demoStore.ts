@@ -1,3 +1,5 @@
+import type { DriverPortalInfo } from '../domain/driverPortal';
+import { seatPrice, validateSeatRequest, type PublicDepartures, type SeatRequest } from '../domain/publicDepartures';
 import type { AiRequest, AiResponse } from '../domain/ai';
 import { demoAssist } from '../domain/aiDemo';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
@@ -177,6 +179,7 @@ export class DemoStore implements Store {
         if (!st.db.vehicle_requests) Object.assign(st.db, { org_units: [], vehicle_requests: [], vehicle_trips: [] });
         st.db.vehicle_owners ??= [];
         st.db.owner_payouts ??= [];
+        st.db.fines ??= [];
         st.org.bookingSlug ??= 'sdt-demo';
         st.org.bookingEnabled ??= true;
         return st;
@@ -445,6 +448,50 @@ export class DemoStore implements Store {
     return o.bookingEnabled && o.bookingSlug === slug.toLowerCase() ? o : null;
   }
 
+  async publicDepartures(slug: string): Promise<PublicDepartures | null> {
+    const o = this.publicOrg(slug);
+    if (!o) return null;
+    const b = orgBilling(o.name, o.billing);
+    const now = Date.now();
+    const db = this.state.db;
+    return structuredClone({
+      org: { name: o.contract?.legalName || o.name, phone: o.contract?.phone ?? '', logo: o.contract?.logo ?? null, country: o.country, currency: o.currency, wave: b.payees.wave, orangeMoney: b.payees.orangeMoney, depositPercent: b.depositPercent },
+      departures: db.departures
+        .filter((d) => d.online && (d.status === 'ouverte' || d.status === 'confirmee') && Date.parse(d.start) > now + 3600000 && Date.parse(d.start) < now + 120 * 86400000)
+        .sort((a, c) => a.start.localeCompare(c.start))
+        .map((d) => ({
+          id: d.id, kind: d.kind, label: d.label, destination: d.destination, meetingPoint: d.meetingPoint, start: d.start, end: d.end,
+          pricing: d.pricing, priceAdult: d.priceAdult, priceChild: d.priceChild,
+          seatsLeft: Math.max(0, d.capacity - db.departure_bookings.filter((x) => x.departureId === d.id && x.status !== 'annulee').reduce((n, x) => n + x.adults + x.children, 0)),
+        })),
+    });
+  }
+
+  async bookDeparture(slug: string, r: SeatRequest): Promise<{ total: number; deposit: number | null; seatsLeft: number }> {
+    const info = await this.publicDepartures(slug);
+    const d = info?.departures.find((x) => x.id === r.departureId);
+    if (!info || !d) throw new Error('Cette sortie n’est plus ouverte à la réservation en ligne.');
+    const err = validateSeatRequest(r, d.seatsLeft);
+    if (err) throw new Error(err);
+    const db = this.state.db;
+    const key = (p: string) => p.replace(/\D/g, '').slice(-9);
+    let client = db.clients.find((c) => c.kind === 'particulier' && key(c.phone) === key(r.phone));
+    if (!client) {
+      client = { id: uid(), kind: 'particulier', name: r.name.trim(), phone: r.phone.trim(), email: null, idNumber: null, licenseExpiry: null, score: 'fiable' };
+      db.clients.push(client);
+    }
+    const total = seatPrice(d, r.adults, r.children);
+    const deposit = r.depositMethod && r.depositRef.trim() ? Math.round((total * info.org.depositPercent) / 100) : null;
+    db.departure_bookings.push({
+      id: uid(), departureId: d.id, clientId: client.id, name: r.name.trim(), phone: r.phone.trim(), hotel: r.hotel.trim() || null, room: r.room.trim() || null,
+      adults: r.adults, children: r.children, listTotal: total, total, payer: 'passager', hotelClientId: null, flightNumber: null, flightAt: null,
+      pickupAt: null, pickupOrder: null, status: 'confirmee', notes: 'Inscription en ligne', createdAt: new Date().toISOString(),
+      source: 'en_ligne', depositMethod: deposit === null ? null : r.depositMethod, depositRef: r.depositRef.trim() || null, depositAmount: deposit,
+    });
+    this.save();
+    return { total, deposit, seatsLeft: d.seatsLeft - r.adults - r.children };
+  }
+
   async publicBookingInfo(slug: string): Promise<PublicBookingInfo | null> {
     const o = this.publicOrg(slug);
     if (!o) return null;
@@ -501,6 +548,24 @@ export class DemoStore implements Store {
     if (!pt || !r || r.status === 'annulee' || Date.parse(r.end) < Date.now() - 7 * 86400000) return null;
     const c = this.state.db.clients.find((x) => x.id === r.clientId);
     return c ? { pt, r, c } : null;
+  }
+
+  async driverPortal(token: string): Promise<DriverPortalInfo | null> {
+    const c = this.state.db.vtc_contracts.find((x) => x.portalToken === token);
+    if (!c) return null;
+    const o = this.state.org;
+    const b = orgBilling(o.name, o.billing);
+    const d = this.state.db.drivers.find((x) => x.id === c.driverId);
+    const v = this.state.db.vehicles.find((x) => x.id === c.vehicleId);
+    return structuredClone({
+      org: { name: o.contract?.legalName || o.name, phone: o.contract?.phone ?? '', country: o.country, currency: o.currency, wave: b.payees.wave, orangeMoney: b.payees.orangeMoney },
+      driver: { name: d?.name ?? '' },
+      vehicle: { label: v ? `${v.brand} ${v.model}` : '', plate: v?.plate ?? '' },
+      contract: { ...c, portalToken: null, notes: null, driverSignature: null, guarantorSignature: null, ownerSignature: null },
+      payments: this.state.db.vtc_payments.filter((p) => p.contractId === c.id),
+      adjustments: this.state.db.vtc_adjustments.filter((a) => a.contractId === c.id),
+      expenses: this.state.db.expenses.filter((e) => e.vtcContractId === c.id && e.chargedTo === 'chauffeur'),
+    });
   }
 
   async portalInfo(token: string): Promise<PortalInfo | null> {

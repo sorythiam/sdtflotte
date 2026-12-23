@@ -10,10 +10,12 @@ import type {
   Client, Expense, Maintenance, MaintenancePlan, Payment, Rate, Reservation, Vehicle, VtcAdjustment, VtcContract, VtcPayment,
 } from './types';
 import { vtcDay } from './vtc';
+import { ANOMALY_LABEL, fleetAnomalies } from './control';
+import type { VehicleTrip } from './fleetInterne';
 
 export type InsightKind =
   | 'vehicule_deficitaire' | 'vtc_regularite' | 'immobilisations' | 'weekend_libre' | 'reservation_risque'
-  | 'prix_hausse' | 'prix_baisse' | 'achat' | 'entretien_prevu' | 'budget_service' | 'client_dormant';
+  | 'prix_hausse' | 'prix_baisse' | 'achat' | 'entretien_prevu' | 'budget_service' | 'client_dormant' | 'anomalie_flotte';
 
 export interface Insight {
   id: string;
@@ -43,6 +45,8 @@ export interface InsightInput {
   drivers: { id: string; name: string; phone: string }[];
   units?: { id: string; name: string; monthlyBudget?: number | null }[];
   unitSpend?: { unitId: string; spent: number }[]; // coûts du mois en cours par service (flotte interne)
+  trips?: VehicleTrip[]; // carnet de bord (flotte interne) : kilomètres non justifiés, pleins sans sortie
+  interne?: boolean;
 }
 
 const DAY = 86400000;
@@ -316,6 +320,19 @@ export function computeInsights(input: InsightInput, now: Date): Insight[] {
     });
   }
 
+  // 11. Anomalies de carburant et de compteur sur les 30 derniers jours.
+  const anomalies = fleetAnomalies({ vehicles: input.vehicles, expenses: input.expenses, trips: input.trips ?? [], interne: !!input.interne }, ymd(t - 30 * DAY), ymd(t));
+  if (anomalies.length > 0) {
+    const top = anomalies[0];
+    const high = anomalies.filter((a) => a.level === 'haute').length;
+    out.push({
+      id: `anomalies:${ymd(t).slice(0, 7)}`, kind: 'anomalie_flotte', level: 'action', amount: anomalies.reduce((n, a) => n + (a.amount ?? 0), 0),
+      title: `${anomalies.length} anomalie${anomalies.length > 1 ? 's' : ''} de carburant ou de compteur à vérifier${high ? `, dont ${high} importante${high > 1 ? 's' : ''}` : ''}`,
+      why: `Sur 30 jours. La plus nette : ${ANOMALY_LABEL[top.kind].toLowerCase()}. ${top.text}`,
+      link: '/controle', linkLabel: 'Voir le rapport de contrôle',
+    });
+  }
+
   // Les actions d'abord, puis les idées ; dans chaque groupe, le plus gros montant en jeu.
   return out.sort((a, b) => (a.level === b.level ? (b.amount ?? 0) - (a.amount ?? 0) : a.level === 'action' ? -1 : 1));
 }
@@ -323,5 +340,5 @@ export function computeInsights(input: InsightInput, now: Date): Insight[] {
 export const INSIGHT_LABEL: Record<InsightKind, string> = {
   vehicule_deficitaire: 'Rentabilité', vtc_regularite: 'Chauffeur VTC', immobilisations: 'Pannes répétées', weekend_libre: 'Disponibilités',
   reservation_risque: 'Réservation à risque', prix_hausse: 'Prix', prix_baisse: 'Prix', achat: 'Achat', entretien_prevu: 'Entretien',
-  budget_service: 'Budget', client_dormant: 'Client à relancer',
+  budget_service: 'Budget', client_dormant: 'Client à relancer', anomalie_flotte: 'Contrôle',
 };

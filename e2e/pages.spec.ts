@@ -281,8 +281,9 @@ test('carburant : consommation anormale signalée, plein payé avec la carte du 
   await page.goto('/carburant');
   await expect(page.getByRole('heading', { name: 'Carburant', level: 1 })).toBeVisible();
   const toCheck = page.locator('section', { has: page.getByRole('heading', { name: 'À vérifier' }) });
-  await expect(toCheck).toContainText('Toyota Hilux');
-  await expect(toCheck).toContainText('habituellement');
+  await expect(toCheck).toContainText('Consommation en hausse');
+  await expect(toCheck).toContainText('DK-2210-AB');
+  await expect(toCheck).toContainText('d\'habitude');
   await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Cartes carburant' }) })).toContainText('TotalEnergies ···· 4821');
 
   // Nouvelle carte : le numéro complet est refusé.

@@ -11,6 +11,9 @@ import type { NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store } from '.
 import type { FollowStatus, SignupRow } from '../domain/platform';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { DepositMethod, PortalClient, PortalInfo } from '../domain/portal';
+import { camelRows, type DriverPortalInfo } from '../domain/driverPortal';
+import type { PublicDepartures, SeatRequest } from '../domain/publicDepartures';
+import type { Expense, VtcAdjustment, VtcContract, VtcPayment } from '../domain/types';
 
 // Colonnes dont le nom diffère entre l'application (camelCase) et la base (snake_case).
 const toSnake = (k: string) => k.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase());
@@ -338,6 +341,34 @@ export class SupabaseStore implements Store {
       p_quantity: req.quantity ?? 1,
     });
     if (error) throw friendly(error);
+  }
+
+  // ---------------------------------------------------------------- excursions en ligne
+  async publicDepartures(slug: string): Promise<PublicDepartures | null> {
+    const { data, error } = await this.sb.rpc('public_departures', { p_slug: slug });
+    if (error) throw friendly(error);
+    const x = (data as PublicDepartures | null) ?? null;
+    setCurrency(x?.org.currency);
+    return x;
+  }
+
+  async bookDeparture(slug: string, r: SeatRequest): Promise<{ total: number; deposit: number | null; seatsLeft: number }> {
+    const { data, error } = await this.sb.rpc('book_departure', {
+      p_slug: slug, p_departure: r.departureId, p_name: r.name, p_phone: r.phone, p_hotel: r.hotel || null, p_room: r.room || null,
+      p_adults: r.adults, p_children: r.children, p_deposit_method: r.depositMethod, p_deposit_ref: r.depositRef || null,
+    });
+    if (error) throw friendly(error);
+    return data as { total: number; deposit: number | null; seatsLeft: number };
+  }
+
+  // ---------------------------------------------------------------- espace chauffeur
+  async driverPortal(token: string): Promise<DriverPortalInfo | null> {
+    const { data, error } = await this.sb.rpc('driver_portal', { p_token: token });
+    if (error) throw friendly(error);
+    const x = data as (Omit<DriverPortalInfo, 'contract' | 'payments' | 'adjustments' | 'expenses'> & { contract: Record<string, unknown>; payments: Record<string, unknown>[]; adjustments: Record<string, unknown>[]; expenses: Record<string, unknown>[] }) | null;
+    if (!x) return null;
+    setCurrency(x.org.currency);
+    return { ...x, contract: camelRows<VtcContract>([x.contract])[0], payments: camelRows<VtcPayment>(x.payments), adjustments: camelRows<VtcAdjustment>(x.adjustments), expenses: camelRows<Expense>(x.expenses) };
   }
 
   // ---------------------------------------------------------------- espace client

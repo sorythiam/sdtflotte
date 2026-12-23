@@ -123,7 +123,7 @@ export function buildAlerts(input: AlertInput, now: Date, offsetMin = -now.getTi
         out.push({
           id: `retard:${r.id}`, kind: 'retard', level: 'urgent', link, roles: OPS,
           title: `Retour en retard : ${vLabel(r.vehicleId)}`,
-          detail: `${cName(r.clientId)} · contrat ${r.number} · prévu le ${dmy(r.end)} à ${hhmm(r.end, offsetMin)}, ${d} jour${d > 1 ? 's' : ''} de retard`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} · prévu le ${dmy(r.end)} à ${hhmm(r.end, offsetMin)}, ${(t - e) / 3600000 < 24 ? `${Math.floor((t - e) / 3600000)} h` : `${d} jour${d > 1 ? 's' : ''}`} de retard${(t - e) >= 3600000 ? ` · procédure de non-retour : ${(t - e) >= 24 * 3600000 ? 'dossier de plainte' : (t - e) >= 6 * 3600000 ? 'joindre le second contact' : 'appeler le client'}` : ''}`,
         });
       } else if (e < tomorrow) {
         out.push({

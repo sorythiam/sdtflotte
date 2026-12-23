@@ -26,7 +26,8 @@ export function useInsights(): Insight[] {
       drivers: data.drivers,
       units: interne ? data.org_units : undefined,
       unitSpend: costs?.lines.filter((l) => l.unitId).map((l) => ({ unitId: l.unitId!, spent: l.total })),
-    }, now).filter((i) => !interne || ['vehicule_deficitaire', 'immobilisations', 'entretien_prevu', 'budget_service'].includes(i.kind));
+      trips: data.vehicle_trips, interne,
+    }, now).filter((i) => !interne || ['vehicule_deficitaire', 'immobilisations', 'entretien_prevu', 'budget_service', 'anomalie_flotte'].includes(i.kind));
   }, [data, session, now]);
 }
 

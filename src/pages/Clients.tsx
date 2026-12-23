@@ -179,6 +179,17 @@ export function ClientForm({ id, onClose }: { id: string; onClose: () => void })
             <label className="field">Ville<input {...txt('city')} autoComplete="address-level2" /></label>
           </div>
         )}
+        {!company && (
+          <fieldset className="form-group stack">
+            <legend>Second contact</legend>
+            <div className="grid-2">
+              <label className="field">Nom d’un proche joignable<input {...txt('refName')} maxLength={80} /></label>
+              <label className="field">Son téléphone<input type="tel" {...txt('refPhone')} maxLength={30} /></label>
+              <label className="field">Lien avec le client<input {...txt('refRelation')} maxLength={60} placeholder="Frère, employeur, collègue…" /></label>
+            </div>
+            <span className="hint">Appelé seulement si le client ne répond plus pendant une location. Exigé pour valider le dossier.</span>
+          </fieldset>
+        )}
 
         <fieldset className="form-group stack">
           <legend>Modalités de paiement de ce client (facultatif)</legend>

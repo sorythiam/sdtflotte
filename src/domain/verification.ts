@@ -57,6 +57,7 @@ export function verificationOf(c: Client, now: Date, minAge = 0): Verification {
   if (!c.licenseNumber) issues.push('Numéro du permis');
   if (!c.licenseExpiry) issues.push('Date de validité du permis');
   if (!docs.license) issues.push('Photo du permis');
+  if (c.kind !== 'entreprise' && !(c.refName && c.refPhone)) issues.push('Second contact joignable (nom et téléphone d’un proche)');
   const expired: string[] = [];
   if (c.idExpiry && day(c.idExpiry) < today) expired.push('Pièce d’identité expirée');
   if (c.licenseExpiry && day(c.licenseExpiry) < today) expired.push('Permis expiré');
@@ -66,6 +67,14 @@ export function verificationOf(c: Client, now: Date, minAge = 0): Verification {
   if (c.verifiedAt) return { state: blocking.length ? 'a_revoir' : 'verifie', issues: blocking, ready };
   return { state: blocking.length ? 'a_revoir' : 'incomplet', issues: [...blocking, ...issues.map((i) => `Manque : ${i.charAt(0).toLowerCase()}${i.slice(1)}`)], ready };
 }
+
+/** Contrôles que l'agent coche avant de valider un dossier. */
+export const VERIFY_CHECKS: { key: 'originals' | 'face' | 'phone'; label: string }[] = [
+  { key: 'originals', label: 'J’ai eu en main la pièce et le permis originaux, et ils correspondent aux photos' },
+  { key: 'face', label: 'J’ai comparé le visage du client à la photo de la pièce' },
+  { key: 'phone', label: 'J’ai appelé le numéro du client et il a répondu' },
+];
+export const checksDone = (c?: Client['verifyChecks']) => !!c && VERIFY_CHECKS.every((k) => c[k.key]);
 
 export const verificationLabel: Record<VerificationState, [string, string]> = {
   verifie: ['Vérifié', 'badge-success'],

@@ -8,7 +8,7 @@ import { contractSettings } from '../domain/contract';
 import { payState } from '../domain/billing';
 import { dateLong, dateShort, money } from '../domain/format';
 import type { Client, DocSlot, IdType, Incident, IncidentKind } from '../domain/types';
-import { DOC_SLOTS, historyOf, ID_TYPES, INCIDENT_KINDS, incidentLabel, verificationOf } from '../domain/verification';
+import { checksDone, DOC_SLOTS, historyOf, ID_TYPES, INCIDENT_KINDS, incidentLabel, VERIFY_CHECKS, verificationOf } from '../domain/verification';
 import { useData } from '../state/DataContext';
 import { useSignedUrls } from '../state/useSignedUrls';
 import { ClientForm } from './Clients';
@@ -25,6 +25,7 @@ export function ClientDetail() {
   const seeDocs = can('direction', 'agent');
   const urls = useSignedUrls(seeDocs ? docPaths : [], 'client');
   const [viewer, setViewer] = useState<number | null>(null);
+  const [checks, setChecks] = useState<NonNullable<Client['verifyChecks']>>({});
   if (!c) {
     return (
       <div className="card">
@@ -119,6 +120,7 @@ export function ClientDetail() {
               <div><dt>Pièce d’identité</dt><dd>{c.idNumber ? `${ID_TYPES.find(([k]) => k === c.idType)?.[1] ?? 'Pièce'} n° ${c.idNumber}` : '—'}{c.idExpiry ? `, valide jusqu’au ${dateLong(c.idExpiry)}` : ''}</dd></div>
               <div><dt>Permis</dt><dd>{c.licenseNumber ? `n° ${c.licenseNumber}${c.licenseCategory ? `, catégorie ${c.licenseCategory}` : ''}` : '—'}{c.licenseExpiry ? `, valide jusqu’au ${dateLong(c.licenseExpiry)}` : ''}</dd></div>
               <div><dt>Date de naissance</dt><dd>{c.birthDate ? dateLong(c.birthDate) : '—'}</dd></div>
+              {!company && <div><dt>Second contact</dt><dd>{c.refName ? `${c.refName}${c.refRelation ? ` (${c.refRelation})` : ''}${c.refPhone ? ` · ${c.refPhone}` : ''}` : '—'}</dd></div>}
             </dl>
             {seeDocs ? (
               shown.length > 0 ? (
@@ -148,13 +150,24 @@ export function ClientDetail() {
                 <ul className="issue-list">
                   {v.issues.map((i) => <li key={i}>{i}</li>)}
                 </ul>
+                {editable && v.ready && (
+                  <fieldset className="form-group stack" style={{ gap: 6 }}>
+                    <legend>Contrôles avant validation</legend>
+                    {VERIFY_CHECKS.map((k) => (
+                      <label key={k.key} className="check">
+                        <input type="checkbox" checked={!!checks[k.key]} onChange={(e) => setChecks({ ...checks, [k.key]: e.target.checked })} />
+                        {k.label}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
                 {editable && (
                   <div className="row" style={{ flexWrap: 'wrap' }}>
-                    <button className="btn btn-primary" disabled={!v.ready}
-                      onClick={() => patch({ verifiedAt: now.toISOString(), verifiedBy: session!.userEmail }, 'Dossier client validé')}>
-                      J’ai vu les originaux : valider le dossier
+                    <button className="btn btn-primary" disabled={!v.ready || !checksDone(checks)}
+                      onClick={() => patch({ verifiedAt: now.toISOString(), verifiedBy: session!.userEmail, verifyChecks: checks }, 'Dossier client validé')}>
+                      Valider le dossier
                     </button>
-                    {!v.ready && <span className="hint">Complétez les pièces pour pouvoir valider.</span>}
+                    {!v.ready ? <span className="hint">Complétez les pièces et le second contact pour pouvoir valider.</span> : !checksDone(checks) && <span className="hint">Cochez les trois contrôles.</span>}
                   </div>
                 )}
               </div>

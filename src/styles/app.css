@@ -893,3 +893,40 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .tour-hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(31, 26, 20, 0.55); outline: 3px solid #F7C21B; transition: all 0.25s ease; pointer-events: none; }
 .tour-card { position: fixed; z-index: 201; display: grid; gap: 6px; padding: var(--space-4); border-radius: 12px; background: var(--surface-card); box-shadow: 0 12px 32px rgba(31, 26, 20, 0.3); border-top: 4px solid #F7C21B; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
+
+/* Rapport de contrôle mensuel */
+.ctl-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ctl-kpis > div { border: 1px solid #d0d5dd; border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; }
+.ctl-kpis span { font-size: 8.5pt; color: #5b6470; }
+.ctl-kpis strong { font-size: 14pt; }
+.ctl-kpis em { font-style: normal; font-size: 8.5pt; color: #5b6470; }
+.control-paper table.data { font-size: 9pt; }
+.ctl-anomalies { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.ctl-explain { color: #8a929c; font-size: 9pt; margin-top: 2px; }
+@media (max-width: 720px) { .ctl-kpis { grid-template-columns: repeat(2, 1fr); } }
+@media print { .ctl-kpis { grid-template-columns: repeat(5, 1fr); } .control-paper a { color: inherit; text-decoration: none; } }
+.ct-blocked { opacity: 0.45; pointer-events: none; }
+
+/* Procédure de non-retour */
+.overdue-card { border-left: 4px solid var(--danger); }
+.overdue-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.overdue-steps li { color: var(--muted, #6b7280); }
+.overdue-steps li.reached { color: inherit; }
+.overdue-steps li.done strong { color: var(--success); }
+.overdue-log { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* Espace chauffeur par lien */
+.dp-balance { display: flex; flex-direction: column; gap: 2px; }
+.dp-balance strong { font-family: var(--font-display); font-size: 34px; }
+.dp-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.dp-days li { border-radius: 8px; padding: 6px 8px; background: var(--surface-2, #f1f3f5); display: flex; flex-direction: column; font-size: 13px; }
+.dp-days li.dp-paye { background: #e3f4ea; color: #1d6b40; }
+.dp-days li.dp-partiel { background: #fff4dc; color: #8a5a00; }
+.dp-days li.dp-non_paye { background: #fde8e8; color: #a12a2a; }
+
+/* Excursions en ligne */
+.xp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3, 12px); }
+.xp-item { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.xp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.qr-poster { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qr-poster img { width: 220px; height: 220px; image-rendering: pixelated; }

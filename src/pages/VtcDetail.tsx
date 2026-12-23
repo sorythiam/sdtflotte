@@ -10,6 +10,7 @@ import { AdjustmentForm, CautionSettleButton, DayOffForm } from './VtcTools';
 import { useData } from '../state/DataContext';
 import { dossierGaps, SHIFT_LABEL, SHIFT_SHORT, vehicleCrew } from '../domain/vtcPlus';
 import { methodLabel } from './ReservationDetail';
+import { driverPortalMessage, driverPortalUrl, newPortalToken } from '../domain/driverPortal';
 import { VtcContractForm, VtcPaymentForm, vtcStatusLabel } from './Vtc';
 
 /** Fiche d'un contrat VTC : carnet des versements, solde, charges, location-vente. */
@@ -17,6 +18,7 @@ export function VtcDetail() {
   const { id } = useParams();
   const { data, now, can, store, refresh, toast, session } = useData();
   const [paying, setPaying] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [charging, setCharging] = useState(false);
   const [shown, setShown] = useState(15);
@@ -61,6 +63,11 @@ export function VtcDetail() {
     await refresh();
     toast('Contrat mis à jour');
   }
+  async function setPortal(on: boolean) {
+    await store.update('vtc_contracts', c!.id, { portalToken: on ? newPortalToken() : null });
+    await refresh();
+    toast(on ? 'Lien de l’espace chauffeur créé' : 'Lien désactivé');
+  }
   async function removeAdjustment(aid: string) {
     if (!window.confirm('Supprimer cette ligne ? Le solde du chauffeur sera recalculé.')) return;
     await store.remove('vtc_adjustments', aid);
@@ -104,6 +111,7 @@ export function VtcDetail() {
           {open && can('direction', 'agent', 'comptable') && <button className="btn btn-primary" onClick={() => setPaying(true)}>Enregistrer un versement</button>}
           {b.balance > 0 && d && <a className="btn" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, session!.org.name))} target="_blank" rel="noreferrer">Relancer sur WhatsApp</a>}
           <Link className="btn" to={`/vtc/${c.id}/contrat`}>{c.signedAt ? 'Contrat signé' : 'Contrat écrit'}</Link>
+          {d && can('direction', 'agent', 'comptable') && <button className="btn" onClick={() => setSharing(true)}>Espace chauffeur</button>}
           {editable && open && <button className="btn btn-ghost" onClick={() => setEditing(true)}>Modifier</button>}
         </div>
       </header>
@@ -254,6 +262,25 @@ export function VtcDetail() {
       {charging && <VtcExpenseForm contractId={c.id} onClose={() => setCharging(false)} />}
       {dayOff && <DayOffForm contractId={c.id} defaultDay={dayOff} onClose={() => setDayOff(null)} />}
       {adjusting && <AdjustmentForm contractId={c.id} onClose={() => setAdjusting(false)} />}
+      {sharing && d && (
+        <Modal title={`Espace chauffeur de ${d.name}`} onClose={() => setSharing(false)}>
+          <div className="stack">
+            <p className="small" style={{ margin: 0 }}>Le chauffeur voit le même solde que vous, ses reçus, ses retenues et, en location-vente, ce qu’il reste à payer. Lecture seule, sans compte ni mot de passe : le lien est personnel.</p>
+            {c.portalToken ? (
+              <>
+                <input readOnly value={driverPortalUrl(window.location.origin, c.portalToken)} onFocus={(e) => e.currentTarget.select()} aria-label="Lien de l’espace chauffeur" />
+                <div className="row" style={{ flexWrap: 'wrap' }}>
+                  <a className="btn btn-primary" target="_blank" rel="noreferrer" href={whatsappLink(d.phone, driverPortalMessage(d.name, session!.org.name, driverPortalUrl(window.location.origin, c.portalToken)))}>Envoyer sur WhatsApp</a>
+                  <a className="btn" target="_blank" rel="noreferrer" href={driverPortalUrl(window.location.origin, c.portalToken)}>Ouvrir</a>
+                  <button className="btn btn-ghost btn-ghost-danger" onClick={() => setPortal(false)}>Désactiver le lien</button>
+                </div>
+              </>
+            ) : (
+              <button className="btn btn-primary" onClick={() => setPortal(true)}>Créer le lien</button>
+            )}
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
