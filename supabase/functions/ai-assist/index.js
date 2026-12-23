@@ -3,7 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { handle } from "./core.js";
 
-const MODEL = Deno.env.get("AI_MODEL") ?? "claude-sonnet-5-5";
+const MODEL = Deno.env.get("AI_MODEL") ?? "claude-sonnet-5-6";
 
 async function callModel({ system, content, tool, maxTokens }) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
