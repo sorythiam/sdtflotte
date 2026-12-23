@@ -886,3 +886,10 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .insight-action { border-left: 4px solid var(--ocre-text); }
 .insight-idee { border-left: 4px solid #F7C21B; }
 .col-3 { flex: 1 1 100%; }
+
+/* Visite guidée */
+.tour { position: fixed; inset: 0; z-index: 200; }
+.tour-dim { position: fixed; inset: 0; background: rgba(31, 26, 20, 0.55); }
+.tour-hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(31, 26, 20, 0.55); outline: 3px solid #F7C21B; transition: all 0.25s ease; pointer-events: none; }
+.tour-card { position: fixed; z-index: 201; display: grid; gap: 6px; padding: var(--space-4); border-radius: 12px; background: var(--surface-card); box-shadow: 0 12px 32px rgba(31, 26, 20, 0.3); border-top: 4px solid #F7C21B; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }

@@ -40,7 +40,7 @@ export function Copilot() {
   if (!session || session.role === 'employe' || !aiReady) return null;
   return (
     <>
-      <button className="copilot-fab no-print" onClick={() => setOpen(true)} aria-label="Copilote : enregistrer par message, vocal ou photo">
+      <button className="copilot-fab no-print" data-tour="copilote" onClick={() => setOpen(true)} aria-label="Copilote : enregistrer par message, vocal ou photo">
         <span aria-hidden="true">✦</span> Copilote
       </button>
       {open && <CopilotDialog onClose={() => setOpen(false)} />}

@@ -55,7 +55,7 @@ export function Dashboard() {
             <button className="btn" onClick={() => nav('/sorties?nouvelle=1')}>
               Nouvelle excursion ou navette
             </button>
-            <button className="btn btn-primary" onClick={() => nav('/reservations?nouvelle=1')}>
+            <button className="btn btn-primary" data-tour="nouvelle-resa" onClick={() => nav('/reservations?nouvelle=1')}>
               Nouvelle réservation
             </button>
           </div>
@@ -160,7 +160,7 @@ export function Dashboard() {
         </section>
 
         {can('admin', 'direction', 'agent') && insights.length > 0 && (
-          <section className="card col-3" aria-labelledby="cons">
+          <section className="card col-3" data-tour="conseils" aria-labelledby="cons">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <h2 id="cons">✦ Conseils du copilote</h2>
               <Link to="/conseils">Voir les {insights.length} conseils</Link>

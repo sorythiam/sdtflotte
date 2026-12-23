@@ -1,4 +1,5 @@
 import { Copilot } from './Copilot';
+import { Tour } from './Tour';
 import { FeedbackDialog } from './FeedbackDialog';
 import { AccountMenu } from './AccountMenu';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -126,7 +127,7 @@ export function Layout() {
   // Cloche : mène aux alertes de l'accueil.
   const goAlerts = () => window.setTimeout(() => document.getElementById('alertes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   const bell = (
-    <NavLink to="/" className="bell" onClick={goAlerts} aria-label={alerts.length ? `Alertes : ${alerts.length}, dont ${urgent} urgente(s)` : 'Alertes : aucune'} title="Alertes">
+    <NavLink to="/" className="bell" data-tour="alertes" onClick={goAlerts} aria-label={alerts.length ? `Alertes : ${alerts.length}, dont ${urgent} urgente(s)` : 'Alertes : aucune'} title="Alertes">
       {icons.bell}
       {alerts.length > 0 && <span className={`bell-count${urgent ? ' urgent' : ''}`} aria-hidden="true">{urgent || alerts.length}</span>}
     </NavLink>
@@ -149,7 +150,7 @@ export function Layout() {
         </div>
         <nav className="nav" aria-label="Navigation principale">
           {sections.map((s) => (
-            <NavLink key={s.key} to={first(s)} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined} title={s.label}>
+            <NavLink key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined} title={s.label}>
               <span className="nav-label">
                 {s.icon}
                 {s.label}
@@ -225,12 +226,13 @@ export function Layout() {
           )}
         </main>
         {!locked && <Copilot />}
+        {!locked && <Tour />}
       </div>
 
       {/* Téléphone : barre du bas */}
       <nav className="bottombar no-print" aria-label="Navigation principale">
         {bottom.map((s) => (
-          <NavLink key={s.key} to={first(s)} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined}>
+          <NavLink key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined}>
             <span className="bb-icon">
               {s.icon}
               {badge(s.badge)}

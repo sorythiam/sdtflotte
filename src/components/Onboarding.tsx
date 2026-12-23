@@ -95,7 +95,7 @@ export function Onboarding() {
   if (doneCount >= steps.length / 2 && !open) {
     const left = steps.length - doneCount;
     return (
-      <section className="card onboarding onboarding-compact" aria-labelledby="demarrer">
+      <section className="card onboarding onboarding-compact" data-tour="demarrer" aria-labelledby="demarrer">
         <div className="onb-compact">
           <div className="grow">
             <h2 id="demarrer" className="onb-compact-title">Bien démarrer avec Yoon Fleet</h2>
@@ -113,7 +113,7 @@ export function Onboarding() {
   }
 
   return (
-    <section className="card onboarding" aria-labelledby="demarrer">
+    <section className="card onboarding" data-tour="demarrer" aria-labelledby="demarrer">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div>
           <h2 id="demarrer" style={{ margin: 0 }}>Bien démarrer avec Yoon Fleet</h2>

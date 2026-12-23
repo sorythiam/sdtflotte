@@ -1,3 +1,4 @@
+import { startTour } from './Tour';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import type { Role } from '../domain/types';
@@ -44,7 +45,7 @@ export function AccountMenu({ email, role, orgName, planLine, staff, demo, onFee
 
   return (
     <div className="acct" ref={box}>
-      <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Mon compte" title={email} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="acct-btn" data-tour="compte" aria-haspopup="menu" aria-expanded={open} aria-label="Mon compte" title={email} onClick={() => setOpen((v) => !v)}>
         {initialsOf(email)}
       </button>
       {open && (
@@ -57,6 +58,7 @@ export function AccountMenu({ email, role, orgName, planLine, staff, demo, onFee
           {role !== 'employe' && <NavLink to="/parametres" role="menuitem" onClick={close}>Paramètres</NavLink>}
           {role === 'direction' && <NavLink to="/abonnement" role="menuitem" onClick={close}>Abonnement</NavLink>}
           {staff && <NavLink to="/console" role="menuitem" onClick={close}>Console Yoon Fleet</NavLink>}
+          <button type="button" role="menuitem" onClick={() => { close(); startTour(); }}>Visite guidée</button>
           <button type="button" role="menuitem" onClick={() => { close(); onFeedback(); }}>Donner mon avis</button>
           {demo && <button type="button" role="menuitem" onClick={() => { close(); onResetDemo(); }}>Réinitialiser la démo</button>}
           <hr />

@@ -117,3 +117,20 @@ test('démo publique : /demo ouvre directement le compte fictif, puis on peut la
   await page.getByRole('button', { name: 'Quitter la démo' }).click();
   await expect(page.getByRole('button', { name: 'Quitter la démo' })).toHaveCount(0);
 });
+
+test('visite guidée depuis le menu du compte', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'direction');
+  await page.getByRole('button', { name: 'Mon compte' }).first().click();
+  await page.getByRole('menuitem', { name: 'Visite guidée' }).click();
+  const tour = page.getByRole('dialog', { name: /Bienvenue sur Yoon Fleet/ });
+  await expect(tour).toBeVisible();
+  await tour.getByRole('button', { name: 'Commencer' }).click();
+  await expect(page.locator('.tour-hole')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Bien démarrer' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: 'Votre flotte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Passer la visite' }).click();
+  await expect(page.locator('.tour')).toHaveCount(0);
+  check();
+});
