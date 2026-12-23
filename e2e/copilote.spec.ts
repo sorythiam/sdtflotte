@@ -80,3 +80,31 @@ test('le copilote n’est pas proposé aux employés', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Mes demandes de véhicule' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Copilote/ })).toHaveCount(0);
 });
+
+test('conseils du copilote : accueil, page et message réécrit', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'direction');
+  const card = page.locator('section', { has: page.getByRole('heading', { name: /Conseils du copilote/ }) });
+  await expect(card).toBeVisible();
+  await card.getByRole('link', { name: /Voir les \d+ conseils/ }).click();
+  await expect(page.getByRole('heading', { name: 'Conseils du copilote', level: 1 })).toBeVisible();
+  await page.locator('li.insight').getByRole('button', { name: 'Message prêt à envoyer' }).first().click();
+  const withMsg = page.locator('li.insight', { has: page.locator('textarea') }).first();
+  const box = withMsg.locator('textarea');
+  const before = await box.inputValue();
+  await withMsg.getByRole('button', { name: 'Plus court' }).click();
+  await expect(box).not.toHaveValue(before);
+  await expect(withMsg.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', /wa\.me/);
+  check();
+});
+
+test('demande en ligne : réponse préparée avec prix et disponibilité', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'direction');
+  await page.goto('/demandes');
+  await page.getByRole('button', { name: 'Préparer la réponse' }).first().click();
+  const txt = page.locator('textarea').first();
+  await expect(txt).toHaveValue(/merci pour votre demande/);
+  await expect(page.getByRole('group', { name: 'Réécrire avec le copilote' })).toBeVisible();
+  check();
+});

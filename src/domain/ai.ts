@@ -5,7 +5,7 @@
 import type { Cell } from './importer';
 import type { Plan } from './types';
 
-export type AiMode = 'saisie' | 'photo' | 'import';
+export type AiMode = 'saisie' | 'photo' | 'import' | 'rediger' | 'etat';
 export type ImportKind = 'vehicles' | 'clients' | 'drivers';
 
 export interface AiImage { mediaType: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'; data: string } // base64
@@ -17,6 +17,10 @@ export interface AiRequest {
   images?: AiImage[];
   importKind?: ImportKind;
   today: string; // AAAA-MM-JJ, jour local du gérant
+  /** rediger : consigne (« plus court », « plus ferme », « réponds à cette demande »…) */
+  instruction?: string;
+  /** etat : nombre de photos du départ ; les suivantes sont celles du retour */
+  departCount?: number;
 }
 
 export type ActionType = 'versement_vtc' | 'depense' | 'kilometrage' | 'echeance' | 'permis' | 'reservation' | 'question';
@@ -66,7 +70,12 @@ export interface AiImportResult {
   rows: Record<string, string | number | null>[];
 }
 
-export interface AiResponse { logId: string | null; result?: AiResult; imported?: AiImportResult; error?: string; remaining?: number }
+export interface AiDamage { zone: string; description: string; severity: 'leger' | 'moyen' | 'important'; photo: number | null }
+export interface AiInspection { summary: string; damages: AiDamage[]; uncertain: string | null }
+
+export interface AiResponse {
+  logId: string | null; result?: AiResult; imported?: AiImportResult; draft?: string; inspection?: AiInspection; error?: string; remaining?: number;
+}
 
 // ---------------------------------------------------------------- contexte envoyé au modèle
 
@@ -100,6 +109,17 @@ export function contextText(ctx: AiContext): string {
 const COMMON = `Tu es le copilote de Yoon Fleet, logiciel de gestion de flotte et de location de véhicules en Afrique de l'Ouest (Sénégal surtout). Montants en francs CFA, sans décimales. « 10 000 », « 10 mille », « 10k » = 10000. « Wave », « OM » = Orange Money, « cash » = espèces. Tu ne fais que proposer : le gérant confirme chaque proposition. N'invente jamais d'identifiant : utilise uniquement les id listés, sinon laisse le champ vide et pose une question. Les dates sont au format AAAA-MM-JJ ; « hier », « lundi » se calculent depuis la date du jour. Réponds en français simple.`;
 
 export function systemPrompt(mode: AiMode, today: string, importKind?: ImportKind): string {
+  if (mode === 'rediger') {
+    return `${COMMON}
+
+Date du jour : ${today}.
+Le gérant te donne un message à envoyer (WhatsApp ou SMS) à un client, un chauffeur ou un propriétaire, et une consigne. Réécris-le avec l'outil « rediger » : même sens, mêmes montants, dates et noms, aucune promesse ni information ajoutée. Ton chaleureux et professionnel, phrases courtes, tutoiement seulement s'il est déjà dans le brouillon, 600 caractères au plus, pas d'émoji sauf s'il y en a dans le brouillon.`;
+  }
+  if (mode === 'etat') {
+    return `${COMMON}
+
+Le gérant compare l'état d'un véhicule au départ et au retour d'une location. Les premières photos sont celles du départ, les suivantes celles du retour (le message précise combien). Avec l'outil « etat », liste seulement les dégâts visibles au retour qui n'apparaissent pas au départ : zone (ex. pare-choc avant droit), description courte, gravité (leger, moyen, important) et numéro de la photo du retour qui le montre (1 = première photo du retour). Si les angles ou la lumière ne permettent pas de comparer une zone, dis-le dans « uncertain ». N'invente rien : en cas de doute, ne le classe pas comme dégât. Le gérant vérifie toujours lui-même.`;
+  }
   if (mode === 'saisie') {
     return `${COMMON}
 
@@ -188,6 +208,47 @@ export const IMPORT_TOOL = {
     },
   },
 } as const;
+
+export const REDIGER_TOOL = {
+  name: 'rediger',
+  description: 'Renvoie le message réécrit, prêt à envoyer.',
+  input_schema: { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: 1200 } } },
+} as const;
+
+export const ETAT_TOOL = {
+  name: 'etat',
+  description: 'Nouveaux dégâts constatés au retour par rapport au départ.',
+  input_schema: {
+    type: 'object',
+    required: ['summary', 'damages'],
+    properties: {
+      summary: { type: 'string' },
+      damages: {
+        type: 'array', maxItems: 20,
+        items: {
+          type: 'object', required: ['zone', 'description', 'severity'],
+          properties: {
+            zone: { type: 'string' }, description: { type: 'string' },
+            severity: { type: 'string', enum: ['leger', 'moyen', 'important'] }, photo: { type: ['number', 'null'] },
+          },
+        },
+      },
+      uncertain: { type: ['string', 'null'] },
+    },
+  },
+} as const;
+
+/** Constat de l'IA nettoyé : textes bornés, gravité connue, numéro de photo valide. */
+export function sanitizeInspection(raw: unknown, returnCount: number): AiInspection {
+  const r = (raw ?? {}) as { summary?: unknown; damages?: unknown; uncertain?: unknown };
+  const damages = (Array.isArray(r.damages) ? r.damages : []).slice(0, 20).map((d: Record<string, unknown>) => ({
+    zone: str(d.zone, 80) ?? 'Zone non précisée',
+    description: str(d.description, 200) ?? '',
+    severity: (['leger', 'moyen', 'important'].includes(String(d.severity)) ? d.severity : 'moyen') as AiDamage['severity'],
+    photo: typeof d.photo === 'number' && d.photo >= 1 && d.photo <= returnCount ? Math.round(d.photo) : null,
+  })).filter((d) => d.description);
+  return { summary: str(r.summary, 400) ?? (damages.length ? 'Nouveaux dégâts possibles.' : 'Aucun nouveau dégât visible.'), damages, uncertain: str(r.uncertain, 400) };
+}
 
 // ---------------------------------------------------------------- contrôle des propositions
 

@@ -45,6 +45,7 @@ const pages = {
   VtcContractPaper: () => import('./pages/VtcContractPaper'),
   Owners: () => import('./pages/Owners'),
   DriverDetail: () => import('./pages/DriverDetail'),
+  Insights: () => import('./components/Insights'),
   AuditLog: () => import('./pages/AuditLog'),
   ClientDetail: () => import('./pages/ClientDetail'),
   Team: () => import('./pages/Team'),
@@ -87,6 +88,7 @@ const VtcDetail = lazy(() => pages.VtcDetail().then((m) => ({ default: m.VtcDeta
 const VtcContractPaper = lazy(() => pages.VtcContractPaper().then((m) => ({ default: m.VtcContractPaper })));
 const Owners = lazy(() => pages.Owners().then((m) => ({ default: m.Owners })));
 const OwnerDetail = lazy(() => pages.Owners().then((m) => ({ default: m.OwnerDetail })));
+const InsightsPage = lazy(() => pages.Insights().then((m) => ({ default: m.InsightsPage })));
 const DriverDetail = lazy(() => pages.DriverDetail().then((m) => ({ default: m.DriverDetail })));
 const AuditLog = lazy(() => pages.AuditLog().then((m) => ({ default: m.AuditLog })));
 const ClientDetail = lazy(() => pages.ClientDetail().then((m) => ({ default: m.ClientDetail })));
@@ -205,6 +207,7 @@ function App() {
         <Route path="vehicules/:id" element={<VehicleDetail />} />
         <Route path="chauffeurs" element={<Drivers />} />
         <Route path="chauffeurs/:id" element={<DriverDetail />} />
+        <Route path="conseils" element={<InsightsPage />} />
         <Route path="vtc" element={<VtcGate><Vtc /></VtcGate>} />
         <Route path="vtc/proprietaires" element={<VtcGate><Owners /></VtcGate>} />
         <Route path="vtc/proprietaires/:id" element={<VtcGate><OwnerDetail /></VtcGate>} />

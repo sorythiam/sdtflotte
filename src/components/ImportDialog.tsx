@@ -30,7 +30,7 @@ async function readFile(file: File): Promise<Cell[][]> {
 }
 
 export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => void }) {
-  const { data, store, refresh, toast, session } = useData();
+  const { data, store, refresh, toast, session, aiReady } = useData();
   const L = labels[kind];
   const [result, setResult] = useState<ImportResult<NewVehicle | NewClient> | null>(null);
   const [fileName, setFileName] = useState('');
@@ -154,7 +154,7 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
         {fileName && <span className="small muted">{fileName}</span>}
       </div>
 
-      <details className="cp-import">
+      {aiReady && <details className="cp-import">
         <summary><strong>✦ Pas de fichier ? Photo du cahier ou liste WhatsApp</strong></summary>
         <div className="stack" style={{ marginTop: 'var(--space-3)' }}>
           <p className="small muted" style={{ margin: 0 }}>Le copilote recopie les {L.many} de votre cahier (jusqu’à 4 pages) ou d’une liste collée. Vous relisez le bilan avant d’importer.</p>
@@ -170,7 +170,7 @@ export function ImportDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
             {reading && <span className="small muted" role="status">Le copilote lit…</span>}
           </div>
         </div>
-      </details>
+      </details>}
       {aiSummary && <div className="notice small">{aiSummary}</div>}
 
       {result && result.missingColumns.length > 0 && (

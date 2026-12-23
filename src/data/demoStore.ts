@@ -669,6 +669,10 @@ export class DemoStore implements Store {
 
   async aiOutcome(): Promise<void> {}
 
+  async aiAvailable(): Promise<boolean> {
+    return true;
+  }
+
   async cancelVehicleRequest(id: string): Promise<void> {
     const req = this.state.db.vehicle_requests.find((r) => r.id === id);
     if (!req) throw new Error('Demande introuvable');

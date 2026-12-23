@@ -13,6 +13,22 @@ function amountIn(s: string): number | null {
 }
 
 export function demoAssist(req: AiRequest, ctx: AiContext): AiResponse {
+  if (req.mode === 'rediger') {
+    const t = (req.text ?? '').trim();
+    const short = /court/i.test(req.instruction ?? '');
+    const draft = short ? t.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ') : `${t.replace(/^Bonjour/, 'Bonjour 🙂')}`;
+    return { logId: null, draft: `${draft}${short ? '' : ''}`.trim() || t, remaining: 99 };
+  }
+  if (req.mode === 'etat') {
+    return {
+      logId: null, remaining: 99,
+      inspection: {
+        summary: 'Démonstration : une rayure possible au retour.',
+        damages: [{ zone: 'Pare-choc avant', description: 'Rayure d’environ 10 cm, absente au départ.', severity: 'leger', photo: 1 }],
+        uncertain: 'Lumière différente sur le côté droit : à vérifier sur place.',
+      },
+    };
+  }
   if (req.mode === 'import') {
     return {
       logId: null,

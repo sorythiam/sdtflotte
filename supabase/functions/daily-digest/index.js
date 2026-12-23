@@ -16,6 +16,25 @@ var EXPENSE_KINDS = [
 ];
 var expenseLabel = Object.fromEntries(EXPENSE_KINDS);
 
+// src/domain/reports.ts
+function overlapMs(aStart, aEnd, bStart, bEnd) {
+  return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
+}
+function counted(r) {
+  return r.status === "en_cours" || r.status === "terminee" || r.status === "reservee";
+}
+function revenueInPeriod(r, p) {
+  if (!counted(r)) return 0;
+  const s = Date.parse(r.start);
+  const e = Date.parse(r.end);
+  const ps = Date.parse(p.from);
+  const pe = Date.parse(p.to);
+  const span = e - s;
+  const base = span > 0 ? r.total * overlapMs(s, e, ps, pe) / span : 0;
+  const fees = r.fees && e >= ps && e < pe ? r.fees : 0;
+  return base + fees;
+}
+
 // src/domain/vtcPlus.ts
 function transportPaperAlerts(vehicles, now, within = 30) {
   const t = Date.parse(now.toISOString().slice(0, 10) + "T00:00:00Z");
@@ -49,6 +68,10 @@ function cur() {
 
 // src/domain/rules.ts
 var DAY_MS = 24 * 60 * 60 * 1e3;
+var ACTIVE_STATUSES = ["reservee", "en_cours"];
+function isActive(r) {
+  return ACTIVE_STATUSES.includes(r.status);
+}
 function isLate(r, now) {
   return r.status === "en_cours" && Date.parse(r.end) < now.getTime();
 }
@@ -241,9 +264,9 @@ function planDue(plan, vehicle, now) {
   const daysLeft = nextDate ? Math.round((Date.parse(nextDate + "T00:00:00Z") - today) / 864e5) : null;
   const over = kmLeft !== null && kmLeft < 0 || daysLeft !== null && daysLeft < 0;
   const soon = !over && (kmLeft !== null && kmLeft <= SOON_KM || daysLeft !== null && daysLeft <= SOON_DAYS);
-  const fmt = (n) => n.toLocaleString("fr-FR");
+  const fmt2 = (n) => n.toLocaleString("fr-FR");
   const parts = [];
-  if (kmLeft !== null) parts.push(kmLeft < 0 ? `dépassé de ${fmt(-kmLeft)} km` : `dans ${fmt(kmLeft)} km`);
+  if (kmLeft !== null) parts.push(kmLeft < 0 ? `dépassé de ${fmt2(-kmLeft)} km` : `dans ${fmt2(kmLeft)} km`);
   if (daysLeft !== null) parts.push(daysLeft < 0 ? `en retard de ${-daysLeft} jour(s)` : daysLeft === 0 ? "aujourd’hui" : `dans ${daysLeft} jour(s)`);
   return { plan, nextKm, nextDate, kmLeft, daysLeft, state: over ? "depasse" : soon ? "bientot" : "ok", text: parts.join(" ou ") };
 }
@@ -295,7 +318,7 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
   let windowDays = 0;
   for (let t = parse(from); t <= parse(end); t += DAY2) if (isDueDay(c, isoDay(new Date(t)), offDays)) windowDays++;
   const windowPaid = mine.filter((p) => p.paidOn >= from && p.paidOn <= today).reduce((s, p) => s + p.amount, 0);
-  const regularity = windowDays ? Math.min(1, windowPaid / (windowDays * c.dailyAmount)) : 1;
+  const regularity2 = windowDays ? Math.min(1, windowPaid / (windowDays * c.dailyAmount)) : 1;
   let progress = null;
   let remainingPrice = null;
   let estimatedEnd = null;
@@ -319,13 +342,22 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
     todayDue,
     paidToday,
     lastPaidOn,
-    regularity,
+    regularity: regularity2,
     progress,
     remainingPrice,
     estimatedEnd,
     daysOff,
     cautionLeft: Math.max(0, c.caution - retained)
   };
+}
+function vtcDay(c, payments, adjustments, day2) {
+  const offDays = new Set(mineOf(adjustments, c.id).filter((a) => a.kind === "jour_offert").map((a) => a.day));
+  const paid = mineOf(payments, c.id).filter((p) => p.paidOn === day2).reduce((s, p) => s + p.amount, 0);
+  if (day2 < c.startDate || c.endDate && day2 > c.endDate || c.status === "termine" || c.status === "transfere") return { due: 0, paid, state: "hors_contrat" };
+  if (offDays.has(day2)) return { due: 0, paid, state: "non_du" };
+  if (isRestDay(c, day2) || c.status !== "actif") return { due: 0, paid, state: "repos" };
+  const due = c.dailyAmount;
+  return { due, paid, state: paid >= due ? "paye" : paid > 0 ? "partiel" : "non_paye" };
 }
 
 // src/domain/fuel.ts
@@ -750,8 +782,8 @@ var sectionTitle = {
   info: "Au programme aujourd’hui"
 };
 var sectionColor = { urgent: "#B42318", attention: "#B54708", info: "#7A5600" };
-function digestEmail(orgName, alerts, appUrl, dateLabel) {
-  if (alerts.length === 0) return null;
+function digestEmail(orgName, alerts, appUrl, dateLabel, tips = []) {
+  if (alerts.length === 0 && tips.length === 0) return null;
   const urgent = alerts.filter((a) => a.level === "urgent").length;
   const subject = urgent ? `${urgent} alerte${urgent > 1 ? "s" : ""} urgente${urgent > 1 ? "s" : ""} · ${orgName} · ${dateLabel}` : `Votre journée · ${orgName} · ${dateLabel}`;
   const base = appUrl.replace(/\/$/, "");
@@ -766,6 +798,9 @@ function digestEmail(orgName, alerts, appUrl, dateLabel) {
   ${a.detail}
   ${base}${a.link}`), ""];
     }),
+    ...tips.length ? ["CONSEILS DU COPILOTE", ...tips.map((t) => `- ${t.title}
+  ${t.why}${t.link ? `
+  ${base}${t.link}` : ""}`), ""] : [],
     `Ouvrir Yoon Fleet : ${base}/alertes`,
     "Pour ne plus recevoir ce récapitulatif : Paramètres > Notifications."
   ].join("\n");
@@ -784,6 +819,9 @@ ${list.map(
 <div style="font-size:15px;font-weight:bold">${esc(a.title)}</div><div style="font-size:13px;color:#475467;margin-top:2px">${esc(a.detail)}</div></a></td></tr>`
     ).join("\n")}`;
   }).join("\n")}
+${tips.length ? `<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#B54708">Conseils du copilote (${tips.length})</div></td></tr>
+${tips.map((t) => `<tr><td style="padding:8px 28px"><a href="${esc(base + (t.link ?? "/conseils"))}" style="text-decoration:none;color:#1D2939;display:block;border-left:3px solid #F7C21B;padding:4px 0 4px 12px">
+<div style="font-size:15px;font-weight:bold">${esc(t.title)}</div><div style="font-size:13px;color:#475467;margin-top:2px">${esc(t.why)}</div></a></td></tr>`).join("\n")}` : ""}
 <tr><td style="padding:24px 28px"><a href="${esc(base)}/alertes" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Ouvrir Yoon Fleet</a></td></tr>
 <tr><td style="padding:0 28px 24px;font-size:12px;color:#667085">Vous recevez ce récapitulatif car il est activé dans votre compte. Pour l’arrêter : Paramètres, puis Notifications.</td></tr>
 </table></td></tr></table></body></html>`;
@@ -794,15 +832,15 @@ ${list.map(
 var NUDGE_DAYS = [3, 10, 17];
 var NUDGE_GAP_DAYS = 7;
 function nextNudge(c, now) {
-  const DAY4 = 864e5;
+  const DAY5 = 864e5;
   const last = Date.parse(c.lastSignInAt ?? c.memberSince);
   const lastSent = c.sent.reduce((m, s) => Math.max(m, Date.parse(s.sentAt)), 0);
   if (lastSent && last > lastSent) return null;
-  const idle = (now.getTime() - last) / DAY4;
+  const idle = (now.getTime() - last) / DAY5;
   const step = c.sent.length + 1;
   if (step > NUDGE_DAYS.length) return null;
   if (idle < NUDGE_DAYS[step - 1]) return null;
-  if (lastSent && now.getTime() - lastSent < NUDGE_GAP_DAYS * DAY4) return null;
+  if (lastSent && now.getTime() - lastSent < NUDGE_GAP_DAYS * DAY5) return null;
   return step;
 }
 var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -932,6 +970,293 @@ ${links.map(([t, u, d], i) => `<tr><td style="padding:6px 28px"><a href="${esc2(
   return { subject, text, html };
 }
 
+// src/domain/insights.ts
+var DAY4 = 864e5;
+var ymd = (t) => new Date(t).toISOString().slice(0, 10);
+var fmt = (n) => Math.round(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+var F = (n) => `${fmt(n)} F`;
+var dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+function vehicleMargin(v, input, from, to) {
+  const p = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+  const rental = input.reservations.filter((r) => r.vehicleId === v.id).reduce((s, r) => s + revenueInPeriod(r, p), 0);
+  const contracts = new Set(input.vtc_contracts.filter((c) => c.vehicleId === v.id).map((c) => c.id));
+  const vtc = input.vtc_payments.filter((x) => contracts.has(x.contractId) && Date.parse(x.paidOn) >= from && Date.parse(x.paidOn) < to).reduce((s, x) => s + x.amount, 0);
+  const costs = input.expenses.filter((e) => e.vehicleId === v.id && e.chargedTo !== "chauffeur" && Date.parse(e.date) >= from && Date.parse(e.date) < to).reduce((s, e) => s + e.amount, 0) + input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= from && Date.parse(m.start) < to).reduce((s, m) => s + m.cost, 0);
+  return { income: rental + vtc, costs, margin: rental + vtc - costs };
+}
+function kmPerDay(v, input, now) {
+  const since = now.getTime() - 90 * DAY4;
+  const pts = [
+    ...input.expenses.filter((e) => e.vehicleId === v.id && e.mileage).map((e) => [Date.parse(e.date), e.mileage]),
+    ...input.reservations.filter((r) => r.vehicleId === v.id && r.mileageIn).map((r) => [Date.parse(r.end), r.mileageIn])
+  ].filter(([t]) => t >= since).sort((a, b) => a[0] - b[0]);
+  if (pts.length < 2) return null;
+  const [t0, k0] = pts[0];
+  const [t1, k1] = pts[pts.length - 1];
+  const days = (t1 - t0) / DAY4;
+  if (days < 7 || k1 <= k0) return null;
+  return (k1 - k0) / days;
+}
+function regularity(c, input, fromDay, toDay) {
+  let due = 0;
+  let paid = 0;
+  for (let t = fromDay; t < toDay; t += DAY4) {
+    const day2 = ymd(t);
+    if (day2 < c.startDate || c.endDate && day2 > c.endDate) continue;
+    const d = vtcDay(c, input.vtc_payments, input.vtc_adjustments, day2);
+    due += d.due;
+    paid += Math.min(d.paid, d.due || d.paid);
+  }
+  return due > 0 ? Math.min(1, paid / due) : null;
+}
+function computeInsights(input, now) {
+  const out = [];
+  const t = now.getTime();
+  const fleet = input.vehicles.filter((v) => !v.outOfService);
+  const plate = (id) => input.vehicles.find((v) => v.id === id)?.plate ?? "";
+  for (const v of fleet) {
+    const m1 = vehicleMargin(v, input, t - 30 * DAY4, t);
+    const m2 = vehicleMargin(v, input, t - 60 * DAY4, t - 30 * DAY4);
+    if (m1.margin < 0 && m2.margin < 0 && m1.costs + m2.costs > 0) {
+      out.push({
+        id: `deficit:${v.id}`,
+        kind: "vehicule_deficitaire",
+        level: "action",
+        amount: -(m1.margin + m2.margin),
+        title: `${v.brand} ${v.model} (${v.plate}) coûte plus qu’il ne rapporte depuis 2 mois`,
+        why: `Sur 60 jours : ${F(m1.income + m2.income)} de recettes pour ${F(m1.costs + m2.costs)} de dépenses et d’entretien, soit ${F(-(m1.margin + m2.margin))} de perte. Mettez-le davantage en location ou en VTC, revoyez son prix, ou envisagez de le vendre.`,
+        link: `/vehicules/${v.id}`,
+        linkLabel: "Voir le véhicule"
+      });
+    }
+  }
+  const today0 = Date.parse(ymd(t) + "T00:00:00Z");
+  for (const c of input.vtc_contracts.filter((x) => x.status === "actif")) {
+    const recent = regularity(c, input, today0 - 14 * DAY4, today0);
+    const before = regularity(c, input, today0 - 42 * DAY4, today0 - 14 * DAY4);
+    if (recent === null || before === null) continue;
+    if (recent < 0.75 && before - recent >= 0.2) {
+      const d = input.drivers.find((x) => x.id === c.driverId);
+      out.push({
+        id: `regularite:${c.id}`,
+        kind: "vtc_regularite",
+        level: "action",
+        title: `${d?.name ?? c.number} verse de moins en moins régulièrement`,
+        why: `${Math.round(recent * 100)} % des versements dus ces 14 derniers jours, contre ${Math.round(before * 100)} % les 4 semaines d’avant. Mieux vaut en parler maintenant que d’attendre que la dette grossisse.`,
+        link: `/vtc/${c.id}`,
+        linkLabel: "Voir le contrat",
+        message: d?.phone ? {
+          to: d.name,
+          phone: d.phone,
+          text: `Bonjour ${d.name.split(" ")[0]}, j’ai remarqué que les versements sont moins réguliers ces deux dernières semaines. Est-ce que tout va bien avec le véhicule ou le travail ? Passe me voir qu’on en parle. ${input.orgName}`
+        } : void 0
+      });
+    }
+  }
+  for (const v of fleet) {
+    const ms = input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= t - 90 * DAY4 && Date.parse(m.start) <= t);
+    if (ms.length >= 3) {
+      const days = ms.reduce((s, m) => s + Math.max(0.5, (Date.parse(m.end) - Date.parse(m.start)) / DAY4), 0);
+      const cost = ms.reduce((s, m) => s + m.cost, 0);
+      out.push({
+        id: `immo:${v.id}`,
+        kind: "immobilisations",
+        level: "action",
+        amount: cost,
+        title: `${v.plate} est passé ${ms.length} fois au garage en 3 mois`,
+        why: `${fmt(days)} jour(s) d’immobilisation et ${F(cost)} de réparations. Une panne qui revient mérite un diagnostic complet, ou un autre garage.`,
+        link: `/vehicules/${v.id}`,
+        linkLabel: "Historique d’entretien"
+      });
+    }
+  }
+  for (const p of input.plans.filter((x) => x.active)) {
+    const v = fleet.find((x) => x.id === p.vehicleId);
+    if (!v) continue;
+    const due = planDue(p, v, now);
+    if (due.state !== "ok" || due.kmLeft === null) continue;
+    const pace = kmPerDay(v, input, now);
+    if (!pace) continue;
+    const days = Math.round(due.kmLeft / pace);
+    if (days <= 21) {
+      const when = ymd(t + days * DAY4);
+      out.push({
+        id: `entretien:${p.id}`,
+        kind: "entretien_prevu",
+        level: "action",
+        title: `${p.label} de ${v.plate} à prévoir vers le ${dm(when)}`,
+        why: `Encore ${fmt(due.kmLeft)} km, et le véhicule roule environ ${fmt(pace)} km par jour. Réservez le garage maintenant pour éviter de bloquer une location.`,
+        link: "/maintenance",
+        linkLabel: "Planifier"
+      });
+    }
+  }
+  for (const r of input.reservations.filter((x) => x.status === "reservee")) {
+    const s = Date.parse(r.start);
+    if (s < t || s > t + 3 * DAY4) continue;
+    const c = input.clients.find((x) => x.id === r.clientId);
+    const paid = input.payments.filter((p) => p.reservationId === r.id && p.status === "paye" && (p.kind === "acompte" || p.kind === "solde")).reduce((x, p) => x + p.amount, 0);
+    const watch = c?.score === "surveiller";
+    if (paid === 0 && c?.kind !== "entreprise" || watch) {
+      const v = plate(r.vehicleId);
+      out.push({
+        id: `risque:${r.id}`,
+        kind: "reservation_risque",
+        level: "action",
+        amount: r.total,
+        title: `Réservation ${r.number} (${c?.name ?? "client"}) : ${paid === 0 ? "aucun acompte reçu" : "client à surveiller"}`,
+        why: `Départ le ${dm(r.start.slice(0, 10))} pour ${F(r.total)}${paid === 0 ? ", sans rien d’encaissé" : ""}. ${paid === 0 ? "Demandez un acompte pour confirmer, sinon le véhicule risque de rester bloqué pour rien." : "Vérifiez sa pièce et demandez la caution avant de remettre les clés."}`,
+        link: `/reservations/${r.id}`,
+        linkLabel: "Voir la réservation",
+        message: c?.phone && paid === 0 ? {
+          to: c.name,
+          phone: c.phone,
+          text: `Bonjour ${c.name}, votre location du ${dm(r.start.slice(0, 10))} (${v}) est bien notée. Pour la confirmer, merci de verser un acompte par Wave ou Orange Money. À très vite, ${input.orgName}`
+        } : void 0
+      });
+    }
+  }
+  const dow = now.getUTCDay();
+  const sat = today0 + (6 - dow) * DAY4;
+  if (dow >= 3 && dow <= 6) {
+    const satStart = new Date(sat).toISOString();
+    const sunEnd = new Date(sat + 2 * DAY4).toISOString();
+    const busy = /* @__PURE__ */ new Set([
+      ...input.reservations.filter((r) => isActive(r) && r.start < sunEnd && r.end > satStart).map((r) => r.vehicleId),
+      ...input.vtc_contracts.filter((c) => c.status === "actif").map((c) => c.vehicleId),
+      ...input.maintenances.filter((m) => m.start < sunEnd && m.end > satStart).map((m) => m.vehicleId)
+    ]);
+    const free = fleet.filter((v) => !busy.has(v.id));
+    if (free.length >= 2) {
+      const corp = input.clients.filter((c) => c.kind === "entreprise" && c.score !== "blacklist");
+      out.push({
+        id: `weekend:${ymd(sat)}`,
+        kind: "weekend_libre",
+        level: "idee",
+        title: `${free.length} véhicules libres ce week-end`,
+        why: `${free.slice(0, 4).map((v) => `${v.model} ${v.plate}`).join(", ")}${free.length > 4 ? ` et ${free.length - 4} autre(s)` : ""}. ${corp.length ? `Relancez vos ${corp.length} client(s) entreprise ou vos habitués.` : "Proposez-les à vos habitués ou en statut WhatsApp."}`,
+        link: "/planning",
+        linkLabel: "Voir le planning",
+        message: {
+          to: "vos clients",
+          phone: "",
+          text: `Bonjour, ${input.orgName} a encore des véhicules disponibles ce week-end (${[...new Set(free.map((v) => v.model))].slice(0, 3).join(", ")}). Pour un déplacement, un événement ou une sortie en famille, réservez dès maintenant en répondant à ce message.`
+        }
+      });
+    }
+  }
+  const p30 = { from: new Date(t - 30 * DAY4).toISOString(), to: now.toISOString() };
+  const cats = /* @__PURE__ */ new Map();
+  for (const v of fleet) {
+    const rented = input.reservations.filter((r) => r.vehicleId === v.id && isActive(r) && r.start < p30.to && r.end > p30.from).reduce((s, r) => s + Math.max(0, Math.min(Date.parse(r.end), t) - Math.max(Date.parse(r.start), t - 30 * DAY4)) / DAY4, 0);
+    const inVtc = input.vtc_contracts.some((c) => c.vehicleId === v.id && c.status === "actif");
+    if (inVtc) continue;
+    const cur2 = cats.get(v.category) ?? { n: 0, days: 0, revenue: 0 };
+    cur2.n += 1;
+    cur2.days += Math.min(30, rented);
+    cur2.revenue += input.reservations.filter((r) => r.vehicleId === v.id).reduce((s, r) => s + revenueInPeriod(r, p30), 0);
+    cats.set(v.category, cur2);
+  }
+  for (const [cat, c] of cats) {
+    const occ = c.days / (c.n * 30);
+    const rate = input.rates.find((r) => r.category === cat);
+    if (!rate) continue;
+    if (occ >= 0.85) {
+      const up = Math.round(rate.daily * 1.1 / 500) * 500;
+      out.push({
+        id: `prix+:${cat}`,
+        kind: "prix_hausse",
+        level: "idee",
+        title: `${cat} : presque toujours louée, le prix peut monter`,
+        why: `${Math.round(occ * 100)} % d’occupation sur 30 jours. Passer de ${F(rate.daily)} à ${F(up)} par jour rapporterait environ ${F((up - rate.daily) * c.days)} de plus par mois au même rythme.`,
+        link: "/tarifs",
+        linkLabel: "Modifier le tarif",
+        amount: (up - rate.daily) * c.days
+      });
+    } else if (occ <= 0.25 && c.n >= 2) {
+      out.push({
+        id: `prix-:${cat}`,
+        kind: "prix_baisse",
+        level: "idee",
+        title: `${cat} : ${c.n} véhicules peu loués`,
+        why: `${Math.round(occ * 100)} % d’occupation sur 30 jours. Une offre à la semaine, un prix plus bas ou un passage en VTC d’un des véhicules rapporterait plus que de le laisser au parking.`,
+        link: "/tarifs",
+        linkLabel: "Voir les tarifs"
+      });
+    }
+  }
+  const perCat = /* @__PURE__ */ new Map();
+  for (const v of fleet) {
+    const m = vehicleMargin(v, input, t - 90 * DAY4, t);
+    const cur2 = perCat.get(v.category) ?? { n: 0, revenue: 0 };
+    cur2.n += 1;
+    cur2.revenue += m.margin;
+    perCat.set(v.category, cur2);
+  }
+  const ranked = [...perCat.entries()].map(([cat, x]) => ({ cat, perMonth: x.revenue / x.n / 3 })).filter((x) => x.perMonth !== 0).sort((a, b) => b.perMonth - a.perMonth);
+  if (ranked.length >= 2 && ranked[0].perMonth > 0 && ranked[0].perMonth >= 1.5 * Math.max(1, ranked[ranked.length - 1].perMonth)) {
+    const best = ranked[0];
+    const worst = ranked[ranked.length - 1];
+    out.push({
+      id: `achat:${best.cat}`,
+      kind: "achat",
+      level: "idee",
+      title: `Prochain achat : plutôt un véhicule ${best.cat}`,
+      why: `Sur 3 mois, un véhicule ${best.cat} vous laisse en moyenne ${F(best.perMonth)} par mois après dépenses, contre ${F(worst.perMonth)} pour un véhicule ${worst.cat}. Calcul sur vos propres locations, versements VTC, dépenses et entretiens.`,
+      link: "/rentabilite",
+      linkLabel: "Voir la rentabilité"
+    });
+  }
+  for (const u of input.units ?? []) {
+    if (!u.monthlyBudget) continue;
+    const spent = input.unitSpend?.find((x) => x.unitId === u.id)?.spent ?? 0;
+    const dayOfMonth = now.getUTCDate();
+    const daysIn = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+    const projected = dayOfMonth >= 5 ? spent / dayOfMonth * daysIn : spent;
+    if (projected > u.monthlyBudget * 1.05) {
+      out.push({
+        id: `budget:${u.id}`,
+        kind: "budget_service",
+        level: "action",
+        amount: projected - u.monthlyBudget,
+        title: `${u.name} va dépasser son budget véhicules`,
+        why: `${F(spent)} dépensés au ${dayOfMonth} du mois ; à ce rythme, ${F(projected)} en fin de mois pour un budget de ${F(u.monthlyBudget)}.`,
+        link: "/flotte/couts",
+        linkLabel: "Voir les coûts"
+      });
+    }
+  }
+  const byClient = /* @__PURE__ */ new Map();
+  for (const r of input.reservations.filter((x) => x.status === "terminee" || x.status === "en_cours" || x.status === "reservee")) {
+    const cur2 = byClient.get(r.clientId) ?? { total: 0, last: 0, n: 0 };
+    cur2.total += r.total;
+    cur2.n += 1;
+    cur2.last = Math.max(cur2.last, Date.parse(r.end));
+    byClient.set(r.clientId, cur2);
+  }
+  const dormant = [...byClient.entries()].filter(([, x]) => x.n >= 2 && x.last < t - 90 * DAY4 && x.last > t - 365 * DAY4).sort((a, b) => b[1].total - a[1].total).slice(0, 3);
+  for (const [cid, x] of dormant) {
+    const c = input.clients.find((y) => y.id === cid);
+    if (!c || c.score === "blacklist") continue;
+    out.push({
+      id: `dormant:${cid}`,
+      kind: "client_dormant",
+      level: "idee",
+      amount: x.total,
+      title: `${c.name} n’a pas loué depuis ${Math.round((t - x.last) / DAY4 / 30)} mois`,
+      why: `${x.n} locations pour ${F(x.total)} au total. Un petit message suffit souvent à faire revenir un bon client.`,
+      link: `/clients/${cid}`,
+      linkLabel: "Voir le client",
+      message: c.phone ? {
+        to: c.name,
+        phone: c.contactPhone || c.phone,
+        text: `Bonjour ${c.contactName || c.name}, cela fait un moment ! ${input.orgName} a des véhicules disponibles si vous avez un déplacement prévu. Je vous fais un bon prix en souvenir de nos précédentes locations. Bonne journée.`
+      } : void 0
+    });
+  }
+  return out.sort((a, b) => a.level === b.level ? (b.amount ?? 0) - (a.amount ?? 0) : a.level === "action" ? -1 : 1);
+}
+
 // supabase/functions/daily-digest/source.ts
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toApp = (rows) => (rows ?? []).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [camel(k), v])));
@@ -1000,8 +1325,43 @@ Deno.serve(async (req) => {
     );
     const day2 = new Date(localDay(now, offset).start + offset * 6e4).toISOString().slice(0, 10);
     const dateLabel = day2.split("-").reverse().join("/");
+    let tips = [];
+    try {
+      const d90 = new Date(now.getTime() - 120 * 864e5);
+      const [m90, e90, rates, vc, vp, va, drv, allRes] = await Promise.all([
+        sb.from("maintenances").select("*").eq("org_id", org.id).gte("start", d90.toISOString()),
+        sb.from("expenses").select("id, vehicle_id, date, kind, amount, mileage, charged_to").eq("org_id", org.id).gte("date", d90.toISOString().slice(0, 10)),
+        sb.from("rates").select("*").eq("org_id", org.id),
+        sb.from("vtc_contracts").select("*").eq("org_id", org.id).in("status", ["actif", "suspendu"]),
+        sb.from("vtc_payments").select("id, contract_id, paid_on, amount").eq("org_id", org.id).gte("paid_on", d90.toISOString().slice(0, 10)),
+        sb.from("vtc_adjustments").select("*").eq("org_id", org.id),
+        sb.from("drivers").select("id, name, phone").eq("org_id", org.id),
+        sb.from("reservations").select("*").eq("org_id", org.id).neq("status", "annulee").gte("end", new Date(now.getTime() - 365 * 864e5).toISOString())
+      ]);
+      const bad = [m90, e90, rates, vc, vp, drv, allRes].find((r) => r.error);
+      if (!bad) {
+        const ins = computeInsights({
+          orgName: org.name,
+          vehicles: toApp(vehicles.data),
+          clients: toApp(clients.data),
+          reservations: toApp(allRes.data),
+          payments: toApp(payments.data),
+          maintenances: toApp(m90.data),
+          expenses: toApp(e90.data),
+          rates: toApp(rates.data),
+          plans: toApp(plans.data),
+          vtc_contracts: toApp(vc.data),
+          vtc_payments: toApp(vp.data),
+          vtc_adjustments: va.error ? [] : toApp(va.data),
+          drivers: toApp(drv.data)
+        }, now);
+        tips = ins.slice(0, 3).map((i) => ({ title: i.title, why: i.why, link: i.link }));
+      }
+    } catch {
+      tips = [];
+    }
     for (const m of recipients) {
-      const mail = digestEmail(org.name, alertsFor(all, m.role), appUrl, dateLabel);
+      const mail = digestEmail(org.name, alertsFor(all, m.role), appUrl, dateLabel, m.role === "admin" || m.role === "direction" ? tips : []);
       if (!mail) {
         report.push({ org: org.name, to: m.email, skipped: "rien à signaler" });
         continue;

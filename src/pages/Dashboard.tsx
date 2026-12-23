@@ -8,6 +8,7 @@ import { dateShort, dateTime, money, time } from '../domain/format';
 import { isLate, lateDays, occupancy, vehicleStatusAt } from '../domain/rules';
 import { useData } from '../state/DataContext';
 import { AlertList } from './Alerts';
+import { InsightList, useInsights } from '../components/Insights';
 import { Onboarding } from '../components/Onboarding';
 
 function sameDay(a: Date, b: Date) {
@@ -19,6 +20,7 @@ export function Dashboard() {
   const [askBanner, setAskBanner] = useState(() => !!session && shouldAskFeedback(session.org.trialEndsAt, new Date(), feedbackDone(session.org.id)));
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const nav = useNavigate();
+  const insights = useInsights();
   const veh = new Map(data.vehicles.map((v) => [v.id, v]));
   const cli = new Map(data.clients.map((c) => [c.id, c]));
   const statuses = data.vehicles.map((v) => vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks));
@@ -156,6 +158,16 @@ export function Dashboard() {
           <h2 id="todo">À traiter</h2>
           <AlertList />
         </section>
+
+        {can('admin', 'direction', 'agent') && insights.length > 0 && (
+          <section className="card col-3" aria-labelledby="cons">
+            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <h2 id="cons">✦ Conseils du copilote</h2>
+              <Link to="/conseils">Voir les {insights.length} conseils</Link>
+            </div>
+            <InsightList items={insights} limit={3} />
+          </section>
+        )}
       </div>
     </>
   );

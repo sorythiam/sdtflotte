@@ -2,6 +2,7 @@ import { flightLabel, flightTrackUrl } from '../domain/flight';
 import { VerificationBadge } from '../components/VerificationBadge';
 import { useBilling } from '../state/useBilling';
 import { useMemo, useState } from 'react';
+import { MessageDraft } from '../components/Insights';
 import { Link, useNavigate } from 'react-router-dom';
 import { Empty, ErrorBox, Modal, ScoreBadge } from '../components/ui';
 import { createGroupBooking } from '../data/services';
@@ -19,6 +20,7 @@ export function BookingRequests() {
   const { data, session, can } = useData();
   const [tab, setTab] = useState<'nouvelle' | 'traitees'>('nouvelle');
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [replying, setReplying] = useState<string | null>(null);
   const org = session!.org;
   const cc = COUNTRY_CALLING_CODE[org.country] ?? '221';
   const taxLabel = taxIdLabel(org.country);
@@ -65,6 +67,10 @@ export function BookingRequests() {
               : req.status === 'refusee'
                 ? `Bonjour ${first}, merci pour votre demande. Malheureusement nous ne pouvons pas y donner suite${req.declineReason ? ` : ${req.declineReason}` : ''}. ${org.name}`
                 : `Bonjour ${first}, nous avons bien reçu votre demande de ${req.category} du ${dateTime(req.start)} au ${dateTime(req.end)}. `;
+          // Réponse complète à préparer : disponibilité, prix et étape suivante.
+          const fullReply = req.status !== 'nouvelle' ? waText : free > 0 && q
+            ? `Bonjour ${first}, merci pour votre demande. Nous avons ${n > 1 ? `${n} véhicules` : 'un véhicule'} ${req.category} disponible${n > 1 ? 's' : ''} du ${dateTime(req.start)} au ${dateTime(req.end)}${req.withDriver ? ', avec chauffeur' : ''}, pour ${money(q.total * n)} au total (caution ${money(q.caution)}${n > 1 ? ' par véhicule' : ''}). Pour confirmer, il suffit de verser un acompte par Wave ou Orange Money ; nous vous envoyons alors le contrat. ${org.name}`
+            : `Bonjour ${first}, merci pour votre demande de ${req.category} du ${dateTime(req.start)} au ${dateTime(req.end)}. Nous n’avons malheureusement plus de véhicule de cette catégorie libre à ces dates. Voulez-vous que je vous propose une autre catégorie ou d’autres dates ? ${org.name}`;
           return (
             <section key={req.id} className="card" aria-label={`Demande de ${req.companyName ?? req.name}`}>
               <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -100,6 +106,7 @@ export function BookingRequests() {
               {req.status === 'refusee' && req.declineReason && <p className="small muted" style={{ margin: 0 }}>Motif du refus : {req.declineReason}</p>}
               <div className="row">
                 <a className="btn btn-sm" href={whatsappLink(req.phone, waText, cc)} target="_blank" rel="noreferrer">WhatsApp</a>
+                {req.status === 'nouvelle' && <button type="button" className="btn btn-sm" aria-expanded={replying === req.id} onClick={() => setReplying(replying === req.id ? null : req.id)}>Préparer la réponse</button>}
                 <a className="btn btn-sm" href={`tel:${req.phone.replace(/[^\d+]/g, '')}`}>Appeler {req.phone}</a>
                 {req.email && <a className="btn btn-sm" href={`mailto:${req.email}`}>Email</a>}
                 {res && (res.groupId && n > 1
@@ -113,6 +120,7 @@ export function BookingRequests() {
                   </>
                 )}
               </div>
+              {replying === req.id && <MessageDraft initial={fullReply} phone={req.phone} to={first} />}
             </section>
           );
         })

@@ -73,3 +73,26 @@ describe('fonction ai-assist', () => {
     expect(JSON.stringify(m.mock.calls[0][0].content)).toContain('"type":"image"');
   });
 });
+
+describe('fonction ai-assist : réécriture et état des lieux', () => {
+  it('réécrit un message sans le contexte du compte', async () => {
+    const m = model({ text: 'Bonjour Awa, merci de verser l’acompte.' });
+    const res = await handle(req({ orgId: 'o1', mode: 'rediger', text: 'bjr awa acompte stp', instruction: 'Plus poli', today: '2026-12-23' }), fakeAdmin({}).admin, m);
+    const body = await res.json();
+    expect(body.draft).toBe('Bonjour Awa, merci de verser l’acompte.');
+    const sent = JSON.stringify(m.mock.calls[0][0].content);
+    expect(sent).toContain('CONSIGNE : Plus poli');
+    expect(sent).not.toContain('VÉHICULES');
+    expect(m.mock.calls[0][0].tool.name).toBe('rediger');
+  });
+  it('compare départ et retour, photos numérotées depuis le retour', async () => {
+    const img = { mediaType: 'image/jpeg', data: 'AAAA' };
+    const m = model({ summary: 'Une rayure', damages: [{ zone: 'Avant', description: 'Rayure', severity: 'enorme', photo: 9 }, { zone: 'Arrière', description: '', severity: 'leger' }] });
+    const res = await handle(req({ orgId: 'o1', mode: 'etat', images: [img, img, img, img], departCount: 2, today: '2026-12-23' }), fakeAdmin({}).admin, m);
+    const body = await res.json();
+    expect(body.inspection.damages).toEqual([{ zone: 'Avant', description: 'Rayure', severity: 'moyen', photo: null }]);
+    expect(JSON.stringify(m.mock.calls[0][0].content)).toContain('Les 2 premières photos sont celles du DÉPART');
+    const bad = await handle(req({ orgId: 'o1', mode: 'etat', images: [img, img], departCount: 2 }), fakeAdmin({}).admin, model({}));
+    expect(bad.status).toBe(400);
+  });
+});

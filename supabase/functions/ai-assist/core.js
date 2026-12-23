@@ -21,6 +21,17 @@ ${cl || "aucun"}`
 }
 var COMMON = `Tu es le copilote de Yoon Fleet, logiciel de gestion de flotte et de location de véhicules en Afrique de l'Ouest (Sénégal surtout). Montants en francs CFA, sans décimales. « 10 000 », « 10 mille », « 10k » = 10000. « Wave », « OM » = Orange Money, « cash » = espèces. Tu ne fais que proposer : le gérant confirme chaque proposition. N'invente jamais d'identifiant : utilise uniquement les id listés, sinon laisse le champ vide et pose une question. Les dates sont au format AAAA-MM-JJ ; « hier », « lundi » se calculent depuis la date du jour. Réponds en français simple.`;
 function systemPrompt(mode, today, importKind) {
+  if (mode === "rediger") {
+    return `${COMMON}
+
+Date du jour : ${today}.
+Le gérant te donne un message à envoyer (WhatsApp ou SMS) à un client, un chauffeur ou un propriétaire, et une consigne. Réécris-le avec l'outil « rediger » : même sens, mêmes montants, dates et noms, aucune promesse ni information ajoutée. Ton chaleureux et professionnel, phrases courtes, tutoiement seulement s'il est déjà dans le brouillon, 600 caractères au plus, pas d'émoji sauf s'il y en a dans le brouillon.`;
+  }
+  if (mode === "etat") {
+    return `${COMMON}
+
+Le gérant compare l'état d'un véhicule au départ et au retour d'une location. Les premières photos sont celles du départ, les suivantes celles du retour (le message précise combien). Avec l'outil « etat », liste seulement les dégâts visibles au retour qui n'apparaissent pas au départ : zone (ex. pare-choc avant droit), description courte, gravité (leger, moyen, important) et numéro de la photo du retour qui le montre (1 = première photo du retour). Si les angles ou la lumière ne permettent pas de comparer une zone, dis-le dans « uncertain ». N'invente rien : en cas de doute, ne le classe pas comme dégât. Le gérant vérifie toujours lui-même.`;
+  }
   if (mode === "saisie") {
     return `${COMMON}
 
@@ -112,6 +123,47 @@ var IMPORT_TOOL = {
     }
   }
 };
+var REDIGER_TOOL = {
+  name: "rediger",
+  description: "Renvoie le message réécrit, prêt à envoyer.",
+  input_schema: { type: "object", required: ["text"], properties: { text: { type: "string", maxLength: 1200 } } }
+};
+var ETAT_TOOL = {
+  name: "etat",
+  description: "Nouveaux dégâts constatés au retour par rapport au départ.",
+  input_schema: {
+    type: "object",
+    required: ["summary", "damages"],
+    properties: {
+      summary: { type: "string" },
+      damages: {
+        type: "array",
+        maxItems: 20,
+        items: {
+          type: "object",
+          required: ["zone", "description", "severity"],
+          properties: {
+            zone: { type: "string" },
+            description: { type: "string" },
+            severity: { type: "string", enum: ["leger", "moyen", "important"] },
+            photo: { type: ["number", "null"] }
+          }
+        }
+      },
+      uncertain: { type: ["string", "null"] }
+    }
+  }
+};
+function sanitizeInspection(raw, returnCount) {
+  const r = raw ?? {};
+  const damages = (Array.isArray(r.damages) ? r.damages : []).slice(0, 20).map((d) => ({
+    zone: str(d.zone, 80) ?? "Zone non précisée",
+    description: str(d.description, 200) ?? "",
+    severity: ["leger", "moyen", "important"].includes(String(d.severity)) ? d.severity : "moyen",
+    photo: typeof d.photo === "number" && d.photo >= 1 && d.photo <= returnCount ? Math.round(d.photo) : null
+  })).filter((d) => d.description);
+  return { summary: str(r.summary, 400) ?? (damages.length ? "Nouveaux dégâts possibles." : "Aucun nouveau dégât visible."), damages, uncertain: str(r.uncertain, 400) };
+}
 var EXPENSE_KINDS = ["carburant", "reparation", "pieces", "pneus", "assurance", "taxes", "amende", "peage", "lavage", "autre"];
 var METHODS = ["especes", "wave", "orange_money", "free_money", "carte", "virement", "cheque"];
 var DOCS = ["assurance", "visite", "vignette", "licence", "carte_taxi"];
@@ -225,6 +277,7 @@ function aiQuota(plan, trial) {
 
 // supabase/functions/ai-assist/core.ts
 var MAX_IMAGES = 4;
+var MAX_ETAT_IMAGES = 12;
 var MAX_IMAGE_B64 = 45e5;
 var MAX_TEXT = 8e3;
 var cors = {
@@ -240,13 +293,16 @@ async function handle(req, admin, callModel) {
   const { data: u } = await admin.auth.getUser(jwt);
   if (!u?.user) return json({ logId: null, error: "Non connecté" }, 401);
   const body = await req.json().catch(() => ({}));
-  if (!body.orgId || !["saisie", "photo", "import"].includes(body.mode ?? "")) return json({ logId: null, error: "Demande incomplète" }, 400);
+  if (!body.orgId || !["saisie", "photo", "import", "rediger", "etat"].includes(body.mode ?? "")) return json({ logId: null, error: "Demande incomplète" }, 400);
   const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today ?? "") ? body.today : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   const text = (body.text ?? "").slice(0, MAX_TEXT).trim();
-  const images = (body.images ?? []).slice(0, MAX_IMAGES).filter((i) => i && typeof i.data === "string" && i.data.length <= MAX_IMAGE_B64 && ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(i.mediaType));
+  const images = (body.images ?? []).slice(0, body.mode === "etat" ? MAX_ETAT_IMAGES : MAX_IMAGES).filter((i) => i && typeof i.data === "string" && i.data.length <= MAX_IMAGE_B64 && ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(i.mediaType));
   if (body.mode === "saisie" && !text) return json({ logId: null, error: "Écrivez ou dictez ce qu’il faut enregistrer." }, 400);
   if (body.mode === "photo" && images.length === 0) return json({ logId: null, error: "Ajoutez une photo." }, 400);
   if (body.mode === "import" && images.length === 0 && !text) return json({ logId: null, error: "Ajoutez une photo du cahier ou collez la liste." }, 400);
+  if (body.mode === "rediger" && !text) return json({ logId: null, error: "Aucun message à réécrire." }, 400);
+  const departCount = Math.max(0, Math.min(images.length, Math.round(Number(body.departCount ?? 0))));
+  if (body.mode === "etat" && (departCount === 0 || departCount === images.length)) return json({ logId: null, error: "Il faut des photos du départ et du retour." }, 400);
   const { data: member } = await admin.from("memberships").select("role").eq("org_id", body.orgId).eq("user_id", u.user.id).maybeSingle();
   if (!member || member.role === "employe") return json({ logId: null, error: "Non autorisé" }, 403);
   const { data: org } = await admin.from("organizations").select("plan, trial_ends_at, paid_until").eq("id", body.orgId).single();
@@ -259,26 +315,37 @@ async function handle(req, admin, callModel) {
   if (used < 0) {
     return json({ logId: null, error: `Vous avez utilisé les ${quota} demandes au copilote incluses ce mois-ci. La saisie manuelle reste disponible.`, remaining: 0 }, 429);
   }
-  const ctx = await loadContext(admin, body.orgId, body.mode !== "import");
+  const ctx = await loadContext(admin, body.orgId, body.mode === "saisie" || body.mode === "photo");
   const system = systemPrompt(body.mode, today, body.importKind);
   const content = [];
   for (const img of images) {
     content.push(img.mediaType === "application/pdf" ? { type: "document", source: { type: "base64", media_type: img.mediaType, data: img.data } } : { type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } });
   }
+  const instruction = (body.instruction ?? "").slice(0, 300).trim();
   const userText = body.mode === "import" ? text ? `Liste du gérant :
-${text}` : "Recopie le contenu du document." : `${contextText(ctx)}
+${text}` : "Recopie le contenu du document." : body.mode === "rediger" ? `CONSIGNE : ${instruction || "Rends-le plus clair et plus chaleureux."}
+
+BROUILLON :
+${text}` : body.mode === "etat" ? `Les ${departCount} premières photos sont celles du DÉPART, les ${images.length - departCount} suivantes celles du RETOUR.${text ? `
+Remarque du gérant : ${text}` : ""}` : `${contextText(ctx)}
 
 MESSAGE DU GÉRANT :
 ${text || "(photo seule)"}`;
   content.push({ type: "text", text: userText });
-  const reply = await callModel({ system, content, tool: body.mode === "import" ? IMPORT_TOOL : PROPOSE_TOOL, maxTokens: body.mode === "import" ? 8e3 : 2e3 });
+  const tool = body.mode === "import" ? IMPORT_TOOL : body.mode === "rediger" ? REDIGER_TOOL : body.mode === "etat" ? ETAT_TOOL : PROPOSE_TOOL;
+  const reply = await callModel({ system, content, tool, maxTokens: body.mode === "import" ? 8e3 : 2e3 });
   await admin.rpc("ai_add_tokens", { p_org: body.orgId, p_month: month, p_in: reply.inputTokens, p_out: reply.outputTokens });
   if (reply.error || !reply.input) {
     await admin.rpc("ai_refund_quota", { p_org: body.orgId, p_month: month });
     return json({ logId: null, error: "Le copilote n’a pas pu répondre. Réessayez ou saisissez à la main." }, 502);
   }
   let response;
-  if (body.mode === "import") {
+  if (body.mode === "rediger") {
+    const draft = String(reply.input.text ?? "").trim().slice(0, 1200);
+    response = { logId: null, draft: draft || text };
+  } else if (body.mode === "etat") {
+    response = { logId: null, inspection: sanitizeInspection(reply.input, images.length - departCount) };
+  } else if (body.mode === "import") {
     const raw = reply.input;
     const rows = (Array.isArray(raw.rows) ? raw.rows : []).slice(0, 300).filter((r) => r && typeof r === "object");
     response = { logId: null, imported: { summary: String(raw.summary ?? "").slice(0, 400), rows } };
@@ -292,7 +359,7 @@ ${text || "(photo seule)"}`;
     import_kind: body.importKind ?? null,
     input_text: text.slice(0, 1e3) || null,
     images: images.length,
-    output: response.result ?? { summary: response.imported?.summary, rows: response.imported?.rows.length },
+    output: response.result ?? response.inspection ?? (response.draft ? { draft: response.draft } : { summary: response.imported?.summary, rows: response.imported?.rows.length }),
     input_tokens: reply.inputTokens,
     output_tokens: reply.outputTokens
   }).select("id").single();

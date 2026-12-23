@@ -42,7 +42,7 @@ export interface Section {
 
 /** Le menu : sept sections, leurs onglets et les profils qui les voient. */
 export const SECTIONS: Section[] = [
-  { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil', employee: true }], also: ['/alertes'], badge: 'alerts' },
+  { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil', employee: true }], also: ['/alertes', '/conseils'], badge: 'alerts' },
   { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes', modes: ['location'] }] },
   {
     key: 'reservations', label: 'Réservations', icon: icons.reservations, badge: 'requests',

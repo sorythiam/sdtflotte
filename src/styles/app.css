@@ -881,3 +881,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .cp-done { background: rgba(18, 183, 106, 0.06); }
 .cp-ignored { opacity: 0.6; }
 .cp-import { border: 1px dashed var(--sable-line); border-radius: 10px; padding: var(--space-3); }
+.insight-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.insight { display: grid; gap: 6px; padding: var(--space-3); border-radius: 10px; border: 1px solid var(--sable-line); }
+.insight-action { border-left: 4px solid var(--ocre-text); }
+.insight-idee { border-left: 4px solid #F7C21B; }
+.col-3 { flex: 1 1 100%; }

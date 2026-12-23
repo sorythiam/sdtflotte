@@ -1,3 +1,4 @@
+import { DamageCompare } from '../components/DamageCompare';
 import { useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
@@ -193,6 +194,7 @@ export function ReservationDetail() {
                 ))}
               </p>
             )}
+            <DamageCompare reservationId={r.id} />
             <p className="small muted" style={{ margin: 0 }}>
               {changes.length > 0 && (
                 <>

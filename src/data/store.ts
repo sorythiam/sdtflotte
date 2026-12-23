@@ -73,6 +73,8 @@ export interface Store {
   notifyFleet(requestId: string, event: 'nouvelle' | 'validee' | 'refusee' | 'affectee'): Promise<void>;
   /** Copilote : propositions de l'IA (rien n'est enregistré). Erreur lisible si quota atteint ou service indisponible. */
   aiAssist(req: Omit<AiRequest, 'orgId'>): Promise<AiResponse>;
+  /** Copilote disponible (clé de l'IA en place et interrupteur activé). */
+  aiAvailable(): Promise<boolean>;
   /** Copilote : ce que le gérant a fait des propositions (mesure de la qualité). */
   aiOutcome(logId: string, outcome: 'accepte' | 'corrige' | 'partiel' | 'ignore', accepted: number): Promise<void>;
   // Photos des véhicules : envoi d'une image déjà réduite, renvoie son adresse publique

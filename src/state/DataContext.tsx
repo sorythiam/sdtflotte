@@ -94,6 +94,8 @@ interface Ctx {
   /** États des lieux enregistrés sur le téléphone, en attente d'envoi. */
   outboxCount: number;
   syncNow: () => Promise<void>;
+  /** Copilote IA disponible (clé en place, interrupteur activé ; toujours en démo). */
+  aiReady: boolean;
 }
 
 const DataCtx = createContext<Ctx | null>(null);
@@ -108,6 +110,13 @@ function makeStore(): Store {
 export function DataProvider({ children }: { children: ReactNode }) {
   const store = useMemo(makeStore, []);
   const [session, setSessionRaw] = useState<SessionInfo | null>(null);
+  const [aiReady, setAiReady] = useState(false);
+  useEffect(() => {
+    if (!session || session.role === 'employe') { setAiReady(false); return; }
+    let live = true;
+    store.aiAvailable().then((ok) => { if (live) setAiReady(ok); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [session, store]);
   // Tous les montants s'affichent dans la devise de l'entreprise ouverte.
   const setSessionState = useCallback((s: SessionInfo | null) => {
     setCurrency(s?.org.currency);
@@ -280,7 +289,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   if (booting) return null;
 
   return (
-    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, staffEmail, setStaffEmail, can, toast, offline, outboxCount, syncNow }}>
+    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, staffEmail, setStaffEmail, can, toast, offline, outboxCount, syncNow, aiReady }}>
       {children}
       {toastMsg && (
         <div className="toast" role="status">

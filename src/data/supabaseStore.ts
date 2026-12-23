@@ -256,6 +256,11 @@ export class SupabaseStore implements Store {
     return data as AiResponse;
   }
 
+  async aiAvailable(): Promise<boolean> {
+    const { data, error } = await this.sb.rpc('ai_enabled');
+    return !error && data === true;
+  }
+
   async aiOutcome(logId: string, outcome: 'accepte' | 'corrige' | 'partiel' | 'ignore', accepted: number): Promise<void> {
     await this.sb.rpc('ai_set_outcome', { p_id: logId, p_outcome: outcome, p_accepted: accepted });
   }

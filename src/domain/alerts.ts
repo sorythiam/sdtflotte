@@ -357,8 +357,10 @@ const sectionTitle: Record<AlertLevel, string> = {
 const sectionColor: Record<AlertLevel, string> = { urgent: '#B42318', attention: '#B54708', info: '#7A5600' };
 
 /** Contenu de l'email du matin. Renvoie null s'il n'y a rien à signaler. */
-export function digestEmail(orgName: string, alerts: Alert[], appUrl: string, dateLabel: string): { subject: string; text: string; html: string } | null {
-  if (alerts.length === 0) return null;
+export interface DigestTip { title: string; why: string; link?: string }
+
+export function digestEmail(orgName: string, alerts: Alert[], appUrl: string, dateLabel: string, tips: DigestTip[] = []): { subject: string; text: string; html: string } | null {
+  if (alerts.length === 0 && tips.length === 0) return null;
   const urgent = alerts.filter((a) => a.level === 'urgent').length;
   const subject = urgent
     ? `${urgent} alerte${urgent > 1 ? 's' : ''} urgente${urgent > 1 ? 's' : ''} · ${orgName} · ${dateLabel}`
@@ -374,6 +376,7 @@ export function digestEmail(orgName: string, alerts: Alert[], appUrl: string, da
       if (!list.length) return [];
       return [sectionTitle[l].toUpperCase(), ...list.map((a) => `- ${a.title}\n  ${a.detail}\n  ${base}${a.link}`), ''];
     }),
+    ...(tips.length ? ['CONSEILS DU COPILOTE', ...tips.map((t) => `- ${t.title}\n  ${t.why}${t.link ? `\n  ${base}${t.link}` : ''}`), ''] : []),
     `Ouvrir Yoon Fleet : ${base}/alertes`,
     'Pour ne plus recevoir ce récapitulatif : Paramètres > Notifications.',
   ].join('\n');
@@ -397,6 +400,9 @@ ${list
   .join('\n')}`;
   })
   .join('\n')}
+${tips.length ? `<tr><td style="padding:20px 28px 4px"><div style="font-size:13px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#B54708">Conseils du copilote (${tips.length})</div></td></tr>
+${tips.map((t) => `<tr><td style="padding:8px 28px"><a href="${esc(base + (t.link ?? '/conseils'))}" style="text-decoration:none;color:#1D2939;display:block;border-left:3px solid #F7C21B;padding:4px 0 4px 12px">
+<div style="font-size:15px;font-weight:bold">${esc(t.title)}</div><div style="font-size:13px;color:#475467;margin-top:2px">${esc(t.why)}</div></a></td></tr>`).join('\n')}` : ''}
 <tr><td style="padding:24px 28px"><a href="${esc(base)}/alertes" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Ouvrir Yoon Fleet</a></td></tr>
 <tr><td style="padding:0 28px 24px;font-size:12px;color:#667085">Vous recevez ce récapitulatif car il est activé dans votre compte. Pour l’arrêter : Paramètres, puis Notifications.</td></tr>
 </table></td></tr></table></body></html>`;

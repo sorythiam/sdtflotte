@@ -10,6 +10,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { alertsFor, buildAlerts, COUNTRY_UTC_OFFSET, defaultDailyDigest, digestEmail, localDay } from '../../../src/domain/alerts';
 import { nextNudge, nudgeEmail, welcomeEmail } from '../../../src/domain/activation';
+import { computeInsights } from '../../../src/domain/insights';
 import type { Role } from '../../../src/domain/types';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (req: Request) => Promise<Response>): void };
@@ -91,8 +92,37 @@ Deno.serve(async (req) => {
     const day = new Date(localDay(now, offset).start + offset * 60000).toISOString().slice(0, 10);
     const dateLabel = day.split('-').reverse().join('/');
 
+    // Conseils du copilote (calculés, sans IA) : les 3 premiers, pour la direction. En cas d'erreur, l'e-mail part sans.
+    let tips: { title: string; why: string; link?: string }[] = [];
+    try {
+      const d90 = new Date(now.getTime() - 120 * 86400000);
+      const [m90, e90, rates, vc, vp, va, drv, allRes] = await Promise.all([
+        sb.from('maintenances').select('*').eq('org_id', org.id).gte('start', d90.toISOString()),
+        sb.from('expenses').select('id, vehicle_id, date, kind, amount, mileage, charged_to').eq('org_id', org.id).gte('date', d90.toISOString().slice(0, 10)),
+        sb.from('rates').select('*').eq('org_id', org.id),
+        sb.from('vtc_contracts').select('*').eq('org_id', org.id).in('status', ['actif', 'suspendu']),
+        sb.from('vtc_payments').select('id, contract_id, paid_on, amount').eq('org_id', org.id).gte('paid_on', d90.toISOString().slice(0, 10)),
+        sb.from('vtc_adjustments').select('*').eq('org_id', org.id),
+        sb.from('drivers').select('id, name, phone').eq('org_id', org.id),
+        sb.from('reservations').select('*').eq('org_id', org.id).neq('status', 'annulee').gte('end', new Date(now.getTime() - 365 * 86400000).toISOString()),
+      ]);
+      const bad = [m90, e90, rates, vc, vp, drv, allRes].find((r) => r.error);
+      if (!bad) {
+        const ins = computeInsights({
+          orgName: org.name,
+          vehicles: toApp(vehicles.data) as never, clients: toApp(clients.data) as never, reservations: toApp(allRes.data) as never,
+          payments: toApp(payments.data) as never, maintenances: toApp(m90.data) as never, expenses: toApp(e90.data) as never,
+          rates: toApp(rates.data) as never, plans: toApp(plans.data) as never, vtc_contracts: toApp(vc.data) as never,
+          vtc_payments: toApp(vp.data) as never, vtc_adjustments: (va.error ? [] : toApp(va.data)) as never, drivers: toApp(drv.data) as never,
+        }, now);
+        tips = ins.slice(0, 3).map((i) => ({ title: i.title, why: i.why, link: i.link }));
+      }
+    } catch {
+      tips = [];
+    }
+
     for (const m of recipients) {
-      const mail = digestEmail(org.name, alertsFor(all, m.role as Role), appUrl, dateLabel);
+      const mail = digestEmail(org.name, alertsFor(all, m.role as Role), appUrl, dateLabel, m.role === 'admin' || m.role === 'direction' ? tips : []);
       if (!mail) {
         report.push({ org: org.name, to: m.email, skipped: 'rien à signaler' });
         continue;

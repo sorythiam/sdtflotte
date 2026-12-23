@@ -35,9 +35,9 @@ const Speech = (): SpeechCtor | null => {
 
 /** Bouton flottant et fenêtre du copilote : écrire, dicter ou photographier, puis confirmer. */
 export function Copilot() {
-  const { session } = useData();
+  const { session, aiReady } = useData();
   const [open, setOpen] = useState(false);
-  if (!session || session.role === 'employe') return null;
+  if (!session || session.role === 'employe' || !aiReady) return null;
   return (
     <>
       <button className="copilot-fab no-print" onClick={() => setOpen(true)} aria-label="Copilote : enregistrer par message, vocal ou photo">
