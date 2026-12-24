@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Empty } from '../components/ui';
 import { ANOMALY_LABEL, controlReport } from '../domain/control';
+import { carbonReport, co2Text } from '../domain/carbon';
 import { costPerKm } from '../domain/fleetInterne';
 import { money } from '../domain/format';
 import { useData } from '../state/DataContext';
@@ -25,6 +26,11 @@ export function ControlReportPage() {
     () => controlReport({ vehicles: data.vehicles, expenses: data.expenses, maintenances: data.maintenances, trips: data.vehicle_trips, units: data.org_units, interne }, month, unitId || null),
     [data, month, unitId, interne],
   );
+  const co2 = useMemo(
+    () => carbonReport({ vehicles: data.vehicles, expenses: data.expenses, trips: data.vehicle_trips, units: data.org_units }, r.from, r.to, unitId || null),
+    [data, r.from, r.to, unitId],
+  );
+  const co2Of = (id: string) => co2.perVehicle.find((v) => v.vehicleId === id)?.total ?? 0;
   if (!session) return null;
   const org = session.org;
   const unit = data.org_units.find((u) => u.id === unitId);
@@ -81,6 +87,7 @@ export function ControlReportPage() {
           <div><span>Km au carnet</span><strong>{n(r.km)}</strong></div>
           <div><span>Km non justifiés</span><strong style={r.unjustifiedKm > 0 ? { color: 'var(--danger)' } : undefined}>{n(r.unjustifiedKm)}</strong>{r.justifiedShare !== null && <em>{r.justifiedShare} % justifiés</em>}</div>
           <div><span>Coût</span><strong>{money(r.total)}</strong></div>
+          <div><span>Émissions estimées</span><strong>{co2Text(co2.total)}</strong>{co2.kgPer100km !== null && <em>{String(co2.kgPer100km).replace('.', ',')} kg pour 100 km</em>}</div>
           <div><span>Anomalies</span><strong style={r.high > 0 ? { color: 'var(--danger)' } : undefined}>{n(r.anomalies.length)}</strong>{r.high > 0 && <em>dont {r.high} importante(s)</em>}</div>
         </section>
 
@@ -119,7 +126,7 @@ export function ControlReportPage() {
           <h3>Par véhicule</h3>
           {r.perVehicle.length === 0 ? <Empty>Aucune activité sur le mois.</Empty> : (
             <table className="data">
-              <thead><tr><th>Véhicule</th><th className="num">Sorties</th><th className="num">Km au carnet</th><th className="num">Km non justifiés</th><th className="num">Litres</th><th className="num">L/100</th><th className="num">Carburant</th><th className="num">Entretien et autres</th><th className="num">Anomalies</th></tr></thead>
+              <thead><tr><th>Véhicule</th><th className="num">Sorties</th><th className="num">Km au carnet</th><th className="num">Km non justifiés</th><th className="num">Litres</th><th className="num">L/100</th><th className="num">Carburant</th><th className="num">Entretien et autres</th><th className="num">kg CO2e</th><th className="num">Anomalies</th></tr></thead>
               <tbody>
                 {r.perVehicle.map((v) => (
                   <tr key={v.vehicleId}>
@@ -131,6 +138,7 @@ export function ControlReportPage() {
                     <td className="num">{v.per100 !== null ? String(v.per100).replace('.', ',') : '—'}</td>
                     <td className="num">{money(v.fuel)}</td>
                     <td className="num">{money(v.maintenance + v.other)}</td>
+                    <td className="num">{co2Of(v.vehicleId) ? Math.round(co2Of(v.vehicleId)).toLocaleString('fr-FR') : '—'}</td>
                     <td className="num"><strong>{v.anomalies || '—'}</strong></td>
                   </tr>
                 ))}
@@ -154,7 +162,7 @@ export function ControlReportPage() {
             </ol>
           )}
           <p className="small muted">
-            Méthode : plein supérieur à la contenance du réservoir (+5 %) ; deux pleins à un jour d'écart avec moins de 150 km entre eux ; consommation plein à plein supérieure de 25 % à l'habitude du véhicule ; {interne ? 'plein un jour sans sortie notée ; plus de 30 km entre le retour d’une sortie et le départ de la suivante ; ' : ''}compteur qui recule. Ce sont des signaux à vérifier, pas des fautes établies.
+            Émissions : estimation à partir du carburant saisi (litres × facteur de l’ADEME, combustion et amont), détaillée dans le <Link to="/carbone">bilan carbone</Link>. Anomalies : plein supérieur à la contenance du réservoir (+5 %) ; deux pleins à un jour d'écart avec moins de 150 km entre eux ; consommation plein à plein supérieure de 25 % à l'habitude du véhicule ; {interne ? 'plein un jour sans sortie notée ; plus de 30 km entre le retour d’une sortie et le départ de la suivante ; ' : ''}compteur qui recule. Ce sont des signaux à vérifier, pas des fautes établies.
           </p>
         </section>
 

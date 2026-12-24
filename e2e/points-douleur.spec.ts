@@ -13,6 +13,7 @@ test('Carburant : un plein supérieur au réservoir est signalé, rapport de con
   const paper = page.locator('article.paper');
   await expect(paper).toContainText('Rapport de contrôle de la flotte');
   await expect(paper).toContainText('Anomalies à expliquer');
+  await expect(paper).toContainText('Émissions estimées');
   await expect(page.getByRole('button', { name: 'Imprimer ou enregistrer en PDF' })).toBeVisible();
   check();
 });

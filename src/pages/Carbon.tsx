@@ -94,7 +94,7 @@ export function Carbon() {
         </header>
 
         <section className="ctl-kpis" aria-label="Synthèse">
-          <div><span>Émissions totales</span><strong>{co2Text(r.total)}</strong>{change !== null && <em style={{ color: change > 0 ? 'var(--danger)' : 'var(--success)' }}>{change > 0 ? '+' : ''}{change} % sur la période précédente</em>}</div>
+          <div><span>Émissions estimées</span><strong>{co2Text(r.total)}</strong>{change !== null && <em style={{ color: change > 0 ? 'var(--danger)' : 'var(--success)' }}>{change > 0 ? '+' : ''}{change} % sur la période précédente</em>}</div>
           <div><span>Combustion (scope 1)</span><strong>{co2Text(r.scope1)}</strong></div>
           <div><span>Amont du carburant</span><strong>{co2Text(r.upstream)}</strong><em>scope 3</em></div>
           <div><span>Carburant</span><strong>{n(r.liters)} L</strong>{r.estimatedShare > 0 && <em>dont {r.estimatedShare} % estimés</em>}</div>
