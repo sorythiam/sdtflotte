@@ -29,7 +29,7 @@ const COMPANY_PAINS: Pain[] = [
   { pain: 'Qui a pris le véhicule, et pour quoi ?', answer: 'Chaque employé demande un véhicule en ligne, son responsable valide, le gestionnaire de parc affecte. Plus de clés données sans trace.' },
   { pain: 'Un carnet de bord que personne ne tient', answer: 'Départ et retour notés en un clic, avec le kilométrage, la destination et le motif. Export prêt pour l’audit ou le bailleur.' },
   { pain: 'Le carburant qui part sans explication', answer: 'Chaque plein avec son ticket en photo, la consommation de chaque véhicule et l’import des relevés de cartes carburant.' },
-  { pain: 'Combien coûte la flotte à chaque service ?', answer: 'Carburant, entretien et dépenses répartis par service ou par projet financé, comparés au budget de chacun.' },
+  { pain: 'Combien coûte la flotte à chaque service ?', answer: 'Carburant, entretien et dépenses répartis par service ou par projet financé, comparés au budget de chacun. Et le bilan carbone calculé à partir des pleins, prêt pour votre rapport RSE.' },
 ];
 
 const TOURISM_PAINS: Pain[] = [

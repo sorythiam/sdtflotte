@@ -119,3 +119,18 @@ test('Excursions en ligne : marge du départ, QR code d’hôtel, inscription d�
   await expect(page.getByRole('heading', { name: 'Inscription enregistrée' })).toBeVisible();
   check();
 });
+
+test('Bilan carbone : émissions par véhicule, méthode et impression', async ({ page }) => {
+  const check = failOnErrors(page);
+  await login(page, 'direction');
+  await page.goto('/carbone');
+  await expect(page.getByRole('heading', { name: 'Bilan carbone', exact: true })).toBeVisible();
+  const paper = page.locator('article.paper');
+  await expect(paper).toContainText('Bilan carbone de la flotte');
+  await expect(paper).toContainText('Combustion (scope 1)');
+  await expect(paper).toContainText('DK-2210-AB');
+  await expect(paper).toContainText('Arrêté du 26 avril 2017');
+  await page.getByLabel('Période').selectOption('mois_prec');
+  await expect(paper).toContainText('Mois par mois');
+  check();
+});

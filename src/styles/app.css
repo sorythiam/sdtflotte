@@ -930,3 +930,11 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .xp-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .qr-poster { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .qr-poster img { width: 220px; height: 220px; image-rendering: pixelated; }
+
+/* Bilan carbone */
+.carbon-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 150px; align-items: end; margin: 6px 0; }
+.carbon-bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px; }
+.carbon-bar-fill { width: 70%; background: var(--primary, #1f6f5c); border-radius: 3px 3px 0 0; min-height: 1px; }
+.carbon-bar-val { font-size: 8.5pt; color: #5b6470; }
+.carbon-bar-lab { font-size: 8.5pt; color: #5b6470; text-transform: capitalize; }
+@media print { .carbon-bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

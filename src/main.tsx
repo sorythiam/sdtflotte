@@ -60,6 +60,7 @@ const pages = {
   Expenses: () => import('./pages/Expenses'),
   Fuel: () => import('./pages/Fuel'),
   ControlReport: () => import('./pages/ControlReport'),
+  Carbon: () => import('./pages/Carbon'),
   ComplaintPaper: () => import('./pages/ComplaintPaper'),
   Fines: () => import('./pages/Fines'),
   FineProof: () => import('./pages/FineProof'),
@@ -112,6 +113,7 @@ const Fuel = lazy(() => pages.Fuel().then((m) => ({ default: m.Fuel })));
 const Fines = lazy(() => pages.Fines().then((m) => ({ default: m.Fines })));
 const FineProof = lazy(() => pages.FineProof().then((m) => ({ default: m.FineProof })));
 const ComplaintPaper = lazy(() => pages.ComplaintPaper().then((m) => ({ default: m.ComplaintPaper })));
+const Carbon = lazy(() => pages.Carbon().then((m) => ({ default: m.Carbon })));
 const ControlReportPage = lazy(() => pages.ControlReport().then((m) => ({ default: m.ControlReportPage })));
 const DeparturePlanning = lazy(() => pages.DeparturePlanning().then((m) => ({ default: m.DeparturePlanning })));
 const Departures = lazy(() => pages.Departures().then((m) => ({ default: m.Departures })));
@@ -245,6 +247,7 @@ function App() {
         <Route path="depenses" element={<Expenses />} />
         <Route path="carburant" element={<Fuel />} />
         <Route path="controle" element={<ControlReportPage />} />
+        <Route path="carbone" element={<Carbon />} />
         <Route path="amendes" element={<Fines />} />
         <Route path="amendes/:id/preuve" element={<FineProof />} />
         <Route path="planning/sorties" element={<DeparturePlanning />} />
