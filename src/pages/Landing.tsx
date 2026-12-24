@@ -1,8 +1,9 @@
 import { TRIAL_DAYS, TRIAL_VEHICLES } from '../domain/saas';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../components/ui';
 import { utmFrom } from '../domain/platform';
 import { PLAN_INFO } from '../domain/pricing';
+import { COUNTRIES } from '../domain/countries';
 import { startAdTracking, trackTrialClick } from '../lib/tracking';
 
 const SUPPORT = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
@@ -39,6 +40,107 @@ const TOURISM_PAINS: Pain[] = [
   { pain: 'Le chauffeur ne sait pas qui prendre, ni où', answer: 'Sa feuille de route sur téléphone : ordre de prise en charge, hôtels, chambres, heures et montants à encaisser, avec un bouton pour appeler.' },
 ];
 
+
+type MenuLink = { label: string; href: string; desc?: string };
+type Menu = { key: string; label: string; columns: { title?: string; links: MenuLink[] }[]; foot?: MenuLink };
+
+/** Menu du haut, rangé comme les grands logiciels de flotte : par métier, par fonction, par usage, par pays. */
+const MENUS: Menu[] = [
+  {
+    key: 'solutions', label: 'Solutions',
+    columns: [{ links: [
+      { label: 'Location de véhicules', href: '#fonctions', desc: 'Réservations, acomptes, contrats, états des lieux et rentabilité par véhicule.' },
+      { label: 'Propriétaires de VTC', href: '#vtc', desc: 'Versements des chauffeurs, reçus, location-vente et investisseurs.' },
+      { label: 'Entreprises, ONG, institutions', href: '#entreprises', desc: 'Demandes de véhicule, carnet de bord, coûts par service et bilan carbone.' },
+      { label: 'Agences de tourisme', href: '#tourisme', desc: 'Excursions et navettes vendues à la place, réservables en ligne.' },
+    ] }],
+  },
+  {
+    key: 'fonctions', label: 'Fonctionnalités',
+    columns: [
+      { title: 'Opérations', links: [
+        { label: 'Réservations et planning', href: '#f-operations' },
+        { label: 'Contrats et états des lieux photo', href: '#f-operations' },
+        { label: 'Réservation en ligne', href: '#f-operations' },
+        { label: 'Chauffeurs et missions', href: '#f-operations' },
+      ] },
+      { title: 'Argent', links: [
+        { label: 'Acomptes Wave et Orange Money', href: '#f-argent' },
+        { label: 'Factures et export SYSCOHADA', href: '#f-argent' },
+        { label: 'Versements VTC', href: '#f-argent' },
+        { label: 'Rentabilité par véhicule', href: '#f-argent' },
+      ] },
+      { title: 'Contrôle', links: [
+        { label: 'Carburant et anomalies', href: '#f-controle' },
+        { label: 'Entretien et documents', href: '#f-controle' },
+        { label: 'Amendes et conducteur', href: '#f-controle' },
+        { label: 'Rapport de contrôle et bilan carbone', href: '#f-controle' },
+      ] },
+      { title: 'Copilote', links: [
+        { label: 'Conseils du jour', href: '#f-copilote' },
+        { label: 'Saisie par photo ou vocal', href: '#f-copilote' },
+        { label: 'Messages WhatsApp prêts', href: '#f-copilote' },
+        { label: 'E-mail de 7 h', href: '#f-copilote' },
+      ] },
+    ],
+  },
+  {
+    key: 'usages', label: 'Usages',
+    columns: [{ links: [
+      { label: 'Arrêter les pertes de carburant', href: '#u-carburant' },
+      { label: 'Ne plus subir les non-retours', href: '#u-nonretour' },
+      { label: 'Retrouver le conducteur d’une amende', href: '#u-amendes' },
+      { label: 'Encaisser les versements VTC', href: '#u-versements' },
+      { label: 'Remplir excursions et navettes', href: '#u-excursions' },
+      { label: 'Rendre compte à un bailleur', href: '#u-bailleur' },
+    ] }],
+  },
+  {
+    key: 'pays', label: 'Pays',
+    columns: [
+      { title: 'Franc CFA (XOF)', links: COUNTRIES.slice(0, 8).map(([, n]) => ({ label: n, href: '#pays' })) },
+      { title: 'Franc CFA (XAF)', links: COUNTRIES.slice(8, 14).map(([, n]) => ({ label: n, href: '#pays' })) },
+      { title: 'Autres devises', links: [{ label: 'Guinée (franc guinéen)', href: '#pays' }, { label: 'Mauritanie (ouguiya)', href: '#pays' }] },
+    ],
+  },
+];
+
+const FEATURES: { id: string; title: string; items: [string, string][] }[] = [
+  { id: 'f-operations', title: 'Opérations', items: [
+    ['Réservations et planning', 'Disponibilité vérifiée, doubles réservations bloquées, planning par véhicule.'],
+    ['Contrats et états des lieux', 'Contrat imprimable, photos, kilométrage et carburant signés au départ et au retour.'],
+    ['Réservation en ligne', 'Votre page de réservation et vos excursions, avec QR code pour les hôtels.'],
+    ['Chauffeurs et missions', 'Chauffeurs, feuilles de route, demandes de véhicule et carnet de bord.'],
+  ] },
+  { id: 'f-argent', title: 'Argent', items: [
+    ['Acomptes et cautions', 'Payés sur votre Wave ou votre Orange Money : Yoon Fleet n’encaisse jamais.'],
+    ['Factures et comptabilité', 'Factures, relevés, export SYSCOHADA pour Sage ou Odoo.'],
+    ['Versements VTC', 'Solde de chaque chauffeur au jour le jour, reçus, import des relevés Wave.'],
+    ['Rentabilité', 'Revenus, dépenses, marge et occupation par véhicule et par départ.'],
+  ] },
+  { id: 'f-controle', title: 'Contrôle', items: [
+    ['Carburant', 'Tickets en photo, consommation, pleins impossibles et kilomètres non justifiés signalés.'],
+    ['Entretien et documents', 'Entretiens prévus, assurance, visite technique et vignette avec alertes.'],
+    ['Amendes', 'Le conducteur retrouvé par l’heure du PV, la preuve et la refacturation prêtes.'],
+    ['Rapport et bilan carbone', 'Rapport de contrôle du mois et émissions de CO2, à imprimer.'],
+  ] },
+  { id: 'f-copilote', title: 'Copilote', items: [
+    ['Conseils du jour', 'Véhicule qui perd de l’argent, chauffeur en retard, prix à revoir : expliqués en une phrase.'],
+    ['Saisie par photo ou vocal', 'Un ticket, un compteur ou un message vocal devient une fiche à confirmer.'],
+    ['Messages prêts', 'Relances, reçus et rappels WhatsApp écrits pour vous.'],
+    ['E-mail de 7 h', 'Chaque matin, ce qui demande votre attention aujourd’hui.'],
+  ] },
+];
+
+const USES: { id: string; title: string; text: string; href: string }[] = [
+  { id: 'u-carburant', title: 'Arrêter les pertes de carburant', text: 'Un plein plus gros que le réservoir, deux pleins le même jour, des kilomètres roulés sans mission : Yoon Fleet le signale et l’explique.', href: '#f-controle' },
+  { id: 'u-nonretour', title: 'Ne plus subir les non-retours', text: 'Dossier client vérifié avant la remise des clés, alertes à 1 h, 6 h et 24 h de retard, dossier de plainte prêt à imprimer.', href: '#fonctions' },
+  { id: 'u-amendes', title: 'Retrouver le conducteur d’une amende', text: 'La date et l’heure du PV suffisent : client, chauffeur VTC selon son équipe ou employé, avec la preuve.', href: '#f-controle' },
+  { id: 'u-versements', title: 'Encaisser les versements VTC', text: 'Le chauffeur voit son solde sur son téléphone, le propriétaire sait qui doit combien chaque matin.', href: '#vtc' },
+  { id: 'u-excursions', title: 'Remplir excursions et navettes', text: 'Places restantes en ligne, QR code à la réception des hôtels, marge et seuil de rentabilité par départ.', href: '#tourisme' },
+  { id: 'u-bailleur', title: 'Rendre compte à un bailleur', text: 'Carnet de bord, coûts par projet, rapport de contrôle mensuel et bilan carbone, prêts pour l’audit.', href: '#entreprises' },
+];
+
 const FAQ: { q: string; a: string }[] = [
   { q: 'Est-ce que Yoon Fleet encaisse l’argent de mes clients ?', a: 'Jamais. Vos clients paient directement sur votre Wave, votre Orange Money ou votre compte. Vous confirmez vous-même la réception.' },
   { q: 'Faut-il un ordinateur ?', a: 'Non. Yoon Fleet fonctionne sur téléphone, tablette et ordinateur. Les états des lieux se font même sans réseau et partent dès que la connexion revient.' },
@@ -71,24 +173,7 @@ export function Landing() {
 
   return (
     <div className="lp">
-      <header className="lp-nav">
-        <a href="/" className="lp-brand" aria-label="Yoon Fleet, accueil">
-          <Logo inverse={false} size={34} />
-          <span className="lp-word">yoon <span>fleet</span></span>
-        </a>
-        <nav aria-label="Sections">
-          <a href="#fonctions">Fonctionnalités</a>
-          <a href="#vtc">VTC</a>
-          <a href="#entreprises">Entreprises</a>
-          <a href="#tourisme">Tourisme</a>
-          <a href="#tarifs">Tarifs</a>
-          <a href="#questions">FAQs</a>
-        </nav>
-        <div className="lp-nav-cta">
-          <a href={login} className="lp-link">Se connecter</a>
-          <a href={trial} onClick={() => trackTrialClick('menu')} className="btn btn-primary btn-sm">Essai gratuit</a>
-        </div>
-      </header>
+      <TopNav trial={trial} login={login} />
 
       <main id="contenu">
         <section className="lp-hero">
@@ -113,12 +198,13 @@ export function Landing() {
         </section>
 
         <section id="fonctions" className="lp-section">
+          <p className="lp-tag">Loueurs de véhicules</p>
           <h2>Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle</h2>
           <div className="lp-grid lp-grid-2">
             {PAINS.map((p) => (
-              <article key={p.pain} className="lp-card">
-                <h3>{p.pain}</h3>
-                <p>{p.answer}</p>
+              <article key={p.pain} className="lp-card lp-before-after">
+                <p className="lp-before"><span>Avant</span>{p.pain}</p>
+                <p className="lp-after"><span>Avec Yoon Fleet</span>{p.answer}</p>
               </article>
             ))}
           </div>
@@ -159,6 +245,33 @@ export function Landing() {
           trial={trial}
           wa={wa}
         />
+
+        <section id="fonctionnalites" className="lp-section" aria-labelledby="fonctionnalites-titre">
+          <h2 id="fonctionnalites-titre">Toutes les fonctionnalités, dans une seule application</h2>
+          <p className="lp-sub">Sur téléphone, tablette et ordinateur. Chaque compte ne voit que les modules de son métier.</p>
+          <div className="lp-features">
+            {FEATURES.map((g) => (
+              <div key={g.id} id={g.id} className="lp-feature-group">
+                <h3>{g.title}</h3>
+                <ul>
+                  {g.items.map(([t, d]) => <li key={t}><strong>{t}</strong><span>{d}</span></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="usages" className="lp-section lp-uses-wrap" aria-labelledby="usages-titre">
+          <h2 id="usages-titre">Ce que nos clients règlent avec Yoon Fleet</h2>
+          <div className="lp-uses">
+            {USES.map((u) => (
+              <a key={u.id} id={u.id} href={u.href} className="lp-use">
+                <strong>{u.title}</strong>
+                <span>{u.text}</span>
+              </a>
+            ))}
+          </div>
+        </section>
 
         <section className="lp-section lp-steps-wrap">
           <h2>Démarrer prend une journée, pas un mois</h2>
@@ -204,6 +317,16 @@ export function Landing() {
           </div>
         </section>
 
+        <section id="pays" className="lp-section" aria-labelledby="pays-titre">
+          <h2 id="pays-titre">Dans votre pays, dans votre devise</h2>
+          <p className="lp-sub">Yoon Fleet s’utilise en ligne. À l’inscription, vous choisissez votre pays : l’application travaille ensuite dans votre devise, avec vos moyens de paiement mobile.</p>
+          <div className="lp-countries">
+            <div><h3>Franc CFA (XOF)</h3><p>{COUNTRIES.slice(0, 8).map(([, n]) => n).join(' · ')}</p></div>
+            <div><h3>Franc CFA (XAF)</h3><p>{COUNTRIES.slice(8, 14).map(([, n]) => n).join(' · ')}</p></div>
+            <div><h3>Autres devises</h3><p>Guinée (franc guinéen) · Mauritanie (ouguiya)</p></div>
+          </div>
+        </section>
+
         <section id="questions" className="lp-section">
           <h2>Questions fréquentes</h2>
           <div className="lp-faq">
@@ -216,7 +339,7 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="lp-final">
+        <section id="contact" className="lp-final">
           <h2>Essayez Yoon Fleet sur vos vrais véhicules</h2>
           <p>{TRIAL_DAYS} jours gratuits jusqu’à {TRIAL_VEHICLES} véhicules, accompagnés par un conseiller. Sans carte bancaire.</p>
           <p className="lp-mail">Une question ? Écrivez-nous à <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
@@ -257,5 +380,90 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
         </div>
       </div>
     </section>
+  );
+}
+
+/** Menu du haut : métiers, fonctionnalités, usages et pays en menus déroulants, tarifs, démo et contact en liens directs. */
+function TopNav({ trial, login }: { trial: string; login: string }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(null); setDrawer(false); } };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = drawer ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [drawer]);
+  const go = () => { setOpen(null); setDrawer(false); };
+  const direct: MenuLink[] = [
+    { label: 'Tarifs', href: '#tarifs' },
+    { label: 'Contact', href: '#contact' },
+  ];
+
+  return (
+    <>
+    <header className="lp-nav" ref={ref}>
+      <a href="/" className="lp-brand" aria-label="Yoon Fleet, accueil">
+        <Logo inverse={false} size={34} />
+        <span className="lp-word">yoon <span>fleet</span></span>
+      </a>
+      <nav aria-label="Menu principal" className="lp-menu">
+        {MENUS.map((m) => (
+          <div key={m.key} className={`lp-menu-item${open === m.key ? ' is-open' : ''}`} onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen((o) => (o === m.key ? null : o))}>
+            <button type="button" className="lp-menu-btn" aria-expanded={open === m.key} aria-controls={`menu-${m.key}`} onClick={() => setOpen(open === m.key ? null : m.key)}>
+              {m.label}<span className="lp-caret" aria-hidden="true" />
+            </button>
+            <div id={`menu-${m.key}`} className={`lp-mega lp-mega-${m.columns.length}`} hidden={open !== m.key}>
+              <div className="lp-mega-cols">
+                {m.columns.map((c, i) => (
+                  <div key={i} className="lp-mega-col">
+                    {c.title && <p className="lp-mega-title">{c.title}</p>}
+                    <ul>
+                      {c.links.map((l) => (
+                        <li key={l.label}><a href={l.href} onClick={go}><strong>{l.label}</strong>{l.desc && <span>{l.desc}</span>}</a></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              {m.foot && <a className="lp-mega-foot" href={m.foot.href} onClick={go}>{m.foot.label} →</a>}
+            </div>
+          </div>
+        ))}
+        {direct.map((l) => <a key={l.label} href={l.href} className="lp-menu-link" onClick={go}>{l.label}</a>)}
+      </nav>
+      <div className="lp-nav-cta">
+        <a href={login} className="lp-link lp-login">Se connecter</a>
+        <a href={trial} onClick={() => trackTrialClick('menu')} className="btn btn-primary btn-sm">Essai gratuit</a>
+        <button type="button" className="lp-burger" aria-label={drawer ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={drawer} aria-controls="lp-drawer" onClick={() => setDrawer(!drawer)}>
+          <span /><span /><span />
+        </button>
+      </div>
+
+    </header>
+      {drawer && (
+        <div id="lp-drawer" className="lp-drawer" role="dialog" aria-label="Menu">
+          {MENUS.map((m) => (
+            <details key={m.key}>
+              <summary>{m.label}</summary>
+              {m.columns.map((c, i) => (
+                <div key={i}>
+                  {c.title && <p className="lp-mega-title">{c.title}</p>}
+                  <ul>{c.links.map((l) => <li key={l.label}><a href={l.href} onClick={go}>{l.label}</a></li>)}</ul>
+                </div>
+              ))}
+            </details>
+          ))}
+          {direct.map((l) => <a key={l.label} href={l.href} className="lp-drawer-link" onClick={go}>{l.label}</a>)}
+          <a href={login} className="lp-drawer-link" onClick={go}>Se connecter</a>
+          <a href={trial} onClick={() => { trackTrialClick('menu mobile'); go(); }} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
+        </div>
+      )}
+    </>
   );
 }

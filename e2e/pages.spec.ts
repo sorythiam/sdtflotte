@@ -378,3 +378,24 @@ test('lien « mot de passe oublié » des e-mails : réinitialisation ouverte, a
   await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
   await expect(page.locator('input[type=email]')).toHaveValue('coura@sdt.sn');
 });
+
+test('menu du haut de la page d’accueil : menus déroulants par métier, fonction, usage et pays', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Menu principal' });
+  await nav.getByRole('button', { name: 'Fonctionnalités' }).click();
+  await expect(nav.getByRole('button', { name: 'Fonctionnalités' })).toHaveAttribute('aria-expanded', 'true');
+  await nav.getByRole('link', { name: 'Carburant et anomalies' }).click();
+  await expect(page).toHaveURL(/#f-controle$/);
+  await expect(page.locator('#f-controle')).toBeInViewport();
+  await nav.getByRole('button', { name: 'Solutions' }).click();
+  await nav.getByRole('link', { name: /Propriétaires de VTC/ }).click();
+  await expect(page.getByRole('heading', { name: 'Vos chauffeurs versent, vous le voyez.' })).toBeInViewport();
+  await expect(page.locator('a[href^="/demo"]')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  await page.locator('.lp-drawer summary', { hasText: 'Usages' }).click();
+  await page.locator('.lp-drawer').getByRole('link', { name: 'Rendre compte à un bailleur' }).click();
+  await expect(page.locator('#u-bailleur')).toBeInViewport();
+  check();
+});
