@@ -1,7 +1,6 @@
 import type { Departure, DepartureBooking, DeparturePayment } from '../domain/departures';
 import { requestBlocks, type OrgUnit, type VehicleRequest, type VehicleTrip } from '../domain/fleetInterne';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DemoStore } from '../data/demoStore';
 import type { SessionInfo, Store } from '../data/store';
 import type { Fine } from '../domain/fines';
 import { SupabaseStore } from '../data/supabaseStore';
@@ -118,12 +117,32 @@ export function leavePublicDemo() {
   window.location.assign('/');
 }
 
+/**
+ * Démo chargée à la demande : ses données d'exemple (≈ 70 Ko) ne sont téléchargées que par ceux qui
+ * ouvrent la démo, pas par chaque visiteur de la page d'accueil. Chaque méthode attend le module puis
+ * appelle la vraie démo ; toutes les méthodes de Store renvoient déjà une promesse.
+ */
+function lazyDemoStore(): Store {
+  let real: Promise<Store> | null = null;
+  const load = () => (real ??= import('../data/demoStore').then((m) => new m.DemoStore() as Store));
+  return new Proxy({} as Store, {
+    get(_t, prop) {
+      if (prop === 'mode') return 'demo';
+      if (prop === 'then') return undefined;
+      return (...args: unknown[]) => load().then((st) => {
+        const fn = (st as unknown as Record<PropertyKey, unknown>)[prop];
+        return typeof fn === 'function' ? (fn as (...a: unknown[]) => unknown).apply(st, args) : fn;
+      });
+    },
+  });
+}
+
 function makeStore(): Store {
-  if (publicDemoRequested()) return new DemoStore();
+  if (publicDemoRequested()) return lazyDemoStore();
   const env = import.meta.env;
   const url = (env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL) as string | undefined;
   const key = (env.VITE_SUPABASE_ANON_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string | undefined;
-  return url && key ? new SupabaseStore(url, key) : new DemoStore();
+  return url && key ? new SupabaseStore(url, key) : lazyDemoStore();
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {

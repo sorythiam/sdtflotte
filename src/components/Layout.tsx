@@ -90,7 +90,7 @@ export function Layout() {
     nav('/?connexion=1');
   }
   async function resetDemo() {
-    (store as DemoStore).reset();
+    await (store as DemoStore).reset();
     await refresh();
     toast('Données d’exemple rechargées');
   }

@@ -2,11 +2,8 @@ import { lazy, StrictMode, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { inject } from '@vercel/analytics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { Layout } from './components/Layout';
-import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Landing } from './pages/Landing';
-import { StaffConsole } from './pages/StaffConsole';
 import { NewPassword } from './pages/NewPassword';
 import { VtcGate } from './components/VtcGate';
 import { DataProvider, useData } from './state/DataContext';
@@ -60,6 +57,9 @@ const pages = {
   Expenses: () => import('./pages/Expenses'),
   Fuel: () => import('./pages/Fuel'),
   ControlReport: () => import('./pages/ControlReport'),
+  Layout: () => import('./components/Layout'),
+  Dashboard: () => import('./pages/Dashboard'),
+  StaffConsole: () => import('./pages/StaffConsole'),
   Carbon: () => import('./pages/Carbon'),
   ComplaintPaper: () => import('./pages/ComplaintPaper'),
   Fines: () => import('./pages/Fines'),
@@ -113,6 +113,10 @@ const Fuel = lazy(() => pages.Fuel().then((m) => ({ default: m.Fuel })));
 const Fines = lazy(() => pages.Fines().then((m) => ({ default: m.Fines })));
 const FineProof = lazy(() => pages.FineProof().then((m) => ({ default: m.FineProof })));
 const ComplaintPaper = lazy(() => pages.ComplaintPaper().then((m) => ({ default: m.ComplaintPaper })));
+// Coquille de l'application chargée après connexion : la page d'accueil et le formulaire d'essai n'en ont pas besoin.
+const Layout = lazy(() => pages.Layout().then((m) => ({ default: m.Layout })));
+const Dashboard = lazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
+const StaffConsole = lazy(() => pages.StaffConsole().then((m) => ({ default: m.StaffConsole })));
 const Carbon = lazy(() => pages.Carbon().then((m) => ({ default: m.Carbon })));
 const ControlReportPage = lazy(() => pages.ControlReport().then((m) => ({ default: m.ControlReportPage })));
 const DeparturePlanning = lazy(() => pages.DeparturePlanning().then((m) => ({ default: m.DeparturePlanning })));
@@ -174,7 +178,7 @@ function App() {
   // Espace chauffeur VTC : solde et reçus, par le lien personnel.
   const driverLink = pathname.match(/^\/ch\/([a-f0-9]{64})\/?$/);
   if (driverLink) return <Suspense fallback={<Loading />}><DriverPortal token={driverLink[1]} /></Suspense>;
-  if (!session && staffEmail) return <StaffConsole />;
+  if (!session && staffEmail) return <Suspense fallback={<Loading />}><StaffConsole /></Suspense>;
   if (!session) {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
     const q = new URLSearchParams(window.location.search);
