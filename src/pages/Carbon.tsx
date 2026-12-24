@@ -118,7 +118,7 @@ export function Carbon() {
         <section>
           <h3>Par véhicule</h3>
           {r.perVehicle.length === 0 ? <Empty>Aucun plein sur la période.</Empty> : (
-            <table className="data">
+            <div className="paper-scroll"><table className="data">
               <thead><tr><th>Véhicule</th><th>Carburant</th><th className="num">Litres</th><th className="num">Km</th><th className="num">g CO2e/km</th><th className="num">Émissions</th><th className="num">Part</th></tr></thead>
               <tbody>
                 {r.perVehicle.map((v) => (
@@ -133,7 +133,7 @@ export function Carbon() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {top && r.perVehicle.length > 1 && r.total > 0 && (
             <p className="small">Le véhicule le plus émetteur, {top.plate}, pèse {Math.round((top.total / r.total) * 100)} % des émissions{top.gPerKm ? `, à ${top.gPerKm} g CO2e par kilomètre` : ''}.</p>
@@ -144,7 +144,7 @@ export function Carbon() {
         {interne && r.units.length > 0 && (
           <section>
             <h3>Par service ou projet</h3>
-            <table className="data">
+            <div className="paper-scroll"><table className="data">
               <thead><tr><th>Service ou projet</th><th className="num">Missions</th><th className="num">Km</th><th className="num">Émissions</th><th className="num">kg CO2e par mission</th></tr></thead>
               <tbody>
                 {r.units.map((u) => (
@@ -155,7 +155,7 @@ export function Carbon() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             {r.unallocated.length > 0 && <p className="small">Non réparti, faute de sortie au carnet de bord : {r.unallocated.map((u) => `${u.plate} (${co2Text(u.total)})`).join(', ')}.</p>}
           </section>
         )}
@@ -163,14 +163,14 @@ export function Carbon() {
         {interne && r.topTrips.length > 0 && (
           <section>
             <h3>Missions les plus émettrices</h3>
-            <table className="data">
+            <div className="paper-scroll"><table className="data">
               <thead><tr><th>Date</th><th>Mission</th><th>Véhicule</th><th className="num">Km</th><th className="num">kg CO2e</th></tr></thead>
               <tbody>
                 {r.topTrips.map((t) => (
                   <tr key={t.tripId}><td>{dmy(t.date)}</td><td>{t.purpose} · {t.destination} <span className="small muted">({t.driverName})</span></td><td>{plate(t.vehicleId)}</td><td className="num">{n(t.km)}</td><td className="num">{n(t.kg)}</td></tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </section>
         )}
 

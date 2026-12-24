@@ -938,3 +938,32 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .carbon-bar-val { font-size: 8.5pt; color: #5b6470; }
 .carbon-bar-lab { font-size: 8.5pt; color: #5b6470; text-transform: capitalize; }
 @media print { .carbon-bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Tableaux des documents imprimables (rapports, plainte, preuve) : compacts, jamais plus larges que la page */
+.paper table.data { font-size: 9pt; line-height: 1.3; }
+.paper table.data th { font-size: 7.5pt; letter-spacing: 0.02em; padding: 6px 6px; white-space: normal; vertical-align: bottom; }
+.paper table.data td { padding: 6px 6px; }
+.paper table.data td.num { white-space: nowrap; }
+.paper table.data th.num { white-space: normal; }
+.paper table.data td:first-child a, .paper .plate { white-space: nowrap; }
+.paper-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ctl-kpis.six { grid-template-columns: repeat(3, 1fr); }
+.ctl-kpis strong { font-size: 13pt; line-height: 1.25; overflow-wrap: anywhere; }
+@media print {
+  .paper-scroll { overflow: visible; }
+  .ctl-kpis.six { grid-template-columns: repeat(6, 1fr); }
+  .ctl-kpis strong { font-size: 11pt; }
+}
+@media (max-width: 720px) { .ctl-kpis, .ctl-kpis.six { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 720px) { .paper { overflow-x: auto; } }
+@media (max-width: 720px) { .ct-table { font-size: 12px; } .ct-table th, .ct-table td { padding: 4px 5px; } }
+@media (max-width: 720px) {
+  .carbon-bars { gap: 2px; }
+  .carbon-bar-val { font-size: 6.5pt; }
+  .carbon-bar-lab { font-size: 7pt; }
+  .ctl-kpis > div { min-width: 0; }
+}
+.ctl-explain { overflow: hidden; white-space: nowrap; }
+@media (max-width: 720px) { .ct-table.ct-check { table-layout: fixed; width: 100%; } .ct-table th, .ct-table td { overflow-wrap: anywhere; } .ct-table td.right { overflow-wrap: normal; } }
+@media (max-width: 720px) { .ct-money td:first-child { width: 60%; } .ct-money td:last-child { white-space: nowrap; overflow-wrap: normal; } }
+@media (max-width: 720px) { .ct-table.ct-money { table-layout: auto; } .ct-money td:first-child { width: auto; } }

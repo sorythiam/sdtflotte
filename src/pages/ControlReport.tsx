@@ -50,7 +50,9 @@ export function ControlReportPage() {
         <div>
           <h1>Rapport de contrôle</h1>
           <p className="muted small" style={{ margin: 0 }}>
-            Le mois en une page : sorties et kilomètres justifiés, coûts face au budget, anomalies de carburant et de compteur. À imprimer ou enregistrer en PDF pour un audit interne ou un bailleur.
+            {interne
+              ? 'Le mois en une page : sorties et kilomètres justifiés, coûts face au budget, émissions, anomalies de carburant et de compteur. À imprimer ou enregistrer en PDF pour un audit interne ou un bailleur.'
+              : 'Le mois en une page : carburant, coûts, émissions et anomalies de carburant et de compteur, véhicule par véhicule. À imprimer ou enregistrer en PDF.'}
           </p>
         </div>
         <button className="btn btn-dark" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</button>
@@ -82,39 +84,50 @@ export function ControlReportPage() {
           </div>
         </header>
 
-        <section className="ctl-kpis" aria-label="Synthèse">
-          <div><span>Sorties</span><strong>{n(r.trips)}</strong>{r.openTrips > 0 && <em>{r.openTrips} non rentrée(s)</em>}</div>
-          <div><span>Km au carnet</span><strong>{n(r.km)}</strong></div>
-          <div><span>Km non justifiés</span><strong style={r.unjustifiedKm > 0 ? { color: 'var(--danger)' } : undefined}>{n(r.unjustifiedKm)}</strong>{r.justifiedShare !== null && <em>{r.justifiedShare} % justifiés</em>}</div>
-          <div><span>Coût</span><strong>{money(r.total)}</strong></div>
+        <section className={`ctl-kpis${interne ? ' six' : ''}`} aria-label="Synthèse">
+          {interne ? (
+            <>
+              <div><span>Sorties</span><strong>{n(r.trips)}</strong>{r.openTrips > 0 && <em>{r.openTrips} non rentrée(s)</em>}</div>
+              <div><span>Km au carnet</span><strong>{n(r.km)}</strong></div>
+              <div><span>Km non justifiés</span><strong style={r.unjustifiedKm > 0 ? { color: 'var(--danger)' } : undefined}>{n(r.unjustifiedKm)}</strong>{r.justifiedShare !== null && <em>{r.justifiedShare} % justifiés</em>}</div>
+            </>
+          ) : (
+            <>
+              <div><span>Km parcourus</span><strong>{co2.km ? n(co2.km) : '—'}</strong><em>de plein à plein</em></div>
+              <div><span>Carburant</span><strong>{n(co2.liters)} L</strong></div>
+            </>
+          )}
+          <div><span>Coût de la flotte</span><strong>{money(r.total, '')}</strong><em>FCFA</em></div>
           <div><span>Émissions estimées</span><strong>{co2Text(co2.total)}</strong>{co2.kgPer100km !== null && <em>{String(co2.kgPer100km).replace('.', ',')} kg pour 100 km</em>}</div>
           <div><span>Anomalies</span><strong style={r.high > 0 ? { color: 'var(--danger)' } : undefined}>{n(r.anomalies.length)}</strong>{r.high > 0 && <em>dont {r.high} importante(s)</em>}</div>
         </section>
 
         {interne && (
           <section>
-            <h3>Coûts par service ou projet</h3>
+            <h3>Coûts par service ou projet (FCFA)</h3>
             {r.lines.length === 0 ? <p className="small muted">Aucune sortie ni dépense répartie sur le mois.</p> : (
-              <table className="data">
-                <thead><tr><th>Service</th><th className="num">Sorties</th><th className="num">Km</th><th className="num">Carburant</th><th className="num">Entretien</th><th className="num">Autres</th><th className="num">Total</th><th className="num">Budget</th></tr></thead>
-                <tbody>
-                  {r.lines.map((l) => {
-                    const pct = l.budget ? Math.round((l.total / l.budget) * 100) : null;
-                    return (
-                      <tr key={l.unitId ?? 'aucun'}>
-                        <td>{l.name}{costPerKm(l) ? <span className="small muted"> · {money(costPerKm(l)!)}/km</span> : null}</td>
-                        <td className="num">{l.trips}</td>
-                        <td className="num">{n(l.km)}</td>
-                        <td className="num">{money(l.fuel)}</td>
-                        <td className="num">{money(l.maintenance)}</td>
-                        <td className="num">{money(l.other)}</td>
-                        <td className="num"><strong>{money(l.total)}</strong></td>
-                        <td className="num" style={pct !== null && pct > 100 ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{l.budget ? `${pct} % de ${money(l.budget)}` : '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="paper-scroll">
+                <table className="data">
+                  <thead><tr><th>Service</th><th className="num">Sorties</th><th className="num">Km</th><th className="num">Carburant</th><th className="num">Entretien</th><th className="num">Autres</th><th className="num">Total</th><th className="num">Budget</th></tr></thead>
+                  <tbody>
+                    {r.lines.map((l) => {
+                      const pct = l.budget ? Math.round((l.total / l.budget) * 100) : null;
+                      return (
+                        <tr key={l.unitId ?? 'aucun'}>
+                          <td>{l.name}{costPerKm(l) ? <div className="small muted">{money(costPerKm(l)!, '')} F/km</div> : null}</td>
+                          <td className="num">{l.trips}</td>
+                          <td className="num">{n(l.km)}</td>
+                          <td className="num">{money(l.fuel, '')}</td>
+                          <td className="num">{money(l.maintenance, '')}</td>
+                          <td className="num">{money(l.other, '')}</td>
+                          <td className="num"><strong>{money(l.total, '')}</strong></td>
+                          <td className="num" style={pct !== null && pct > 100 ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{l.budget ? <>{pct} %<div className="small muted">de {money(l.budget, '')}</div></> : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
             {r.unallocated.length > 0 && (
               <p className="small">Non réparti, faute de sortie notée : {r.unallocated.map((u) => `${u.plate} (${money(u.total)})`).join(', ')}.</p>
@@ -125,25 +138,50 @@ export function ControlReportPage() {
         <section>
           <h3>Par véhicule</h3>
           {r.perVehicle.length === 0 ? <Empty>Aucune activité sur le mois.</Empty> : (
-            <table className="data">
-              <thead><tr><th>Véhicule</th><th className="num">Sorties</th><th className="num">Km au carnet</th><th className="num">Km non justifiés</th><th className="num">Litres</th><th className="num">L/100</th><th className="num">Carburant</th><th className="num">Entretien et autres</th><th className="num">kg CO2e</th><th className="num">Anomalies</th></tr></thead>
-              <tbody>
-                {r.perVehicle.map((v) => (
-                  <tr key={v.vehicleId}>
-                    <td><Link to={`/vehicules/${v.vehicleId}`}>{v.plate}</Link></td>
-                    <td className="num">{v.trips}</td>
-                    <td className="num">{n(v.km)}</td>
-                    <td className="num" style={v.unjustifiedKm > 0 ? { color: 'var(--danger)' } : undefined}>{n(v.unjustifiedKm)}</td>
-                    <td className="num">{n(v.liters)}</td>
-                    <td className="num">{v.per100 !== null ? String(v.per100).replace('.', ',') : '—'}</td>
-                    <td className="num">{money(v.fuel)}</td>
-                    <td className="num">{money(v.maintenance + v.other)}</td>
-                    <td className="num">{co2Of(v.vehicleId) ? Math.round(co2Of(v.vehicleId)).toLocaleString('fr-FR') : '—'}</td>
-                    <td className="num"><strong>{v.anomalies || '—'}</strong></td>
+            <div className="paper-scroll">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Véhicule</th>
+                    {interne ? <><th className="num">Sorties</th><th className="num">Km au carnet</th><th className="num">Km non justifiés</th></> : <th className="num">Km</th>}
+                    {interne ? <><th className="num">L/100 km</th><th className="num">Coût (F)</th></> : <><th className="num">Litres</th><th className="num">L/100 km</th><th className="num">Carburant (F)</th><th className="num">Autres frais (F)</th></>}
+                    <th className="num">kg CO2e</th><th className="num">Anomalies</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {r.perVehicle.map((v) => {
+                    const kmFuel = co2.perVehicle.find((x) => x.vehicleId === v.vehicleId)?.km ?? 0;
+                    return (
+                      <tr key={v.vehicleId}>
+                        <td><Link to={`/vehicules/${v.vehicleId}`}>{v.plate}</Link></td>
+                        {interne ? (
+                          <>
+                            <td className="num">{v.trips}</td>
+                            <td className="num">{n(v.km)}</td>
+                            <td className="num" style={v.unjustifiedKm > 0 ? { color: 'var(--danger)' } : undefined}>{n(v.unjustifiedKm)}</td>
+                          </>
+                        ) : <td className="num">{kmFuel ? n(kmFuel) : '—'}</td>}
+                        {interne ? (
+                          <>
+                            <td className="num">{v.per100 !== null ? String(v.per100).replace('.', ',') : '—'}</td>
+                            <td className="num">{v.fuel + v.maintenance + v.other ? <>{money(v.fuel + v.maintenance + v.other, '')}{v.fuel > 0 && v.maintenance + v.other > 0 && <div className="small muted">dont {money(v.fuel, '')} de carburant</div>}</> : '—'}</td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="num">{v.liters ? n(v.liters) : '—'}</td>
+                            <td className="num">{v.per100 !== null ? String(v.per100).replace('.', ',') : '—'}</td>
+                            <td className="num">{v.fuel ? money(v.fuel, '') : '—'}</td>
+                            <td className="num">{v.maintenance + v.other ? money(v.maintenance + v.other, '') : '—'}</td>
+                          </>
+                        )}
+                        <td className="num">{co2Of(v.vehicleId) ? Math.round(co2Of(v.vehicleId)).toLocaleString('fr-FR') : '—'}</td>
+                        <td className="num"><strong style={v.anomalies ? { color: 'var(--danger)' } : undefined}>{v.anomalies || '—'}</strong></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
