@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { DOC_LABEL, type AiAction, type AiImage, type AiResult, type DocKey, type PayMethod } from '../domain/ai';
 import { EXPENSE_KINDS } from '../domain/expenses';
 import { applyAction, missingFor } from '../data/aiApply';
@@ -33,16 +33,29 @@ const Speech = (): SpeechCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-/** Bouton flottant et fenêtre du copilote : écrire, dicter ou photographier, puis confirmer. */
-export function Copilot() {
+/** Pages où le copilote gênerait : états des lieux et pages à imprimer. */
+const HIDDEN_ON = /\/(depart|retour|contrat|preuve|plainte)\/?$|^\/factures\/[^/]+\/?$/;
+
+/**
+ * Copilote : bouton flottant sur ordinateur et tablette, icône dans la barre du haut sur téléphone
+ * (`variant="top"`), pour ne jamais recouvrir les boutons de la page.
+ */
+export function Copilot({ variant = 'fab' }: { variant?: 'fab' | 'top' }) {
   const { session, aiReady } = useData();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  if (!session || session.role === 'employe' || !aiReady) return null;
+  if (!session || session.role === 'employe' || !aiReady || HIDDEN_ON.test(pathname)) return null;
   return (
     <>
-      <button className="copilot-fab no-print" data-tour="copilote" onClick={() => setOpen(true)} aria-label="Copilote : enregistrer par message, vocal ou photo">
-        <span aria-hidden="true">✦</span> Copilote
-      </button>
+      {variant === 'top' ? (
+        <button className="copilot-top no-print" data-tour="copilote" onClick={() => setOpen(true)} aria-label="Copilote">
+          <span aria-hidden="true">✦</span>
+        </button>
+      ) : (
+        <button className="copilot-fab no-print" data-tour="copilote" onClick={() => setOpen(true)} aria-label="Copilote : enregistrer par message, vocal ou photo">
+          <span aria-hidden="true">✦</span> Copilote
+        </button>
+      )}
       {open && <CopilotDialog onClose={() => setOpen(false)} />}
     </>
   );

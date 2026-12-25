@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { ClientPicker } from '../components/ClientPicker';
 import { buildQuote, quoteState, quoteStateLabel, quoteSummary, type QuoteState } from '../domain/quotes';
@@ -56,13 +56,24 @@ export function Quotes() {
         {list.length === 0 ? (
           <Empty>Aucun devis pour ce filtre. Un devis ne bloque aucun véhicule : faites-en un dès qu’une agence ou une ONG demande un prix.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+                    <div className="m-only m-cards">
+            {list.map(({ q, st }) => (
+              <Link key={q.id} to={`/devis/${q.id}`} className="m-card m-link">
+                <div className="m-row"><span className={`badge ${quoteStateLabel[st][1]}`}>{quoteStateLabel[st][0]}</span><span className="num small">{q.number}</span></div>
+                <strong>{cli.get(q.clientId)?.name ?? '—'}</strong>
+                <span className="small">{quoteSummary(q)} · {dateShort(q.start)}{q.formula === 'jour' ? ` → ${dateShort(q.end)}` : ''}</span>
+                <span className="num"><strong>{money(q.total)}</strong> <span className="small muted">HT</span></span>
+              </Link>
+            ))}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des devis">
             <table className="data">
               <thead><tr><th>Devis</th><th>Client</th><th>Demande</th><th>Période</th><th className="right">Montant HT</th><th>Valable jusqu’au</th><th>Statut</th></tr></thead>
               <tbody>
                 {list.map(({ q, st }) => (
                   <tr key={q.id} className="clickable" onClick={() => nav(`/devis/${q.id}`)}>
-                    <td className="num"><strong>{q.number}</strong></td>
+                    <td className="num"><Link to={`/devis/${q.id}`} onClick={(e) => e.stopPropagation()}><strong>{q.number}</strong></Link></td>
                     <td>{cli.get(q.clientId)?.name ?? '—'}</td>
                     <td>{quoteSummary(q)}{q.packageLabel ? ` · ${q.packageLabel}` : ''}</td>
                     <td>{dateShort(q.start)}{q.formula === 'jour' ? ` → ${dateShort(q.end)}` : ''}</td>
@@ -74,6 +85,7 @@ export function Quotes() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       {creating && <NewQuote onClose={() => setParams({})} />}

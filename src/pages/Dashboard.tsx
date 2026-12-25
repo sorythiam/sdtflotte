@@ -109,7 +109,22 @@ export function Dashboard() {
           {current.length === 0 ? (
             <Empty>Aucune location en cours.</Empty>
           ) : (
-            <div className="table-wrap">
+            <>
+            <div className="m-only m-cards">
+              {current.slice(0, 8).map((r) => {
+                const v = veh.get(r.vehicleId);
+                const today = sameDay(new Date(r.end), now);
+                return (
+                  <Link key={r.id} to={`/reservations/${r.id}`} className="m-card m-link">
+                    {isLate(r, now) ? <ReservationBadge status={r.status} late={lateDays(r, now)} /> : today ? <span className="badge badge-warning">Retour aujourd’hui</span> : <ReservationBadge status={r.status} />}
+                    <strong>{v ? `${v.brand} ${v.model} · ${v.plate}` : '—'}</strong>
+                    <span>{cli.get(r.clientId)?.name ?? '—'}</span>
+                    <span className="small muted">Retour prévu {today ? `aujourd’hui, ${time(r.end)}` : `${dateShort(r.end)}, ${time(r.end)}`}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="table-wrap d-only" tabIndex={0} aria-label="Qui a quoi">
               <table className="data">
                 <thead>
                   <tr>
@@ -126,7 +141,7 @@ export function Dashboard() {
                     return (
                       <tr key={r.id} className="clickable" onClick={() => nav(`/reservations/${r.id}`)}>
                         <td>
-                          <strong>{v ? `${v.brand} ${v.model}` : '—'}</strong>
+                          <Link to={`/reservations/${r.id}`} onClick={(e) => e.stopPropagation()}><strong>{v ? `${v.brand} ${v.model}` : '—'}</strong></Link>
                           <br />
                           <span className="muted">{v?.plate}</span>
                         </td>
@@ -147,6 +162,7 @@ export function Dashboard() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <div className="row" style={{ gap: 'var(--space-4)' }}>
             <Link to="/reservations?vue=suivi">Suivi du jour et messages WhatsApp</Link>

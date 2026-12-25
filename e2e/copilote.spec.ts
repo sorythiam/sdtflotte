@@ -62,7 +62,7 @@ test('import du cahier par le copilote, puis réservation préremplie', async ({
   await expect(dlg.getByText(/deux véhicules lus/)).toBeVisible();
   await expect(dlg.getByText('DK-9001-ZZ')).toBeVisible();
   await dlg.getByRole('button', { name: /Importer 2 véhicules/ }).click();
-  await expect(page.getByText('DK-9002-ZZ').first()).toBeVisible();
+  await expect(page.getByText('DK-9002-ZZ').locator('visible=true').first()).toBeVisible();
 
   // Le copilote ouvre une réservation préremplie
   await page.goto('/reservations?nouvelle=1&vehicule=v-celerio&debut=2027-01-03T09:00&fin=2027-01-07T18:00&note=Client%20%C3%A0%20cr%C3%A9er%20%3A%20M.%20Diop');

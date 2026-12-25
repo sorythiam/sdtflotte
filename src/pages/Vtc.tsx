@@ -3,7 +3,7 @@ import { cur } from '../domain/currency';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ReceiptsModal, VtcCash, VtcToday } from './VtcTools';
 import { MoneyImportDialog } from '../components/MoneyImportDialog';
-import { Empty, ErrorBox, Modal } from '../components/ui';
+import { Empty, ErrorBox, Modal, KpiMoney } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { money } from '../domain/format';
 import { isActive, overlaps } from '../domain/rules';
@@ -64,9 +64,9 @@ export function Vtc() {
       {view === 'contrats' && (<>
 
       <div className="kpis">
-        <div className="card kpi"><span className="kpi-label">Attendu aujourd’hui</span><span className="kpi-value">{money(dueToday)}</span><span className="small muted">{active.filter((r) => r.b.todayDue > 0).length} chauffeur(s) au travail</span></div>
+        <div className="card kpi"><span className="kpi-label">Attendu aujourd’hui</span><span className="kpi-value"><KpiMoney v={dueToday} /></span><span className="small muted">{active.filter((r) => r.b.todayDue > 0).length} chauffeur(s) au travail</span></div>
         <div className="card kpi"><span className="kpi-label">Reçu aujourd’hui</span><span className="kpi-value" style={{ color: paidToday >= dueToday && dueToday > 0 ? 'var(--success)' : undefined }}>{money(paidToday)}</span><span className="small muted">{dueToday ? `${Math.round((paidToday / dueToday) * 100)} % de l’attendu` : 'jour de repos'}</span></div>
-        <div className="card kpi"><span className="kpi-label">Reste dû par les chauffeurs</span><span className="kpi-value" style={{ color: owed ? 'var(--ink)' : undefined }}>{money(owed)}</span><span className="small muted">{late} chauffeur(s) en retard de 2 jours ou plus</span></div>
+        <div className="card kpi"><span className="kpi-label">Reste dû par les chauffeurs</span><span className="kpi-value" style={{ color: owed ? 'var(--ink)' : undefined }}><KpiMoney v={owed} /></span><span className="small muted">{late} chauffeur(s) en retard de 2 jours ou plus</span></div>
       </div>
 
       <section className="card">

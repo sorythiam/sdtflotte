@@ -120,7 +120,7 @@ export function ClientPicker({ value, onChange, label = 'Client' }: { value: str
     <div className="field client-picker">
       <label htmlFor={`${id}-input`}>{label}</label>
       {selected && !creating ? (
-        <div className="cp-selected">
+        <div className="clp-selected">
           <span>
             <strong>{selected.name}</strong>
             {selected.phone && <span className="muted"> · {selected.phone}</span>}
@@ -129,7 +129,7 @@ export function ClientPicker({ value, onChange, label = 'Client' }: { value: str
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onChange(''); setJustCreated(null); setTimeout(() => inputRef.current?.focus(), 0); }}>Changer</button>
         </div>
       ) : !creating ? (
-        <div className="cp-box">
+        <div className="clp-box">
           <input
             ref={inputRef}
             id={`${id}-input`}
@@ -147,9 +147,9 @@ export function ClientPicker({ value, onChange, label = 'Client' }: { value: str
             onKeyDown={onKey}
           />
           {/* Champ requis pour l'envoi du formulaire parent. */}
-          <input tabIndex={-1} aria-hidden="true" className="cp-required" required value={value} onChange={() => undefined} />
+          <input tabIndex={-1} aria-hidden="true" className="clp-required" required value={value} onChange={() => undefined} />
           {open && (
-            <ul id={listId} role="listbox" className="cp-list" aria-label="Clients">
+            <ul id={listId} role="listbox" className="clp-list" aria-label="Clients">
               {matches.map((c, i) => {
                 const blocked = c.score === 'blacklist';
                 return (
@@ -172,7 +172,7 @@ export function ClientPicker({ value, onChange, label = 'Client' }: { value: str
                 id={`${id}-opt-${matches.length}`}
                 role="option"
                 aria-selected={active === matches.length}
-                className={`cp-new${active === matches.length ? ' on' : ''}`}
+                className={`clp-new${active === matches.length ? ' on' : ''}`}
                 onMouseDown={(e) => { e.preventDefault(); startCreate(); }}
               >
                 + Nouveau client{q.trim() ? ` « ${q.trim()} »` : ''}
@@ -181,7 +181,7 @@ export function ClientPicker({ value, onChange, label = 'Client' }: { value: str
           )}
         </div>
       ) : (
-        <div className="cp-new-form stack" role="group" aria-label="Nouveau client">
+        <div className="clp-new-form stack" role="group" aria-label="Nouveau client">
           <div className="seg" role="group" aria-label="Type de client">
             {(['particulier', 'entreprise'] as const).map((k) => (
               <button key={k} type="button" aria-pressed={creating.kind === k} className={creating.kind === k ? 'on' : ''} onClick={() => set({ kind: k })}>

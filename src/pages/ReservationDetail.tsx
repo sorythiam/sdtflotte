@@ -2,7 +2,7 @@ import { DamageCompare } from '../components/DamageCompare';
 import { useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorBox, Modal, ReservationBadge, ScoreBadge } from '../components/ui';
+import { ErrorBox, Modal, ReservationBadge, ScoreBadge, HeadActions } from '../components/ui';
 import { dateTime, fromLocalInput, money, num, toLocalInput } from '../domain/format';
 import { balanceDue, billedDays, cautionHeld, lateDays, returnFees, vehicleStillOut, stillOutMessage } from '../domain/rules';
 import type { Payment, PaymentKind, PaymentMethod } from '../domain/types';
@@ -89,21 +89,26 @@ export function ReservationDetail() {
           </div>
         </div>
         {/* Un seul bouton principal : l'étape suivante. Le reste, en boutons discrets de même style. */}
-        <div className="row head-actions">
-          {r.status === 'reservee' && canRent && <button className="btn btn-ghost btn-ghost-danger" onClick={() => setDialog('cancel')}>Annuler</button>}
+        <HeadActions
+          primary={
+            <>
+              {r.status === 'reservee' && canRent && (gate.ok ? (
+                <Link className="btn btn-primary" to={`/reservations/${r.id}/depart`}>État des lieux et remise des clés</Link>
+              ) : (
+                c && <Link className="btn btn-primary" to={`/clients/${c.id}`}>Compléter le dossier client</Link>
+              ))}
+              {r.status === 'en_cours' && canRent && <Link className="btn btn-primary" to={`/reservations/${r.id}/retour`}>État des lieux de retour</Link>}
+            </>
+          }
+        >
+          {r.status === 'reservee' && canRent && gate.ok && <button className="btn btn-ghost" onClick={() => setDialog('checkout')} title="Sans photos ni signature">Départ rapide</button>}
+          {r.status === 'en_cours' && canRent && <button className="btn btn-ghost" onClick={() => setDialog('checkin')} title="Sans photos ni signature">Retour rapide</button>}
           {(r.status === 'reservee' || r.status === 'en_cours') && canRent && (
             <button className="btn btn-ghost" onClick={() => setDialog('amend')}>{r.status === 'en_cours' ? 'Prolonger' : 'Modifier'}</button>
           )}
           <Link className="btn btn-ghost" to={`/reservations/${r.id}/contrat`}>Contrat PDF</Link>
-          {r.status === 'reservee' && canRent && gate.ok && <button className="btn btn-ghost" onClick={() => setDialog('checkout')} title="Sans photos ni signature">Départ rapide</button>}
-          {r.status === 'en_cours' && canRent && <button className="btn btn-ghost" onClick={() => setDialog('checkin')} title="Sans photos ni signature">Retour rapide</button>}
-          {r.status === 'reservee' && canRent && (gate.ok ? (
-            <Link className="btn btn-primary" to={`/reservations/${r.id}/depart`}>État des lieux et remise des clés</Link>
-          ) : (
-            c && <Link className="btn btn-primary" to={`/clients/${c.id}`}>Compléter le dossier client</Link>
-          ))}
-          {r.status === 'en_cours' && canRent && <Link className="btn btn-primary" to={`/reservations/${r.id}/retour`}>État des lieux de retour</Link>}
-        </div>
+          {r.status === 'reservee' && canRent && <button className="btn btn-ghost btn-ghost-danger" onClick={() => setDialog('cancel')}>Annuler</button>}
+        </HeadActions>
       </header>
 
       {gate.message && (

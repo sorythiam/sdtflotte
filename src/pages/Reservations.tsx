@@ -1,7 +1,7 @@
 import { useBilling } from '../state/useBilling';
 import { cur } from '../domain/currency';
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal, ReservationBadge } from '../components/ui';
 import { ClientPicker } from '../components/ClientPicker';
 import { createGroupBooking, createReservation, driverConflict } from '../data/services';
@@ -86,7 +86,24 @@ export function Reservations() {
         {list.length === 0 ? (
           <Empty>Aucune réservation pour ce filtre.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+          {/* Téléphone : une carte par location (statut, numéro, client, véhicule, période, reste dû). */}
+          <div className="m-only m-cards">
+            {list.map((r) => {
+              const v = veh.get(r.vehicleId);
+              const due = r.status === 'annulee' ? 0 : balanceDue(r, data.payments, data.invoices);
+              return (
+                <Link key={r.id} to={`/reservations/${r.id}`} className="m-card m-link">
+                  <div className="m-row"><ReservationBadge status={r.status} late={lateDays(r, now)} /><span className="num small">{r.number}</span></div>
+                  <strong>{cli.get(r.clientId)?.name ?? '—'}</strong>
+                  {v && <span>{v.brand} {v.model} · {v.plate}</span>}
+                  <span className="small muted">{dayHour(r.start)} → {dayHour(r.end)}</span>
+                  {due > 0 && <span className="small"><strong>Reste {money(due)}</strong></span>}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des réservations">
             <table className="data">
               <thead>
                 <tr>
@@ -105,7 +122,7 @@ export function Reservations() {
                   return (
                     <tr key={r.id} className="clickable" onClick={() => nav(`/reservations/${r.id}`)}>
                       <td className="num">
-                        <strong>{r.number}</strong>
+                        <Link to={`/reservations/${r.id}`} onClick={(e) => e.stopPropagation()}><strong>{r.number}</strong></Link>
                         {r.groupId && grp.get(r.groupId) && <><br /><span className="badge" title="Dossier de groupe">{grp.get(r.groupId)!.number}</span></>}
                       </td>
                       <td>{cli.get(r.clientId)?.name ?? '—'}</td>
@@ -133,6 +150,7 @@ export function Reservations() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>}
       {creating && <NewReservation onClose={() => setParams({})} />}

@@ -51,7 +51,26 @@ export function Vehicles() {
         {list.length === 0 ? (
           <Empty>Aucun véhicule. Ajoutez le premier, ou importez toute votre flotte depuis Excel.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+                    <div className="m-only m-cards">
+            {list.map((v) => {
+              const a = alerts.filter((x) => x.vehicleId === v.id);
+              const vtcC = inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10));
+              return (
+                <Link key={v.id} to={`/vehicules/${v.id}`} className="m-card m-link">
+                  {vtcC ? <span className="badge">En VTC</span> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks)} />}
+                  <strong>{v.brand} {v.model} · {v.plate}</strong>
+                  {a.map((x) => (
+                    <span key={x.document} className="small" style={{ color: x.daysLeft < 0 ? 'var(--danger)' : 'var(--ocre-text)', fontWeight: 600 }}>
+                      {x.document} {x.daysLeft < 0 ? 'expirée' : `J-${x.daysLeft}`}
+                    </span>
+                  ))}
+                  <span className="small muted">{num(v.mileage)} km</span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des véhicules">
             <table className="data">
               <thead>
                 <tr>
@@ -97,6 +116,7 @@ export function Vehicles() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       {editing && <VehicleForm id={editing} onClose={() => setParams({})} />}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Empty } from '../components/ui';
+import { Empty, KpiMoney } from '../components/ui';
 import { costPerKm, unitCosts } from '../domain/fleetInterne';
 import { money } from '../domain/format';
 import { useData } from '../state/DataContext';
@@ -42,9 +42,9 @@ export function FleetCosts() {
       </section>
 
       <section className="kpis" aria-label="Totaux de la période">
-        <div className="card kpi"><span className="kpi-label">Coût de la flotte</span><strong className="kpi-value">{money(grand)}</strong><span className="small muted">sur la période</span></div>
-        <div className="card kpi"><span className="kpi-label">Réparti</span><strong className="kpi-value">{money(r.allocated)}</strong><span className="small muted">entre {shown.filter((l) => l.total > 0).length} service(s)</span></div>
-        <div className="card kpi"><span className="kpi-label">Non réparti</span><strong className="kpi-value">{money(r.unallocatedTotal)}</strong><span className="small muted">véhicules sans sortie notée</span></div>
+        <div className="card kpi"><span className="kpi-label">Coût de la flotte</span><strong className="kpi-value"><KpiMoney v={grand} /></strong><span className="small muted">sur la période</span></div>
+        <div className="card kpi"><span className="kpi-label">Réparti</span><strong className="kpi-value"><KpiMoney v={r.allocated} /></strong><span className="small muted">entre {shown.filter((l) => l.total > 0).length} service(s)</span></div>
+        <div className="card kpi"><span className="kpi-label">Non réparti</span><strong className="kpi-value"><KpiMoney v={r.unallocatedTotal} /></strong><span className="small muted">véhicules sans sortie notée</span></div>
       </section>
 
       <section className="card" aria-label="Par service">

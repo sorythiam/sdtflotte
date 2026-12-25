@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
-import { Empty, ErrorBox, Modal } from '../components/ui';
+import { Empty, ErrorBox, Modal, HeadActions, KpiMoney } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { dateLong, dateShort, money } from '../domain/format';
 import type { ExpenseKind, VtcStatus } from '../domain/types';
@@ -107,24 +107,23 @@ export function VtcDetail() {
             </p>
           )}
         </div>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          {open && can('direction', 'agent', 'comptable') && <button className="btn btn-primary" onClick={() => setPaying(true)}>Enregistrer un versement</button>}
+        <HeadActions primary={open && can('direction', 'agent', 'comptable') ? <button className="btn btn-primary" onClick={() => setPaying(true)}>Enregistrer un versement</button> : null}>
           {b.balance > 0 && d && <a className="btn" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, session!.org.name), session!.org.country)} target="_blank" rel="noreferrer">Relancer sur WhatsApp</a>}
           <Link className="btn" to={`/vtc/${c.id}/contrat`}>{c.signedAt ? 'Contrat signé' : 'Contrat écrit'}</Link>
           {d && can('direction', 'agent', 'comptable') && <button className="btn" onClick={() => setSharing(true)}>Espace chauffeur</button>}
           {editable && open && <button className="btn btn-ghost" onClick={() => setEditing(true)}>Modifier</button>}
-        </div>
+        </HeadActions>
       </header>
 
       <div className="kpis">
         <div className="card kpi">
           <span className="kpi-label">Solde du chauffeur</span>
-          <span className="kpi-value" style={{ color: b.balance > 0 ? 'var(--ink)' : 'var(--success)' }}>{b.balance > 0 ? money(b.balance) : b.balance < 0 ? `+${money(-b.balance)}` : 'À jour'}</span>
+          <span className="kpi-value" style={{ color: b.balance > 0 ? 'var(--ink)' : 'var(--success)' }}>{b.balance > 0 ? <KpiMoney v={b.balance} /> : b.balance < 0 ? <>+<KpiMoney v={-b.balance} /></> : 'À jour'}</span>
           <span className="small muted">{b.balance > 0 ? `${b.daysBehind} jour(s) de retard` : b.balance < 0 ? 'd’avance' : 'rien à réclamer'}</span>
         </div>
         <div className="card kpi">
           <span className="kpi-label">Versé depuis le début</span>
-          <span className="kpi-value">{money(b.paid)}</span>
+          <span className="kpi-value"><KpiMoney v={b.paid} /></span>
           <span className="small muted">
             sur {money(b.expected)} attendus ({b.expectedDays} jours{b.daysOff ? `, ${b.daysOff} non dus` : ''})
             {b.charges ? ` + ${money(b.charges)} de charges` : ''}{b.penalties ? ` + ${money(b.penalties)} de pénalités` : ''}

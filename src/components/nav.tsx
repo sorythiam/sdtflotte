@@ -34,6 +34,8 @@ export interface Tab {
 export interface Section {
   key: 'home' | 'planning' | 'reservations' | 'missions' | 'fleet' | 'vtc' | 'clients' | 'finances' | 'settings';
   label: string;
+  /** Intitulé court de la barre du bas (téléphone), si `label` est trop long. */
+  short?: string;
   icon: ReactNode;
   tabs: Tab[]; // la première visible est la page d'arrivée
   also?: string[]; // autres adresses rattachées (fiches, sous-pages)
@@ -45,7 +47,7 @@ export const SECTIONS: Section[] = [
   { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil', employee: true }], also: ['/alertes', '/conseils'], badge: 'alerts' },
   { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes', modes: ['location'] }] },
   {
-    key: 'reservations', label: 'Réservations', icon: icons.reservations, badge: 'requests',
+    key: 'reservations', label: 'Réservations', short: 'Locations', icon: icons.reservations, badge: 'requests',
     tabs: [
       { to: '/reservations', label: 'Réservations et contrats', modes: ['location'] },
       { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },

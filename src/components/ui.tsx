@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cur as currencyLabel } from '../domain/currency';
+import { money } from '../domain/format';
 import type { ClientScore, ReservationStatus, Role, VehicleStatus } from '../domain/types';
 
 export const roleLabel: Record<Role, string> = {
@@ -135,4 +137,35 @@ export function ErrorBox({ error }: { error: string | null }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="muted small" style={{ margin: 0 }}>{children}</p>;
+}
+
+/**
+ * Actions en tête de page. Ordinateur : toutes en ligne, l'action principale à droite.
+ * Téléphone : l'action principale pleine largeur, les autres dans « Plus d'actions ».
+ */
+export function HeadActions({ primary, children }: { primary?: ReactNode; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const hasMore = Array.isArray(children) ? children.some(Boolean) : !!children;
+  return (
+    <div className="row head-actions head-actions-split">
+      {primary && <div className="ha-primary">{primary}</div>}
+      {hasMore && (
+        <>
+          <button type="button" className="btn ha-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>Plus d’actions</button>
+          <div className={`ha-more${open ? ' open' : ''}`}>{children}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Montant d'un indicateur : le chiffre, puis la devise en plus petit sur la ligne du dessous. */
+export function KpiMoney({ v }: { v: number }) {
+  const cur = currencyLabel();
+  return (
+    <>
+      {money(v, '')}
+      {cur && <span className="kpi-cur"> {cur}</span>}
+    </>
+  );
 }

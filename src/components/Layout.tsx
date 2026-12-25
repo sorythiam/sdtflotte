@@ -2,7 +2,7 @@ import { Copilot } from './Copilot';
 import { Tour } from './Tour';
 import { FeedbackDialog } from './FeedbackDialog';
 import { AccountMenu } from './AccountMenu';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
@@ -40,6 +40,19 @@ export function Layout() {
   const pendingRequests = role === 'admin' || role === 'direction' || role === 'agent' ? data.bookingRequests.filter((r) => r.status === 'nouvelle').length : 0;
   const { org } = session;
   const trialDays = org.trialEndsAt && !org.paidUntil ? Math.ceil((Date.parse(org.trialEndsAt) - now.getTime()) / 86400000) : null;
+  // Onglets : l'onglet actif est ramené au centre ; un fondu au bord indique qu'il en reste.
+  const subnavRef = useRef<HTMLElement>(null);
+  const [subMore, setSubMore] = useState(false);
+  const checkSubnav = () => {
+    const n = subnavRef.current;
+    setSubMore(!!n && n.scrollWidth - n.clientWidth - n.scrollLeft > 8);
+  };
+  useEffect(() => {
+    const n = subnavRef.current;
+    const on = n?.querySelector<HTMLElement>('a.active, a[aria-current="page"]');
+    if (n && on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2;
+    checkSubnav();
+  }, [pathname]);
   const locked = store.mode === 'supabase' && subscriptionStatus(org, now).state === 'bloque' && !/^\/(abonnement|parametres)(\/|$)/.test(pathname);
 
   const sections = SECTIONS.filter((s) => visibleTabs(s, role, mode).length > 0);
@@ -173,6 +186,7 @@ export function Layout() {
           </NavLink>
           <span className="topbar-title">{current.label}</span>
           {orgLogo && <img className="topbar-org" src={orgLogo} alt={org.name} />}
+          {!locked && <Copilot variant="top" />}
           {bell}
           {menu}
         </header>
@@ -189,7 +203,7 @@ export function Layout() {
 
         {/* Onglets de la section, fixes en haut au défilement */}
         {tabs.length > 1 && (
-          <nav className="subnav no-print" aria-label={`Rubriques ${current.label}`}>
+          <nav ref={subnavRef} className="subnav no-print" data-more={subMore || undefined} onScroll={checkSubnav} aria-label={`Rubriques ${current.label}`}>
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={tabs.some((o) => o.to !== t.to && o.to.startsWith(t.to + '/'))} className={({ isActive }) => (isActive ? 'active' : undefined)}>
                 {t.label}
@@ -237,7 +251,7 @@ export function Layout() {
               {s.icon}
               {badge(s.badge)}
             </span>
-            <span>{s.label}</span>
+            <span>{s.short ?? s.label}</span>
           </NavLink>
         ))}
         <button type="button" className={moreActive || sheet ? 'active' : undefined} aria-expanded={sheet} aria-controls="plus" onClick={() => setSheet((v) => !v)}>

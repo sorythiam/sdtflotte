@@ -38,7 +38,23 @@ export function Drivers() {
         {list.length === 0 ? (
           <Empty>Aucun chauffeur. Ajoutez-les pour les affecter aux réservations.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+                    <div className="m-only m-cards">
+            {list.map((d) => {
+              const next = data.reservations.filter((r) => r.driverId === d.id && isActive(r) && Date.parse(r.end) > now.getTime()).sort((a, b) => a.start.localeCompare(b.start))[0];
+              const expired = d.licenseExpiry && d.licenseExpiry < today;
+              const away = data.driver_absences.find((a) => a.driverId === d.id && a.startDate <= today && a.endDate >= today);
+              return (
+                <Link key={d.id} to={`/chauffeurs/${d.id}`} className="m-card m-link" style={d.active ? undefined : { opacity: 0.6 }}>
+                  {!d.active ? <span className="badge badge-muted">Inactif</span> : away ? <span className="badge badge-warning">{ABSENCE_LABEL[away.kind]} jusqu’au {dateShort(away.endDate)}</span> : <span className="badge badge-success">Actif</span>}
+                  <strong>{d.name}</strong>
+                  <span className="small">{d.phone}</span>
+                  {expired ? <span className="small" style={{ color: 'var(--danger)', fontWeight: 600 }}>Permis expiré</span> : next ? <span className="small muted">{next.number} · {dateShort(next.start)} → {dateShort(next.end)}</span> : <span className="small muted">Libre</span>}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des chauffeurs">
             <table className="data">
               <thead><tr><th>Chauffeur</th><th>Permis</th><th>Mission en cours ou prochaine</th><th>État</th></tr></thead>
               <tbody>
@@ -79,6 +95,7 @@ export function Drivers() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>}
       {editing && <DriverForm id={editing} onClose={() => setEditing(null)} />}

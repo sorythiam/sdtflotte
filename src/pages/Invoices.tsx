@@ -74,7 +74,25 @@ export function Invoices() {
         {list.length === 0 ? (
           <Empty>Aucune facture dans cette vue.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+                    <div className="m-only m-cards">
+            {list.map((i) => {
+              const st = states.get(invoiceKey(i)) ?? 'non_payee';
+              const rest = remaining.get(invoiceKey(i)) ?? 0;
+              return (
+                <Link key={i.id} to={`/factures/${i.id}`} className="m-card m-link">
+                  <div className="m-row">
+                    {i.kind === 'avoir' ? <span className="badge badge-muted">Avoir</span> : <span className={`badge ${payStatusLabel[st][1]}`}>{payStatusLabel[st][0]}</span>}
+                    <span className="num small">{i.number}</span>
+                  </div>
+                  <strong>{i.billTo.name}</strong>
+                  <div className="m-row"><span className="num"><strong>{money(i.totalTtc)}</strong></span>{i.kind !== 'avoir' && <span className="small muted">échéance {new Date(i.dueDate + 'T12:00:00').toLocaleDateString('fr-FR')}</span>}</div>
+                  {i.kind !== 'avoir' && rest > 0 && <span className="small">Reste {money(rest)}</span>}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des factures">
             <table className="data">
               <thead>
                 <tr><th>N°</th><th>Client</th><th>Émise le</th><th>Échéance</th><th className="right">Montant TTC</th><th>Paiement du contrat</th></tr>
@@ -99,6 +117,7 @@ export function Invoices() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </>

@@ -24,7 +24,7 @@ test('à 360 px : réservation avec un nouveau client, sans quitter le formulair
   await box.press('Enter');
   await expect(m.getByLabel('Nom', { exact: true })).toHaveValue('Awa Sarr');
   // Annuler ne vide rien : la saisie de la réservation reste.
-  await m.locator('.cp-new-form').getByRole('button', { name: 'Annuler' }).click();
+  await m.locator('.clp-new-form').getByRole('button', { name: 'Annuler' }).click();
   await expect(vehicle).not.toHaveValue('');
   await box.fill('Awa Sarr');
   await m.getByRole('option', { name: /Nouveau client/ }).click();
@@ -33,7 +33,7 @@ test('à 360 px : réservation avec un nouveau client, sans quitter le formulair
   await expect(m.getByText(/Ce numéro est celui de/)).toBeVisible();
   await m.getByLabel('Téléphone', { exact: true }).fill('77 555 12 34');
   await m.getByRole('button', { name: 'Ajouter ce client' }).click();
-  await expect(m.locator('.cp-selected')).toContainText('Awa Sarr');
+  await expect(m.locator('.clp-selected')).toContainText('Awa Sarr');
   await expect(m.getByText('Pièce et permis à compléter avant la remise des clés.')).toBeVisible();
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(0);
@@ -51,11 +51,11 @@ test('un client blacklisté est visible mais ne peut pas être choisi', async ({
   const m = page.locator('.modal');
   await m.getByRole('combobox', { name: 'Client' }).fill('');
   await m.getByRole('combobox', { name: 'Client' }).focus();
-  const blocked = m.locator('.cp-list li[aria-disabled="true"]').first();
+  const blocked = m.locator('.clp-list li[aria-disabled="true"]').first();
   if (await blocked.count()) {
     await expect(blocked).toContainText('Blacklisté');
     await blocked.click();
-    await expect(m.locator('.cp-selected')).toHaveCount(0);
+    await expect(m.locator('.clp-selected')).toHaveCount(0);
   }
 });
 

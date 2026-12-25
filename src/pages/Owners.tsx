@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Empty, ErrorBox, Modal } from '../components/ui';
+import { Empty, ErrorBox, Modal, KpiMoney } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { cur } from '../domain/currency';
 import { dateShort, money } from '../domain/format';
@@ -46,7 +46,7 @@ export function Owners() {
 
       <section className="kpis">
         <div className="card kpi"><span className="kpi-label">Propriétaires</span><span className="kpi-value">{rows.length}</span><span className="small muted">{rows.reduce((s, r) => s + r.n, 0)} véhicule(s) en gestion · {own} à vous</span></div>
-        <div className="card kpi"><span className="kpi-label">Reste à reverser</span><span className="kpi-value">{money(due)}</span><span className="small muted">tous propriétaires confondus</span></div>
+        <div className="card kpi"><span className="kpi-label">Reste à reverser</span><span className="kpi-value"><KpiMoney v={due} /></span><span className="small muted">tous propriétaires confondus</span></div>
       </section>
 
       <section className="card">
@@ -134,8 +134,8 @@ export function OwnerDetail() {
       </header>
 
       <section className="kpis">
-        <div className="card kpi"><span className="kpi-label">Reste à reverser</span><span className="kpi-value">{money(Math.max(0, bal.due))}</span><span className="small muted">depuis le {dateShort(bal.since)} · {money(bal.paid)} déjà reversés</span></div>
-        <div className="card kpi"><span className="kpi-label">Net de la période</span><span className="kpi-value">{money(st.net)}</span><span className="small muted">recettes {money(st.income)} − charges {money(st.costs)} − commission {money(st.commission)}</span></div>
+        <div className="card kpi"><span className="kpi-label">Reste à reverser</span><span className="kpi-value"><KpiMoney v={Math.max(0, bal.due)} /></span><span className="small muted">depuis le {dateShort(bal.since)} · {money(bal.paid)} déjà reversés</span></div>
+        <div className="card kpi"><span className="kpi-label">Net de la période</span><span className="kpi-value"><KpiMoney v={st.net} /></span><span className="small muted">recettes {money(st.income)} − charges {money(st.costs)} − commission {money(st.commission)}</span></div>
       </section>
 
       <section className="card">

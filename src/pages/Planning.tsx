@@ -19,6 +19,7 @@ export function Planning() {
   const nav = useNavigate();
   const [span, setSpan] = useState<14 | 31>(14);
   const [offset, setOffset] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [category, setCategory] = useState('');
 
   const from = new Date(startOfDay(now).getTime() + (offset - 4) * DAY);
@@ -54,25 +55,20 @@ export function Planning() {
             {fmt.format(from)} – {fmt.format(new Date(to - DAY))}
           </p>
         </div>
-        <div className="row">
-          <div className="tabs" role="group" aria-label="Période">
-            <button type="button" aria-selected={span === 14} onClick={() => setSpan(14)}>
-              2 semaines
-            </button>
-            <button type="button" aria-selected={span === 31} onClick={() => setSpan(31)}>
-              Mois
-            </button>
+        <div className="plan-tools">
+          <div className="plan-nav">
+            <button className="btn btn-sm" aria-label="Période précédente" onClick={() => setOffset(offset - 7)}>‹</button>
+            <button className="btn btn-sm" onClick={() => setOffset(0)}>Aujourd’hui</button>
+            <button className="btn btn-sm" aria-label="Période suivante" onClick={() => setOffset(offset + 7)}>›</button>
           </div>
-          <button className="btn btn-sm" aria-label="Période précédente" onClick={() => setOffset(offset - 7)}>
-            ‹
-          </button>
-          <button className="btn btn-sm" onClick={() => setOffset(0)}>
-            Aujourd’hui
-          </button>
-          <button className="btn btn-sm" aria-label="Période suivante" onClick={() => setOffset(offset + 7)}>
-            ›
-          </button>
-          <label className="field" style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <div className="plan-span">
+            <div className="tabs" role="group" aria-label="Période">
+              <button type="button" aria-pressed={span === 14} className={span === 14 ? 'on' : ''} onClick={() => setSpan(14)}>2 semaines</button>
+              <button type="button" aria-pressed={span === 31} className={span === 31 ? 'on' : ''} onClick={() => setSpan(31)}>Mois</button>
+            </div>
+            <button type="button" className="btn btn-sm plan-filter-toggle" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>Filtrer{category ? ' (1)' : ''}</button>
+          </div>
+          <label className={`field plan-filter${filterOpen ? ' open' : ''}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
             <span className="muted">Catégorie</span>
             <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 'auto' }}>
               <option value="">Toutes</option>

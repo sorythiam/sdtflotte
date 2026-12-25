@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorBox, Modal, ReservationBadge } from '../components/ui';
+import { ErrorBox, Modal, ReservationBadge, KpiMoney } from '../components/ui';
 import { payGroup } from '../data/services';
 import { whatsappLink } from '../domain/booking';
 import { payeeLines, payState, payStatusLabel, termsFor } from '../domain/billing';
@@ -90,11 +90,11 @@ export function GroupPage() {
 
       <section className="kpis no-print">
         <div className="card kpi"><span className="kpi-label">Véhicules</span><strong className="kpi-value">{sum.active.length}</strong></div>
-        <div className="card kpi"><span className="kpi-label">Facturé</span><strong className="kpi-value">{money(sum.owed)}</strong></div>
-        <div className="card kpi"><span className="kpi-label">Déjà réglé</span><strong className="kpi-value">{money(sum.paid)}</strong></div>
+        <div className="card kpi"><span className="kpi-label">Facturé</span><strong className="kpi-value"><KpiMoney v={sum.owed} /></strong></div>
+        <div className="card kpi"><span className="kpi-label">Déjà réglé</span><strong className="kpi-value"><KpiMoney v={sum.paid} /></strong></div>
         <div className="card kpi">
           <span className="kpi-label">Reste à payer</span>
-          <strong className="kpi-value" style={{ color: sum.remaining ? 'var(--ink)' : 'var(--success)' }}>{money(sum.remaining)}</strong>
+          <strong className="kpi-value" style={{ color: sum.remaining ? 'var(--ink)' : 'var(--success)' }}><KpiMoney v={sum.remaining} /></strong>
           {sum.depositMissing > 0 && <span className="small muted">dont acompte attendu {money(sum.depositMissing)}</span>}
         </div>
       </section>

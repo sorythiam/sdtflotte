@@ -47,7 +47,17 @@ export function Clients() {
         {list.length === 0 ? (
           <Empty>Aucun client.</Empty>
         ) : (
-          <div className="table-wrap">
+          <>
+                    <div className="m-only m-cards">
+            {list.map((c) => (
+              <Link key={c.id} to={`/clients/${c.id}`} className="m-card m-link">
+                <div className="m-row"><strong>{c.name}</strong><ScoreBadge score={c.score} /></div>
+                <span>{c.kind === 'entreprise' && c.contactPhone ? c.contactPhone : c.phone}</span>
+                <VerificationBadge client={c} />
+              </Link>
+            ))}
+          </div>
+          <div className="table-wrap d-only" tabIndex={0} aria-label="Liste des clients">
             <table className="data">
               <thead>
                 <tr><th>Client</th><th>Contact</th><th className="right">Locations</th><th className="right">Chiffre d’affaires</th><th>Dossier</th><th>Scoring</th></tr>
@@ -85,6 +95,7 @@ export function Clients() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
       {editing && <ClientForm id={editing} onClose={() => setEditing(null)} />}

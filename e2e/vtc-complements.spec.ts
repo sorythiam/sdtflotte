@@ -134,7 +134,7 @@ test('dossier du chauffeur et papiers de transport', async ({ page }) => {
 
   // Licence de transport : affichée sur la fiche et en alerte (expire dans 12 jours)
   await page.goto('/vehicules');
-  await page.getByText('DK-7301-BF').first().click();
+  await page.getByText('DK-7301-BF').locator('visible=true').first().click();
   await expect(page.getByText('Licence de transport')).toBeVisible();
   await expect(page.getByText('LT-DK-2291')).toBeVisible();
   await page.goto('/');
