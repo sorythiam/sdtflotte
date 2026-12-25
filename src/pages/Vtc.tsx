@@ -92,7 +92,7 @@ export function Vtc() {
                   <span className="small muted">{v ? `${v.model} ${v.plate}` : ''}{c.shift ? ` · ${SHIFT_SHORT[c.shift].toLowerCase()}` : ''} · {money(c.dailyAmount)}/jour{b.daysBehind > 0 ? ` · ${b.daysBehind} j de retard` : ''}{b.progress !== null ? ` · payé à ${Math.round(b.progress * 100)} %` : ''}</span>
                 </Link>
                 <div className="row" style={{ gap: 6 }}>
-                  {can('direction', 'agent', 'comptable') && c.status !== 'termine' && c.status !== 'transfere' && <button className="btn btn-sm btn-primary" onClick={() => setPaying(c.id)}>Versement</button>}
+                  {can('direction', 'agent', 'comptable') && c.status !== 'termine' && c.status !== 'transfere' && <button className="btn btn-sm btn-dark" onClick={() => setPaying(c.id)}>Versement</button>}
                   {b.balance > 0 && d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), session!.org.country)} target="_blank" rel="noreferrer">Relancer</a>}
                 </div>
               </li>
@@ -124,7 +124,7 @@ export function Vtc() {
                       <td className="right" onClick={(e) => e.stopPropagation()}>
                         <div className="row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                           {can('direction', 'agent', 'comptable') && c.status !== 'termine' && c.status !== 'transfere' && (
-                            <button className="btn btn-sm btn-primary" onClick={() => setPaying(c.id)}>Versement</button>
+                            <button className="btn btn-sm btn-dark" onClick={() => setPaying(c.id)}>Versement</button>
                           )}
                           {b.balance > 0 && d && (
                             <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), session!.org.country)} target="_blank" rel="noreferrer">Relancer</a>

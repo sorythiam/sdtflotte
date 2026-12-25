@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { ExpenseTabs } from '../components/ExpenseTabs';
 import { Link } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
@@ -56,6 +57,7 @@ export function Fuel() {
 
   return (
     <>
+      <ExpenseTabs />
       <header className="page-head">
         <div>
           <h1>Carburant</h1>
@@ -75,7 +77,7 @@ export function Fuel() {
 
       <div className="tabs" role="group" aria-label="Période">
         {ranges.map(([k, l]) => (
-          <button key={k} type="button" aria-selected={range === k} onClick={() => setRange(k)}>{l}</button>
+          <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}>{l}</button>
         ))}
       </div>
 

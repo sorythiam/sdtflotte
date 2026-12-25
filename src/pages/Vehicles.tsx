@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { shrinkPhoto } from '../components/photos';
 import { MAX_PHOTOS } from '../domain/photos';
 import { PLAN_TEMPLATES } from '../domain/maintenancePlan';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ImportDialog } from '../components/ImportDialog';
 import { Empty, ErrorBox, Modal, VehicleBadge } from '../components/ui';
-import { num } from '../domain/format';
+import { num, pluriel } from '../domain/format';
 import { expiryAlerts, vehicleStatusAt } from '../domain/rules';
 import type { Fuel, Vehicle } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -30,7 +30,7 @@ export function Vehicles() {
         <div>
           <h1>Véhicules</h1>
           <p className="muted small">
-            {data.vehicles.length} véhicule(s) · quota de la formule : {session?.org.vehicleQuota}
+            {pluriel(data.vehicles.length, 'véhicule')} · quota de la formule : {session?.org.vehicleQuota}
           </p>
         </div>
         {editable && (
@@ -119,9 +119,20 @@ export function Vehicles() {
           </>
         )}
       </section>
-      {editing && <VehicleForm id={editing} onClose={() => setParams({})} />}
+      {editing && <VehicleForm key={editing} id={editing} onClose={() => setParams({})} />}
       {importing && <ImportDialog kind="vehicles" onClose={() => setImporting(false)} />}
     </>
+  );
+}
+
+/** Création : sections supplémentaires repliées sous « Ajouter plus de détails ». Modification : tout est visible. */
+function MoreDetails({ open, children }: { open: boolean; children: ReactNode }) {
+  if (open) return <>{children}</>;
+  return (
+    <details className="more-details">
+      <summary>Ajouter plus de détails</summary>
+      <div className="stack" style={{ marginTop: 'var(--space-3)' }}>{children}</div>
+    </details>
   );
 }
 
@@ -130,13 +141,17 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
   const existing = data.vehicles.find((v) => v.id === id);
   const categories = data.rates.map((r) => r.category);
   const prefill = new URLSearchParams(id === 'nouveau' ? window.location.search : '');
-  const [f, setF] = useState<Omit<Vehicle, 'id'>>(
-    existing ?? {
-      // Premier véhicule saisi sur l'écran « Votre espace est prêt » : plaque, marque et modèle préremplis.
-      plate: prefill.get('plaque') ?? '', brand: prefill.get('marque') ?? '', model: prefill.get('modele') ?? '', year: new Date().getFullYear(), category: categories[0] ?? '', fuel: 'diesel',
-      mileage: 0, outOfService: false, insuranceExpiry: null, inspectionExpiry: null, vignetteExpiry: null,
-    },
-  );
+  const nav = useNavigate();
+  const blank = (): Omit<Vehicle, 'id'> => ({
+    // Premier véhicule saisi sur l'écran « Votre espace est prêt » : plaque, marque et modèle préremplis.
+    plate: prefill.get('plaque') ?? '', brand: prefill.get('marque') ?? '', model: prefill.get('modele') ?? '', year: new Date().getFullYear(), category: categories[0] ?? '', fuel: 'diesel',
+    mileage: 0, outOfService: false, insuranceExpiry: null, inspectionExpiry: null, vignetteExpiry: null,
+  });
+  const [f, setF] = useState<Omit<Vehicle, 'id'>>(existing ?? blank);
+  // Kilométrage vide au départ (pas 0) : il faut lire le compteur.
+  const [km, setKm] = useState(existing ? String(existing.mileage) : '');
+  // Après l'ajout : proposer de compléter les échéances ou d'ajouter un autre véhicule.
+  const [addedId, setAddedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Photos : celles déjà enregistrées (adresse) et les nouvelles, réduites mais pas encore envoyées.
@@ -171,7 +186,9 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
     e.preventDefault();
     const plate = f.plate.trim().toUpperCase();
     if (data.vehicles.some((v) => v.plate === plate && v.id !== id)) return setError('Cette immatriculation existe déjà.');
+    if (!existing && km.trim() === '') return setError('Indiquez le kilométrage du compteur.');
     setBusy(true);
+    let createdId = '';
     try {
       const photos: string[] = [];
       for (const p of pics) photos.push(p.blob ? await store.uploadVehiclePhoto(p.blob) : p.url);
@@ -179,6 +196,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
       if (existing) await store.update('vehicles', id, row);
       else {
         const created = await store.insert('vehicles', row);
+        createdId = created.id;
         // Rappels de base : vidange (sauf électrique) et pneus, comptés à partir du kilométrage d'entrée.
         if (basePlans) {
           const today = new Date().toISOString().slice(0, 10);
@@ -193,12 +211,25 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
       pics.forEach((p) => p.blob && URL.revokeObjectURL(p.url));
       await refresh();
       toast(existing ? 'Véhicule mis à jour' : 'Véhicule ajouté');
-      onClose();
+      if (existing) onClose();
+      else setAddedId(createdId);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (addedId) {
+    return (
+      <Modal title="Véhicule ajouté" onClose={onClose}>
+        <p style={{ margin: 0 }}>Véhicule ajouté. Ajoutez l’assurance et la visite technique pour être alerté à temps.</p>
+        <div className="modal-foot">
+          <button type="button" className="btn" onClick={() => { setAddedId(null); setF(blank()); setKm(''); setPics([]); }}>Ajouter un autre</button>
+          <button type="button" className="btn btn-primary" onClick={() => nav(`/vehicules?v=${addedId}`, { replace: true })}>Compléter</button>
+        </div>
+      </Modal>
+    );
   }
 
   return (
@@ -214,6 +245,11 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           </label>
           <label className="field">Marque<input required value={f.brand} onChange={(e) => set('brand', e.target.value)} /></label>
           <label className="field">Modèle<input required value={f.model} onChange={(e) => set('model', e.target.value)} /></label>
+          <label className="field">Kilométrage<input type="number" inputMode="numeric" min={0} required value={km} onChange={(e) => { setKm(e.target.value); set('mileage', Number(e.target.value) || 0); }} /></label>
+        </div>
+        {/* Création : 5 champs d'abord, le reste replié. Modification : tout reste visible. */}
+        <MoreDetails open={!!existing}>
+        <div className="grid-2">
           <label className="field">Année<input type="number" min={1980} max={2100} value={f.year ?? ''} onChange={(e) => set('year', e.target.value ? Number(e.target.value) : null)} /></label>
           <label className="field">
             Carburant
@@ -221,7 +257,6 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
               <option value="diesel">Diesel (gasoil)</option><option value="essence">Essence</option><option value="hybride">Hybride</option><option value="electrique">Électrique</option>
             </select>
           </label>
-          <label className="field">Kilométrage<input type="number" min={0} required value={f.mileage} onChange={(e) => set('mileage', Number(e.target.value))} /></label>
           <label className="field">Assurance valable jusqu’au<input type="date" value={f.insuranceExpiry ?? ''} onChange={(e) => set('insuranceExpiry', e.target.value || null)} /></label>
           <label className="field">Visite technique jusqu’au<input type="date" value={f.inspectionExpiry ?? ''} onChange={(e) => set('inspectionExpiry', e.target.value || null)} /></label>
           <label className="field">Vignette jusqu’au<input type="date" value={f.vignetteExpiry ?? ''} onChange={(e) => set('vignetteExpiry', e.target.value || null)} /></label>
@@ -292,6 +327,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
           <input type="checkbox" checked={f.outOfService} onChange={(e) => set('outOfService', e.target.checked)} />
           Hors service (ne peut plus être loué, ne compte pas dans le quota)
         </label>
+        </MoreDetails>
         {!existing && (
           <label className="check">
             <input type="checkbox" checked={basePlans} onChange={(e) => setBasePlans(e.target.checked)} />

@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { ExpenseTabs } from '../components/ExpenseTabs';
 import { cur } from '../domain/currency';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { cardName, defaultCard, gradeLabel, gradeOf, PAYMENTS } from '../domain/fuel';
@@ -61,6 +62,7 @@ export function Expenses() {
 
   return (
     <>
+      <ExpenseTabs />
       <header className="page-head">
         <div>
           <h1>Dépenses</h1>
@@ -78,7 +80,7 @@ export function Expenses() {
       <div className="row">
         <div className="tabs" role="group" aria-label="Période">
           {ranges.map(([k, l]) => (
-            <button key={k} type="button" aria-selected={range === k} onClick={() => setRange(k)}>{l}</button>
+            <button key={k} type="button" aria-pressed={range === k} onClick={() => setRange(k)}>{l}</button>
           ))}
         </div>
         <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label="Véhicule" style={{ width: 'auto' }}>

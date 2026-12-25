@@ -9,7 +9,7 @@ import { groupCapacity } from '../domain/groups';
 import { passengerSeats } from '../domain/tariff';
 import { vtcOverlap } from '../domain/vtc';
 import { dealFor, FORMULAS, fitsPassengers, priceFor, type Price } from '../domain/tariff';
-import { dateShort, dayHour, fromLocalInput, money, time, toLocalInput } from '../domain/format';
+import { dateShort, dayHour, fromLocalInput, money, time, toLocalInput, pluriel } from '../domain/format';
 import { balanceDue, blocking, findConflicts, retardMessage, lateDays } from '../domain/rules';
 import type { Formula, ReservationStatus } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -61,7 +61,7 @@ export function Reservations() {
       <header className="page-head">
         <div>
           <h1>Réservations et contrats</h1>
-          {filter !== 'suivi' && <p className="muted small">{list.length} résultat(s)</p>}
+          {filter !== 'suivi' && <p className="muted small">{pluriel(list.length, 'résultat')}</p>}
         </div>
         {can('direction', 'agent') && (
           <button className="btn btn-primary" onClick={() => setParams({ nouvelle: '1' })}>
@@ -72,7 +72,7 @@ export function Reservations() {
       <div className="row">
         <div className="tabs" role="group" aria-label="Filtre">
           {filters.map(([k, label]) => (
-            <button key={k} type="button" aria-selected={filter === k} onClick={() => setFilter(k)}>
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
               {label}{k === 'suivi' && todo ? ` (${todo})` : ''}
             </button>
           ))}
@@ -367,7 +367,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
             {vehicleOptions(vehicleId)}
           </select>
           <span className="hint">
-            {free.filter((f) => !f.busy && !f.small).length} véhicule(s) libre(s){pax && !isGroup ? ` pour ${pax} passager(s)` : ''} sur la période
+            {pluriel(free.filter((f) => !f.busy && !f.small).length, 'véhicule libre')}{pax && !isGroup ? ` pour ${pluriel(pax, 'passager')}` : ''} sur la période
             {vehicle?.luggage != null && !isGroup ? ` · ${vehicle.luggage} bagages` : ''}
           </span>
           {(() => {
@@ -405,7 +405,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
           </button>
           {isGroup && (
             <span className="hint">
-              Dossier de groupe : {chosen.length} véhicule(s){capacity !== null ? ` · ${capacity} places passagers` : ''}
+              Dossier de groupe : {pluriel(chosen.length, 'véhicule')}{capacity !== null ? ` · ${capacity} places passagers` : ''}
               {pax && capacity !== null && capacity < pax ? <strong style={{ color: 'var(--danger)' }}> pour {pax} passagers, il manque des places</strong> : ''}
             </span>
           )}

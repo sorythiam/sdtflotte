@@ -80,7 +80,7 @@ export function Contract() {
       )}
       <p className="hint no-print" style={{ marginTop: 0 }}>
         Pour un PDF : cliquez sur le bouton puis choisissez « Enregistrer au format PDF » comme imprimante. Coordonnées, logo et
-        conditions générales : <Link to="/parametres">Paramètres</Link>, rubrique Contrat.
+        conditions générales : <Link to="/parametres/contrats">Paramètres, rubrique Contrats</Link>.
       </p>
 
       <article className={gate.ok ? "paper" : "paper no-print ct-blocked"}>

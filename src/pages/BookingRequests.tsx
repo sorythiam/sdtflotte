@@ -38,14 +38,14 @@ export function BookingRequests() {
             {org.bookingEnabled && link ? (
               <>Votre page publique : <a href={link} target="_blank" rel="noreferrer">{link.replace(/^https?:\/\//, '')}</a></>
             ) : (
-              <>Votre page de réservation en ligne est fermée. {can() ? <Link to="/parametres">L’ouvrir dans Paramètres</Link> : 'Un administrateur peut l’ouvrir dans Paramètres.'}</>
+              <>Votre page de réservation en ligne est fermée. {can() ? <Link to="/parametres/reservation">L’ouvrir dans Paramètres</Link> : 'Un administrateur peut l’ouvrir dans Paramètres.'}</>
             )}
           </p>
         </div>
       </header>
       <div className="tabs" role="group" aria-label="Filtre">
-        <button type="button" aria-selected={tab === 'nouvelle'} onClick={() => setTab('nouvelle')}>À traiter ({pending})</button>
-        <button type="button" aria-selected={tab === 'traitees'} onClick={() => setTab('traitees')}>Traitées</button>
+        <button type="button" aria-pressed={tab === 'nouvelle'} onClick={() => setTab('nouvelle')}>À traiter ({pending})</button>
+        <button type="button" aria-pressed={tab === 'traitees'} onClick={() => setTab('traitees')}>Traitées</button>
       </div>
 
       {list.length === 0 ? (
@@ -116,7 +116,7 @@ export function BookingRequests() {
                   <>
                     <span style={{ flex: 1 }} />
                     <button className="btn btn-sm btn-ghost" onClick={() => setDialog({ kind: 'decline', req })}>Refuser</button>
-                    <button className="btn btn-sm btn-primary" onClick={() => setDialog({ kind: 'accept', req })}>Créer la réservation</button>
+                    <button className="btn btn-sm btn-dark" onClick={() => setDialog({ kind: 'accept', req })}>Créer la réservation</button>
                   </>
                 )}
               </div>

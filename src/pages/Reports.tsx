@@ -230,7 +230,7 @@ export function Reports() {
       <div className="row">
         <div className="tabs" role="group" aria-label="Période">
           {presets.map(([k, l]) => (
-            <button key={k} type="button" aria-selected={preset === k} onClick={() => setPreset(k)}>{l}</button>
+            <button key={k} type="button" aria-pressed={preset === k} onClick={() => setPreset(k)}>{l}</button>
           ))}
         </div>
         {preset === 'perso' && (

@@ -102,10 +102,10 @@ export function PlatformConsole() {
       {rows !== null && <PlatformDashboard rows={all} now={now} />}
 
       <div className="tabs" role="group" aria-label="Filtre">
-        <button type="button" aria-selected={view === 'appeler'} onClick={() => setView('appeler')}>À appeler maintenant ({toCall})</button>
-        <button type="button" aria-selected={view === 'whatsapp'} onClick={() => setView('whatsapp')}>À relancer sur WhatsApp ({waList.length})</button>
-        <button type="button" aria-selected={view === 'essais'} onClick={() => setView('essais')}>Essais en cours</button>
-        <button type="button" aria-selected={view === 'tous'} onClick={() => setView('tous')}>Toutes les inscriptions</button>
+        <button type="button" aria-pressed={view === 'appeler'} onClick={() => setView('appeler')}>À appeler maintenant ({toCall})</button>
+        <button type="button" aria-pressed={view === 'whatsapp'} onClick={() => setView('whatsapp')}>À relancer sur WhatsApp ({waList.length})</button>
+        <button type="button" aria-pressed={view === 'essais'} onClick={() => setView('essais')}>Essais en cours</button>
+        <button type="button" aria-pressed={view === 'tous'} onClick={() => setView('tous')}>Toutes les inscriptions</button>
       </div>
 
       <ErrorBox error={error} />

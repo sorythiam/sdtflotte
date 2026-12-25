@@ -64,3 +64,9 @@ export function dayHour(iso: string): string {
   const m = d.getMinutes();
   return `${d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'short' })} ${d.getHours()}h${m ? String(m).padStart(2, '0') : ''}`;
 }
+
+/** « 1 véhicule », « 3 véhicules », « 0 véhicule » (règle française : 0 et 1 au singulier). */
+export function pluriel(n: number, singulier: string, plurielForme?: string): string {
+  const mot = Math.abs(n) < 2 ? singulier : plurielForme ?? singulier.split(' ').map((w) => (/[sxz]$/.test(w) ? w : w + 's')).join(' ');
+  return `${num(n)} ${mot}`;
+}

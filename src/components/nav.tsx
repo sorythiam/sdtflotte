@@ -29,7 +29,16 @@ export interface Tab {
   badge?: 'requests' | 'vrequests';
   modes?: FleetMode[]; // métiers où l'onglet existe ; absent = tous
   employee?: boolean; // visible aussi par l'employé (flotte interne)
+  /** Autres adresses qui allument cet onglet (sous-rubriques). */
+  match?: string[];
 }
+
+/** Sous-rubriques de Dépenses : mêmes droits qu'avant, quand elles étaient des onglets de Flotte. */
+export const EXPENSE_SUBTABS: Tab[] = [
+  { to: '/depenses', label: 'Toutes' },
+  { to: '/carburant', label: 'Carburant' },
+  { to: '/amendes', label: 'Amendes', roles: ['direction', 'agent', 'comptable'] },
+];
 
 export interface Section {
   key: 'home' | 'planning' | 'reservations' | 'missions' | 'fleet' | 'vtc' | 'clients' | 'finances' | 'settings';
@@ -69,13 +78,9 @@ export const SECTIONS: Section[] = [
       { to: '/vehicules', label: 'Véhicules' },
       { to: '/chauffeurs', label: 'Chauffeurs' },
       { to: '/maintenance', label: 'Entretiens' },
-      { to: '/depenses', label: 'Dépenses' },
-      { to: '/carburant', label: 'Carburant' },
-      { to: '/amendes', label: 'Amendes', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/controle', label: 'Contrôle', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/carbone', label: 'Bilan carbone', roles: ['direction', 'agent', 'comptable'] },
-      { to: '/tarifs', label: 'Tarifs', modes: ['location'] },
+      { to: '/depenses', label: 'Dépenses', match: ['/carburant', '/amendes'] },
     ],
+    also: ['/carburant', '/amendes'],
   },
   { key: 'clients', label: 'Clients', icon: icons.clients, tabs: [{ to: '/clients', label: 'Clients', modes: ['location'] }] },
   {
@@ -84,6 +89,8 @@ export const SECTIONS: Section[] = [
       { to: '/factures', label: 'Factures', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
       { to: '/rapports', label: 'Rapports', roles: ['direction', 'comptable'], modes: ['location'] },
       { to: '/rentabilite', label: 'Rentabilité', roles: ['direction', 'comptable'] },
+      { to: '/controle', label: 'Contrôle', roles: ['direction', 'agent', 'comptable'] },
+      { to: '/carbone', label: 'Bilan carbone', roles: ['direction', 'agent', 'comptable'] },
     ],
   },
   { key: 'vtc', label: 'Chauffeurs VTC', icon: icons.vtc, tabs: [{ to: '/vtc', label: 'Chauffeurs VTC', roles: ['direction', 'agent', 'comptable'], modes: ['location'] }] },
@@ -91,6 +98,7 @@ export const SECTIONS: Section[] = [
     key: 'settings', label: 'Paramètres', icon: icons.settings,
     tabs: [
       { to: '/parametres', label: 'Entreprise et compte' },
+      { to: '/tarifs', label: 'Tarifs', modes: ['location'] },
       { to: '/abonnement', label: 'Abonnement', roles: ['direction'] },
       { to: '/equipe', label: 'Équipe', roles: ['direction'] },
       { to: '/services', label: 'Services et projets', roles: ['direction'], modes: ['interne'] },

@@ -58,7 +58,7 @@ export function Onboarding() {
   const steps: Step[] = [
     {
       key: 'entreprise', title: 'Votre entreprise', why: 'Raison sociale, adresse, téléphone et logo : ils figurent sur vos contrats, devis et factures.',
-      done: !!(c.phone && c.address), actions: [{ label: 'Compléter', to: '/parametres', primary: true }],
+      done: !!(c.phone && c.address), actions: [{ label: 'Compléter', to: '/parametres/contrats', primary: true }],
     },
     {
       key: 'tarifs', title: 'Vos tarifs', why: 'Une grille type est déjà en place : ajustez vos prix, vos catégories et vos saisons.',
@@ -71,7 +71,7 @@ export function Onboarding() {
     },
     {
       key: 'paiement', title: 'Vos moyens de paiement', why: 'Numéros Wave, Orange Money, RIB : ils s’affichent sur les factures pour être payé plus vite.',
-      done: payees, actions: [{ label: 'Renseigner', to: '/parametres', primary: true }],
+      done: payees, actions: [{ label: 'Renseigner', to: '/parametres/paiements', primary: true }],
     },
     {
       key: 'equipe', title: 'Votre équipe', why: 'Invitez vos agents, votre comptable et votre mécanicien, chacun avec ses droits.',
@@ -103,7 +103,7 @@ export function Onboarding() {
               Encore {left} étape{left > 1 ? 's' : ''} : <strong style={{ color: 'var(--ink)' }}>{next.title.toLowerCase()}</strong>
             </span>
           </div>
-          <Link to={next.actions[0].to} className="btn btn-sm btn-primary" onClick={() => visit(next.key)}>{next.actions[0].label}</Link>
+          <Link to={next.actions[0].to} className="btn btn-sm btn-dark" onClick={() => visit(next.key)}>{next.actions[0].label}</Link>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(true)}>Tout voir</button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={hide}>Masquer</button>
         </div>
@@ -133,7 +133,7 @@ export function Onboarding() {
               {!s.done && s === next && (
                 <div className="row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
                   {s.actions.map((a) => (
-                    <Link key={a.to} to={a.to} className={`btn btn-sm${a.primary ? ' btn-primary' : ''}`} onClick={() => visit(s.key)}>{a.label}</Link>
+                    <Link key={a.to} to={a.to} className={`btn btn-sm${a.primary ? ' btn-dark' : ''}`} onClick={() => visit(s.key)}>{a.label}</Link>
                   ))}
                 </div>
               )}

@@ -49,7 +49,7 @@ export function Quotes() {
       </header>
       <div className="tabs" role="group" aria-label="Filtre">
         {filters.map(([k, label]) => (
-          <button key={k} type="button" aria-selected={filter === k} onClick={() => setFilter(k)}>{label}</button>
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>
         ))}
       </div>
       <section className="card">

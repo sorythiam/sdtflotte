@@ -555,7 +555,7 @@ function CheckinDialog({ onClose }: { onClose: () => void }) {
           <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Carburant manquant</legend>
           <div className="tabs">
             {[0, 1, 2, 3, 4].map((q) => (
-              <button key={q} type="button" aria-selected={fuel === q} onClick={() => setFuel(q)}>
+              <button key={q} type="button" aria-pressed={fuel === q} onClick={() => setFuel(q)}>
                 {q === 0 ? 'Aucun' : `${q}/4`}
               </button>
             ))}

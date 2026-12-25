@@ -36,7 +36,7 @@ export function Wordmark() {
 
 const vehicleLabels: Record<VehicleStatus, [string, string]> = {
   disponible: ['Disponible', 'badge-success'],
-  loue: ['En location', ''],
+  loue: ['En location', 'badge-rented'],
   maintenance: ['Entretien', 'badge-muted'],
   hors_service: ['Hors service', 'badge-danger'],
 };

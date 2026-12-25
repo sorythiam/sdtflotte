@@ -65,7 +65,7 @@ export function Rates() {
       </header>
       <ErrorBox error={error} />
       <section className="card">
-        <div className="table-wrap">
+        <div className="table-wrap rates-table" tabIndex={0} aria-label="Grille de tarifs">
           <table className="data">
             <thead>
               <tr>

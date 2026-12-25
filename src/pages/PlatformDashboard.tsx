@@ -47,7 +47,7 @@ export function PlatformDashboard({ rows, now }: { rows: SignupRow[]; now: Date 
     <section className="pdash" aria-label="Tableau de bord">
       <div className="tabs pdash-periods" role="group" aria-label="Période">
         {PERIODS.map((p) => (
-          <button key={String(p)} type="button" aria-selected={period === p} onClick={() => choose(p)}>
+          <button key={String(p)} type="button" aria-pressed={period === p} onClick={() => choose(p)}>
             {PERIOD_LABEL[String(p)]}
           </button>
         ))}

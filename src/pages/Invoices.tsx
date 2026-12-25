@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Empty } from '../components/ui';
 import { payState, payStatusLabel, type PayStatus } from '../domain/billing';
 import { departureInvoiceState, invoiceKey } from '../domain/departures';
-import { money } from '../domain/format';
+import { money, pluriel } from '../domain/format';
 import { useData } from '../state/DataContext';
 
 type Filter = 'toutes' | 'a_encaisser' | 'en_retard' | 'payees' | 'avoirs';
@@ -58,14 +58,14 @@ export function Invoices() {
           <h1>Factures</h1>
           <p className="small muted" style={{ margin: 0 }}>
             Établies automatiquement à la validation des réservations. Reste à encaisser : <strong>{money(toCollect)}</strong>
-            {late > 0 && <> · <span style={{ color: 'var(--danger)' }}>{late} contrat(s) en retard de paiement</span></>}
+            {late > 0 && <> · <span style={{ color: 'var(--danger)' }}>{pluriel(late, 'contrat')} en retard de paiement</span></>}
           </p>
         </div>
       </header>
       <div className="row">
         <div className="tabs" role="group" aria-label="Filtre">
           {filters.map(([k, l]) => (
-            <button key={k} type="button" aria-selected={filter === k} onClick={() => setFilter(k)}>{l}</button>
+            <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
           ))}
         </div>
         <input type="search" aria-label="Rechercher une facture" placeholder="N° ou client…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 240 }} />

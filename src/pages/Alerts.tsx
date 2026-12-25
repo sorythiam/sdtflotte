@@ -47,7 +47,7 @@ export function AlertList() {
         })
       )}
       <div className="small muted">
-        {session!.dailyDigest ? 'Vous recevez aussi ce récapitulatif chaque matin par email.' : <>Pour le recevoir chaque matin par email : <Link to="/parametres">Paramètres</Link>.</>}
+        {session!.dailyDigest ? 'Vous recevez aussi ce récapitulatif chaque matin par email.' : <>Pour le recevoir chaque matin par email : <Link to="/parametres/notifications">Paramètres, Notifications</Link>.</>}
         {session!.role !== 'admin' && hidden > 0 && (
           <label className="row" style={{ gap: 6, marginTop: 6 }}>
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />

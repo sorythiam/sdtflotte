@@ -75,7 +75,7 @@ export function Departures() {
 
       <div className="tabs" role="group" aria-label="Sorties">
         {([['avenir', 'À venir'], ['passees', 'Passées'], ['annulees', 'Annulées']] as const).map(([k, l]) => (
-          <button key={k} type="button" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
 
@@ -246,8 +246,8 @@ function DepartureDialog({ departure, initial, onClose, onSaved }: { departure?:
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="small muted">Prix</legend>
           <div className="tabs" role="group" aria-label="Prix">
-            <button type="button" aria-selected={f.pricing === 'adulte_enfant'} onClick={() => setF({ ...f, pricing: 'adulte_enfant' })}>Adulte et enfant</button>
-            <button type="button" aria-selected={f.pricing === 'place'} onClick={() => setF({ ...f, pricing: 'place' })}>Prix unique par place</button>
+            <button type="button" aria-pressed={f.pricing === 'adulte_enfant'} onClick={() => setF({ ...f, pricing: 'adulte_enfant' })}>Adulte et enfant</button>
+            <button type="button" aria-pressed={f.pricing === 'place'} onClick={() => setF({ ...f, pricing: 'place' })}>Prix unique par place</button>
           </div>
           <div className="grid-2">
             <label className="field">
@@ -538,7 +538,7 @@ function ShareExcursions({ onClose }: { onClose: () => void }) {
     <Modal title="Réservation des excursions en ligne" onClose={onClose}>
       <div className="stack">
         {!ready ? (
-          <p>Activez d’abord la page de réservation en ligne dans <Link to="/parametres">Paramètres</Link> (adresse de votre page). Les excursions y seront proposées à part.</p>
+          <p>Activez d’abord la page de réservation en ligne dans <Link to="/parametres/reservation">Paramètres</Link> (adresse de votre page). Les excursions y seront proposées à part.</p>
         ) : (
           <>
             <p className="small" style={{ margin: 0 }}>

@@ -310,8 +310,8 @@ export function AdjustmentForm({ contractId, onClose }: { contractId: string; on
     <Modal title="Avance ou remise" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <div className="tabs" role="group" aria-label="Type">
-          <button type="button" aria-selected={kind === 'avance'} onClick={() => setKind('avance')}>Avance au chauffeur</button>
-          {can('direction') && <button type="button" aria-selected={kind === 'remise'} onClick={() => setKind('remise')}>Remise accordée</button>}
+          <button type="button" aria-pressed={kind === 'avance'} onClick={() => setKind('avance')}>Avance au chauffeur</button>
+          {can('direction') && <button type="button" aria-pressed={kind === 'remise'} onClick={() => setKind('remise')}>Remise accordée</button>}
         </div>
         <span className="small muted">{kind === 'avance' ? 'Argent prêté au chauffeur (réparation, visite technique…) : il s’ajoute à ce qu’il doit.' : 'Geste commercial ou pénalités annulées : le montant est déduit de ce qu’il doit.'}</span>
         <div className="grid-2">

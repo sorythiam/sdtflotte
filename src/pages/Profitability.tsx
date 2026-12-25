@@ -37,7 +37,7 @@ export function Profitability() {
           <p className="muted small">Ce que chaque véhicule rapporte (locations et versements VTC), ce qu’il coûte (entretiens et dépenses du propriétaire), et quoi en faire.</p>
         </div>
         <div className="tabs" role="group" aria-label="Période">
-          {SPANS.map(([m, l]) => <button key={m} type="button" aria-selected={months === m} onClick={() => setMonths(m)}>{l}</button>)}
+          {SPANS.map(([m, l]) => <button key={m} type="button" aria-pressed={months === m} onClick={() => setMonths(m)}>{l}</button>)}
         </div>
       </header>
 

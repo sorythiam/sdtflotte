@@ -120,8 +120,8 @@ export function FleetRequests() {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 className="vr-h">{role === 'employe' ? 'Mes demandes' : 'Toutes les demandes'}</h2>
           <div className="tabs" role="group" aria-label="Filtre">
-            <button type="button" aria-selected={filter === 'actives'} onClick={() => setFilter('actives')}>En cours</button>
-            <button type="button" aria-selected={filter === 'toutes'} onClick={() => setFilter('toutes')}>Toutes</button>
+            <button type="button" aria-pressed={filter === 'actives'} onClick={() => setFilter('actives')}>En cours</button>
+            <button type="button" aria-pressed={filter === 'toutes'} onClick={() => setFilter('toutes')}>Toutes</button>
           </div>
         </div>
         {(role === 'employe' ? all.filter((r) => r.requesterId === session.userId) : all).length === 0 ? (

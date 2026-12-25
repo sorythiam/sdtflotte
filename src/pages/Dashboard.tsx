@@ -4,7 +4,7 @@ import { shouldAskFeedback } from '../domain/feedback';
 import { Link, useNavigate } from 'react-router-dom';
 import { cur } from '../domain/currency';
 import { Empty, ReservationBadge } from '../components/ui';
-import { dateShort, dateTime, money, time } from '../domain/format';
+import { dateShort, dateTime, money, time, pluriel } from '../domain/format';
 import { isLate, lateDays, occupancy, vehicleStatusAt } from '../domain/rules';
 import { useData } from '../state/DataContext';
 import { AlertList } from './Alerts';
@@ -68,7 +68,7 @@ export function Dashboard() {
         <section className="card feedback-ask" aria-label="Votre avis">
           <span><strong>Yoon Fleet vous sert-il bien ?</strong> <span className="small muted">Trois questions, une minute : vos réponses décident des prochaines améliorations.</span></span>
           <span className="row" style={{ gap: 8 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => setFeedbackOpen(true)}>Donner mon avis</button>
+            <button className="btn btn-dark btn-sm" onClick={() => setFeedbackOpen(true)}>Donner mon avis</button>
             <button className="btn btn-ghost btn-sm" onClick={() => { markFeedbackDone(session.org.id); setAskBanner(false); }}>Non merci</button>
           </span>
         </section>
@@ -90,7 +90,7 @@ export function Dashboard() {
           <span className="kpi-label">Retours aujourd’hui</span>
           <span className="kpi-value">{returnsToday.length}</span>
           <span className="small" style={{ color: lateCount ? 'var(--danger)' : 'var(--ink-muted)', fontWeight: 500 }}>
-            {lateCount ? `dont ${lateCount} en retard` : `${departuresToday.length} départ(s) prévu(s)`}
+            {lateCount ? `dont ${lateCount} en retard` : `${pluriel(departuresToday.length, 'départ prévu')}`}
           </span>
         </div>
         <div className="card kpi">

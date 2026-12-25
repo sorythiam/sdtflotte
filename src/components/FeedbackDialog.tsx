@@ -70,7 +70,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Si demain vous ne pouviez plus utiliser Yoon Fleet, vous seriez…</legend>
           <div className="tabs" role="radiogroup" aria-label="Si vous ne pouviez plus utiliser Yoon Fleet">
             {(Object.keys(PMF_LABEL) as Pmf[]).map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={pmf === k} aria-selected={pmf === k} onClick={() => setPmf(k)}>{PMF_LABEL[k]}</button>
+              <button key={k} type="button" role="radio" aria-checked={pmf === k} onClick={() => setPmf(k)}>{PMF_LABEL[k]}</button>
             ))}
           </div>
         </fieldset>

@@ -167,12 +167,12 @@ a:hover { text-decoration: underline; }
   }
   .bottombar a span:last-child, .bottombar button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bottombar .active { color: var(--atlantique); }
-  .bottombar .active .bb-icon { background: rgba(224, 122, 47, 0.16); }
+  .bottombar .active .bb-icon { background: var(--ocre-tint); }
   .bb-icon { position: relative; display: inline-flex; padding: 3px 14px; border-radius: var(--radius-pill); }
   .bb-icon .nav-count { position: absolute; top: -4px; right: 2px; min-width: 18px; height: 18px; font-size: 11px; background: var(--atlantique); }
   .bb-icon .nav-count.urgent { background: var(--danger); }
 
-  .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(7, 42, 66, 0.45); display: flex; align-items: flex-end; }
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(31, 26, 20, 0.45); display: flex; align-items: flex-end; }
   .sheet {
     width: 100%; max-height: 85vh; overflow-y: auto; background: var(--atlantique); color: var(--sable);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-3) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
@@ -368,7 +368,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .pub-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--space-3); }
 .pub-cat { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: var(--space-4); border: 1.5px solid var(--sable-line); border-radius: var(--radius-md); background: var(--surface-card); cursor: pointer; font: inherit; color: inherit; min-height: 44px; }
 .pub-cat:hover:not(:disabled) { border-color: var(--atlantique); }
-.pub-cat.selected { border-color: var(--atlantique); box-shadow: 0 0 0 3px rgba(31, 26, 20, 0.15); background: #f8fbfd; }
+.pub-cat.selected { border-color: var(--atlantique); box-shadow: 0 0 0 3px rgba(31, 26, 20, 0.15); background: var(--sable); }
 .pub-cat:disabled { opacity: 0.55; cursor: not-allowed; }
 .pub-cat .badge { align-self: flex-start; margin-top: auto; }
 .pub-cat-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--atlantique); }
@@ -419,7 +419,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .big-input { font-size: 22px; min-height: 52px; }
 .fuel-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .fuel-picker button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 64px; border: 1.5px solid var(--sable-line); border-radius: 10px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; color: var(--ink); }
-.fuel-picker button.on { border-color: var(--atlantique); background: #eef4f8; box-shadow: 0 0 0 3px rgba(31, 26, 20, 0.15); }
+.fuel-picker button.on { border-color: var(--atlantique); background: var(--sable); box-shadow: 0 0 0 3px rgba(31, 26, 20, 0.15); }
 .fuel-bar { width: 70%; height: 10px; border-radius: 5px; background: var(--sable); overflow: hidden; display: block; }
 .fuel-bar span { display: block; height: 100%; background: var(--ocre); }
 .zone-card { gap: var(--space-3); }
@@ -507,7 +507,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .onb-num { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sable); color: var(--atlantique); }
 .onb-steps li.done .onb-num { background: var(--success); color: #fff; }
 .onb-steps li.current .onb-num { background: var(--atlantique); color: #fff; }
-.vtc-nondu { background: #e6eef5; color: var(--atlantique); text-decoration: line-through; }
+.vtc-nondu { background: var(--sable); color: var(--atlantique); text-decoration: line-through; }
 
 /* Espace client */
 .portal-steps { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: var(--space-3) 0 0; }
@@ -548,7 +548,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .drv-absence { background: #fde9d6; color: var(--ocre-text); font-weight: 600; }
 .drv-free { color: var(--success); background: #e3f4ea; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--atlantique); cursor: pointer; font: inherit; }
-.drv-vtc { background: #e6eef5; color: var(--atlantique); font-weight: 600; }
+.drv-vtc { background: var(--ocre-tint); color: var(--atlantique); font-weight: 600; }
 .group-line { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 10px 12px; border: 1px dashed var(--line, #d9d2c3); border-radius: 10px; }
 .group-line .field { min-width: 200px; }
 .onboarding-compact { gap: var(--space-2); padding-top: var(--space-4); padding-bottom: var(--space-4); }
@@ -710,7 +710,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .cal-day { background: var(--surface-card); border: 1px solid var(--sable-line); border-radius: 12px; min-height: 120px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .cal-day.today { border-color: var(--ink); box-shadow: inset 0 3px 0 var(--ocre); }
-.cal-day.out { opacity: 0.5; }
+.cal-day.out { color: var(--ink-muted); background: var(--sable); }
 .cal-date { font-size: 12px; color: var(--ink-muted); text-transform: capitalize; }
 .cal-chip { display: block; text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--sable-line); border-left: 4px solid var(--success); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; line-height: 1.35; }
 .cal-chip:hover { border-color: var(--ink); }
@@ -902,7 +902,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .ctl-kpis em { font-style: normal; font-size: 8.5pt; color: #5b6470; }
 .control-paper table.data { font-size: 9pt; }
 .ctl-anomalies { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-.ctl-explain { color: #8a929c; font-size: 9pt; margin-top: 2px; }
+.ctl-explain { color: #5c5348; font-size: 9pt; margin-top: 2px; }
 @media (max-width: 720px) { .ctl-kpis { grid-template-columns: repeat(2, 1fr); } }
 @media print { .ctl-kpis { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); } .control-paper a { color: inherit; text-decoration: none; } }
 .ct-blocked { opacity: 0.45; pointer-events: none; }
@@ -1174,3 +1174,33 @@ body:has(.modal-back) .copilot-fab { display: none; }
 .m-cards.m-only { display: none; }
 @media (max-width: 760px) { .m-cards.m-only { display: flex; } }
 @media print { .m-cards.m-only { display: none !important; } }
+
+/* Sous-rubriques (Dépenses : Toutes, Carburant, Amendes). */
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.subtabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--sable-line); border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; }
+.subtabs a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* « Ajouter plus de détails » (nouveau véhicule). */
+.more-details { border: 1px solid var(--sable-line); border-radius: var(--radius-sm); padding: 0 var(--space-3); }
+.more-details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.more-details[open] { padding-bottom: var(--space-3); }
+
+/* Paramètres en rubriques : colonne à gauche sur ordinateur, liste en haut sur téléphone. */
+.settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.settings-nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 72px; }
+.settings-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--ink); font-weight: 600; text-decoration: none; }
+.settings-nav a:hover { background: rgba(31, 26, 20, 0.06); }
+.settings-nav a.on { background: var(--ink); color: #fff; }
+.settings-body { max-width: 760px; }
+@media (max-width: 760px) {
+  .settings-layout { grid-template-columns: 1fr; gap: var(--space-4); }
+  .settings-nav { position: static; background: #fff; border: 1px solid var(--sable-line); border-radius: var(--radius-md); padding: 4px; }
+}
+.badge-rented { background: var(--ocre-text); color: #fff; }
+
+/* Tarifs : colonne Catégorie fixe quand le tableau défile. */
+.rates-table table th:first-child, .rates-table table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-card); box-shadow: 2px 0 0 var(--sable-line); }
+/* Tablette : indicateurs en 2 × 2. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

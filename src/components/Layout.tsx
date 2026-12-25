@@ -205,7 +205,7 @@ export function Layout() {
         {tabs.length > 1 && (
           <nav ref={subnavRef} className="subnav no-print" data-more={subMore || undefined} onScroll={checkSubnav} aria-label={`Rubriques ${current.label}`}>
             {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} end={tabs.some((o) => o.to !== t.to && o.to.startsWith(t.to + '/'))} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+              <NavLink key={t.to} to={t.to} end={tabs.some((o) => o.to !== t.to && o.to.startsWith(t.to + '/'))} className={({ isActive }) => (isActive || t.match?.some((m) => pathname === m || pathname.startsWith(m + '/')) ? 'active' : undefined)}>
                 {t.label}
                 {badge(t.badge)}
               </NavLink>

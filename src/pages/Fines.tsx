@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { ExpenseTabs } from '../components/ExpenseTabs';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { invoiceFees } from '../data/services';
@@ -28,6 +29,7 @@ export function Fines() {
 
   return (
     <>
+      <ExpenseTabs />
       <header className="page-head">
         <div>
           <h1>Amendes</h1>

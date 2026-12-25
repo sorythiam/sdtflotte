@@ -257,6 +257,7 @@ function App() {
         <Route path="equipe" element={<Team />} />
         <Route path="journal" element={<AuditLog />} />
         <Route path="parametres" element={<Settings />} />
+        <Route path="parametres/:rubrique" element={<Settings />} />
         <Route path="rapports" element={<Reports />} />
         <Route path="alertes" element={<Navigate to="/" replace />} />
         <Route path="demandes" element={<BookingRequests />} />

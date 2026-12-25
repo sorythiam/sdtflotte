@@ -66,7 +66,7 @@ export function DeparturePlanning() {
         <div className="row">
           <div className="tabs" role="group" aria-label="Période">
             {([[1, 'Semaine'], [2, '2 semaines'], [4, '4 semaines']] as const).map(([w, l]) => (
-              <button key={w} type="button" aria-selected={weeks === w} onClick={() => setWeeks(w)}>{l}</button>
+              <button key={w} type="button" aria-pressed={weeks === w} onClick={() => setWeeks(w)}>{l}</button>
             ))}
           </div>
           <button className="btn btn-sm" aria-label="Période précédente" onClick={() => setOffset(offset - weeks)}>‹</button>

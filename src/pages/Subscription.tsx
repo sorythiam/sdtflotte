@@ -148,8 +148,8 @@ export function Subscription() {
               <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                 <legend className="small" style={{ fontWeight: 600, marginBottom: 6 }}>Paiement</legend>
                 <div className="tabs">
-                  <button type="button" aria-selected={billing === 'annuel'} onClick={() => setBilling('annuel')}>Annuel</button>
-                  <button type="button" aria-selected={billing === 'mensuel'} onClick={() => setBilling('mensuel')}>Mensuel (+20 %)</button>
+                  <button type="button" aria-pressed={billing === 'annuel'} onClick={() => setBilling('annuel')}>Annuel</button>
+                  <button type="button" aria-pressed={billing === 'mensuel'} onClick={() => setBilling('mensuel')}>Mensuel (+20 %)</button>
                 </div>
               </fieldset>
             </div>
@@ -425,8 +425,8 @@ function VtcModuleCard() {
       {can() && (
         <div className="stack">
           <div className="tabs" role="group" aria-label="Durée du module">
-            <button type="button" aria-selected={billing === 'mensuel'} onClick={() => setBilling('mensuel')}>1 mois</button>
-            <button type="button" aria-selected={billing === 'annuel'} onClick={() => setBilling('annuel')}>1 an</button>
+            <button type="button" aria-pressed={billing === 'mensuel'} onClick={() => setBilling('mensuel')}>1 mois</button>
+            <button type="button" aria-pressed={billing === 'annuel'} onClick={() => setBilling('annuel')}>1 an</button>
           </div>
           <span className="small">
             {money(q.amountHt)} HT{q.vat ? ` + TVA ${q.vatRate} % : ${money(q.vat)}` : ''} = <strong>{money(q.amountTtc)}</strong> · du {dateLong(q.periodStart)} au {dateLong(q.periodEnd)}

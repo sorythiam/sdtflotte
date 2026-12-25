@@ -5,7 +5,7 @@ import { useBilling } from '../state/useBilling';
 import { useState, type FormEvent } from 'react';
 import { ImportDialog } from '../components/ImportDialog';
 import { Empty, ErrorBox, Modal, ScoreBadge } from '../components/ui';
-import { money } from '../domain/format';
+import { money, pluriel } from '../domain/format';
 import { emptyClient, legalLine, normalizeClient, taxIdLabel, validateClient, type ClientInput } from '../domain/clients';
 import type { ClientKind, ClientScore } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -31,7 +31,7 @@ export function Clients() {
       <header className="page-head">
         <div>
           <h1>Clients</h1>
-          <p className="muted small">{data.clients.length} client(s)</p>
+          <p className="muted small">{pluriel(data.clients.length, 'client')}</p>
         </div>
         {editable && (
           <div className="row">
@@ -146,7 +146,7 @@ export function ClientForm({ id, onClose }: { id: string; onClose: () => void })
       <form className="stack" onSubmit={submit} noValidate>
         <div className="tabs" role="radiogroup" aria-label="Type de client">
           {(['particulier', 'entreprise'] as ClientKind[]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={f.kind === k} aria-selected={f.kind === k} onClick={() => set('kind', k)}>
+            <button key={k} type="button" role="radio" aria-checked={f.kind === k} onClick={() => set('kind', k)}>
               {k === 'particulier' ? 'Particulier' : 'Entreprise'}
             </button>
           ))}
