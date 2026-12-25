@@ -1,8 +1,10 @@
-import { lazy, StrictMode, Suspense, useEffect } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { inject } from '@vercel/analytics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Login } from './pages/Login';
+import { Trial, trialRedirectTarget } from './pages/Trial';
+import { hasNewSpace } from './lib/newSpace';
 import { Landing } from './pages/Landing';
 import { NewPassword } from './pages/NewPassword';
 import { VtcGate } from './components/VtcGate';
@@ -115,6 +117,7 @@ const FineProof = lazy(() => pages.FineProof().then((m) => ({ default: m.FinePro
 const ComplaintPaper = lazy(() => pages.ComplaintPaper().then((m) => ({ default: m.ComplaintPaper })));
 // Coquille de l'application chargée après connexion : la page d'accueil et le formulaire d'essai n'en ont pas besoin.
 const Layout = lazy(() => pages.Layout().then((m) => ({ default: m.Layout })));
+const Welcome = lazy(() => import('./pages/Welcome').then((m) => ({ default: m.Welcome })));
 const Dashboard = lazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
 const StaffConsole = lazy(() => pages.StaffConsole().then((m) => ({ default: m.StaffConsole })));
 const Carbon = lazy(() => pages.Carbon().then((m) => ({ default: m.Carbon })));
@@ -162,6 +165,7 @@ const Loading = () => <div className="page-loading" role="status" aria-label="Ch
 function App() {
   const { session, staffEmail } = useData();
   const { pathname } = useLocation();
+  const [, setWelcomeDone] = useState(0);
   // Page publique de réservation : accessible sans compte.
   const pub = pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i);
   usePrefetchPages(!!session);
@@ -182,10 +186,18 @@ function App() {
   if (!session) {
     // yoonfleet.com : la page d'accueil, sauf pour qui vient se connecter, s'inscrire ou rejoindre une équipe.
     const q = new URLSearchParams(window.location.search);
+    // Parcours d'essai : /essai, /essai/coordonnees, /essai/email ; lien de confirmation expiré (#error=…).
+    if (/^\/essai(\/|$)/.test(pathname) || /error_code=/.test(window.location.hash)) return <Trial />;
+    // Anciens liens /?essai=1 (publicités, e-mails) : vers /essai, en gardant les paramètres de campagne.
+    if (q.has('essai')) return <Navigate to={trialRedirectTarget(window.location.search)} replace />;
     const wantsForm = ['connexion', 'essai', 'invitation', 'email', 'oubli'].some((k) => q.has(k)) || window.location.hash.includes('access_token');
     // /vtc : la page d'accueil sur la section VTC pour un visiteur ; connecté, c'est la page VTC de l'application.
     if ((pathname === '/' || /^\/vtc\/?$/.test(pathname)) && !wantsForm) return <Landing />;
     return <Login />;
+  }
+  // Espace tout juste créé : écran d'accueil, une fois.
+  if (hasNewSpace() && session.role !== 'employe') {
+    return <Suspense fallback={<Loading />}><Welcome onDone={() => setWelcomeDone((n) => n + 1)} /></Suspense>;
   }
   const interne = session.org.fleetMode === 'interne';
   const home = interne ? <FleetHome /> : <Dashboard />;

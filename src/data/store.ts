@@ -4,7 +4,7 @@ import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import type { BillingSettings } from '../domain/billing';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { ContractSettings } from '../domain/contract';
-import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName, Tables } from '../domain/types';
+import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName, Tables, Activite } from '../domain/types';
 import type { BillingItem, SubscriptionPayment } from '../domain/saas';
 import type { DepositMethod, PortalClient, PortalInfo } from '../domain/portal';
 import type { FollowStatus, SignupRow } from '../domain/platform';
@@ -20,6 +20,13 @@ export interface SignupContact {
   currency?: string; // XOF, XAF, GNF ou MRU
   waOptin?: boolean; // accepte les messages WhatsApp de Yoon Fleet
   fleetMode?: FleetMode; // loueur ou flotte interne
+  activite?: Activite; // activité choisie à l'inscription
+}
+
+/** Devise : encore modifiable (aucun montant saisi) ? tarifs d'exemple déjà modifiés ? */
+export interface CurrencyStatus {
+  locked: boolean;
+  ratesModified: boolean;
 }
 
 export interface SessionInfo {
@@ -46,6 +53,10 @@ export interface Store {
   signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<{ confirmation: boolean }>;
   /** Renvoie l'e-mail de confirmation d'inscription. */
   resendConfirmation(email: string): Promise<void>;
+  /** État de la devise (lot 3). */
+  currencyStatus(): Promise<CurrencyStatus>;
+  /** Change la devise tant qu'aucun montant n'existe ; `confirm` remplace des tarifs déjà modifiés. Erreur « TARIFS_MODIFIES » sinon. */
+  changeCurrency(currency: string, confirm: boolean): Promise<void>;
   signOut(): Promise<void>;
   list<T extends TableName>(table: T): Promise<Row<T>[]>;
   insert<T extends TableName>(table: T, row: NewRow<T>): Promise<Row<T>>;

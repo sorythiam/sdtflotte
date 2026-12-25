@@ -1,5 +1,6 @@
 import type { AiRequest, AiResponse } from '../domain/ai';
 import { startAdTracking, trackSignup } from '../lib/tracking';
+import { markNewSpace } from '../lib/newSpace';
 import type { FleetMode } from '../domain/fleetInterne';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
@@ -8,7 +9,7 @@ import { defaultDailyDigest } from '../domain/alerts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName } from '../domain/types';
 import type { BillingItem, SubscriptionPayment } from '../domain/saas';
-import type { NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store } from './store';
+import type { NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store, CurrencyStatus } from './store';
 import type { FollowStatus, SignupRow } from '../domain/platform';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { DepositMethod, PortalClient, PortalInfo } from '../domain/portal';
@@ -103,7 +104,7 @@ export class SupabaseStore implements Store {
         const { data: joined, error: e1 } = await this.sb.rpc('accept_invitations');
         if (e1) throw friendly(e1);
         if (!joined) {
-          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string; wa_optin?: boolean; fleet_mode?: string };
+          const meta = user.user_metadata as { org_name?: string; country?: string; currency?: string; contact_name?: string; contact_phone?: string; source?: string; wa_optin?: boolean; fleet_mode?: string; activite?: string };
           if (!meta?.org_name) return null;
           const { error: e2 } = await this.sb.rpc('create_organization', {
             p_name: meta.org_name, p_country: meta.country ?? 'SN', p_currency: meta.currency ?? currencyForCountry(meta.country ?? 'SN'),
@@ -115,6 +116,9 @@ export class SupabaseStore implements Store {
           // Accord WhatsApp coché à l'inscription : sans effet bloquant si l'enregistrement échoue.
           if (meta.wa_optin) await this.sb.rpc('set_whatsapp_optin', { p_optin: true }).then(() => undefined, () => undefined);
           if (meta.fleet_mode === 'interne') await this.sb.rpc('set_fleet_mode', { p_mode: 'interne' }).then(() => undefined, () => undefined);
+          // Activité choisie : sans effet bloquant (la colonne arrive avec la migration 046).
+          if (meta.activite) await this.sb.rpc('set_org_activite', { p_activite: meta.activite }).then(() => undefined, () => undefined);
+          markNewSpace();
         }
       } finally {
         this.creatingOrg = false;
@@ -139,6 +143,7 @@ export class SupabaseStore implements Store {
       bookingSlug: (o.booking_slug as string) ?? null,
       bookingEnabled: !!o.booking_enabled,
       fleetMode: o.fleet_mode === 'interne' ? 'interne' : 'location',
+      activite: (o.activite as Organization['activite']) ?? null,
     };
     const mm = m as { role: Role; daily_digest: boolean | null; unit_id?: string | null; display_name?: string | null };
     return { userId: user.id, userEmail: user.email ?? '', role: mm.role, org, dailyDigest: mm.daily_digest ?? defaultDailyDigest(mm.role), unitId: mm.unit_id ?? null, displayName: mm.display_name ?? null };
@@ -151,7 +156,7 @@ export class SupabaseStore implements Store {
 
   async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<{ confirmation: boolean }> {
     const meta = orgName
-      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true, fleet_mode: contact.fleetMode ?? 'location' } : {}) }
+      ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true, fleet_mode: contact.activite === 'interne' ? 'interne' : contact.fleetMode ?? 'location', activite: contact.activite ?? undefined } : {}) }
       : {};
     const { data, error } = await this.sb.auth.signUp({
       email,
@@ -162,6 +167,22 @@ export class SupabaseStore implements Store {
     // Avec confirmation par e-mail : pas encore de session, l'entreprise sera créée à la première connexion.
     // Sans confirmation : session() crée l'entreprise à partir des métadonnées.
     return { confirmation: !data.session };
+  }
+
+  async currencyStatus(): Promise<CurrencyStatus> {
+    const { data, error } = await this.sb.rpc('currency_change_status');
+    // Avant la migration 046 : la devise reste fixée, comme avant.
+    if (error) return { locked: true, ratesModified: false };
+    const d = data as { locked?: boolean; ratesModified?: boolean };
+    return { locked: d.locked !== false, ratesModified: d.ratesModified === true };
+  }
+
+  async changeCurrency(currency: string, confirm: boolean): Promise<void> {
+    const { error } = await this.sb.rpc('change_currency', { p_currency: currency, p_confirm: confirm });
+    if (error) {
+      if (error.message.includes('TARIFS_MODIFIES')) throw new Error('TARIFS_MODIFIES');
+      throw friendly(error);
+    }
   }
 
   async resendConfirmation(email: string): Promise<void> {

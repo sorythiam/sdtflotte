@@ -14,6 +14,8 @@ import { PlatformDashboard } from './PlatformDashboard';
 type View = 'appeler' | 'whatsapp' | 'essais' | 'tous';
 
 /** Console de l'équipe Yoon Fleet : qui s'est inscrit, qui appeler, où en est chacun. */
+const ACTIVITY_LABEL: Record<string, string> = { location: 'Location', vtc: 'VTC', tourisme: 'Tourisme', interne: 'Flotte d’entreprise' };
+
 export function PlatformConsole() {
   const { store, session, staffEmail, now, toast } = useData();
   const [staff, setStaff] = useState<boolean | null>(null);
@@ -161,7 +163,7 @@ export function PlatformConsole() {
                       <td>
                         <strong>{r.name}</strong>
                         <br />
-                        <span className="small muted">{r.country} · {CURRENCIES[toCurrencyCode(r.currency)].label} · {sourceLabel(r.signupSource)}</span>
+                        <span className="small muted">{r.country} · {CURRENCIES[toCurrencyCode(r.currency)].label} · {sourceLabel(r.signupSource)}{r.activite ? ` · ${ACTIVITY_LABEL[r.activite]}` : ''}</span>
                       </td>
                       <td>
                         {r.contactName ?? '—'}

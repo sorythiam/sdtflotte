@@ -109,9 +109,11 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
   const { data, store, refresh, toast, session } = useData();
   const existing = data.vehicles.find((v) => v.id === id);
   const categories = data.rates.map((r) => r.category);
+  const prefill = new URLSearchParams(id === 'nouveau' ? window.location.search : '');
   const [f, setF] = useState<Omit<Vehicle, 'id'>>(
     existing ?? {
-      plate: '', brand: '', model: '', year: new Date().getFullYear(), category: categories[0] ?? '', fuel: 'diesel',
+      // Premier véhicule saisi sur l'écran « Votre espace est prêt » : plaque, marque et modèle préremplis.
+      plate: prefill.get('plaque') ?? '', brand: prefill.get('marque') ?? '', model: prefill.get('modele') ?? '', year: new Date().getFullYear(), category: categories[0] ?? '', fuel: 'diesel',
       mileage: 0, outOfService: false, insuranceExpiry: null, inspectionExpiry: null, vignetteExpiry: null,
     },
   );

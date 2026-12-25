@@ -25,7 +25,11 @@ export interface Organization {
   bookingEnabled?: boolean;
   /** « location » (loueur) ou « interne » (flotte d'entreprise mise à disposition des employés). */
   fleetMode?: import('./fleetInterne').FleetMode;
+  /** Activité choisie à l'inscription (accueil personnalisé). */
+  activite?: Activite | null;
 }
+
+export type Activite = 'location' | 'vtc' | 'tourisme' | 'interne';
 
 export type VehicleStatus = 'disponible' | 'loue' | 'maintenance' | 'hors_service';
 export type Fuel = 'essence' | 'diesel' | 'hybride' | 'electrique';

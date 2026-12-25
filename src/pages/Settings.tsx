@@ -2,7 +2,9 @@ import { BillingSettingsForm } from '../components/BillingSettingsForm';
 import { BookingSettingsForm } from '../components/BookingSettingsForm';
 import { ContractSettingsForm } from '../components/ContractSettingsForm';
 import { LogoCard } from '../components/LogoCard';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CURRENCIES, toCurrencyCode, type CurrencyCode } from '../domain/currency';
+import type { CurrencyStatus } from '../data/store';
 import { Link } from 'react-router-dom';
 import { subscriptionStatus, subStateLabel } from '../domain/saas';
 import { ErrorBox, roleLabel } from '../components/ui';
@@ -143,6 +145,7 @@ export function Settings() {
                 <span className="hint">Seul un administrateur peut modifier l’entreprise.</span>
               )}
             </form>
+            <CurrencyCard />
           </section>
 
           <section className="card" aria-labelledby="metier">
@@ -224,5 +227,77 @@ export function Settings() {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Devise de l'entreprise : modifiable jusqu'à la première opération avec un montant (ces montants ne
+ * seraient pas convertis). Le changement remplace la grille de tarifs d'exemple par celle de la nouvelle devise.
+ */
+function CurrencyCard() {
+  const { session, store, setSession, refresh, toast, can } = useData();
+  const [status, setStatus] = useState<CurrencyStatus | null>(null);
+  const cur = toCurrencyCode(session?.org.currency);
+  const [choice, setChoice] = useState<CurrencyCode>(cur);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    store.currencyStatus().then((s) => live && setStatus(s), () => live && setStatus({ locked: true, ratesModified: false }));
+    return () => {
+      live = false;
+    };
+  }, [store, cur]);
+  const info = CURRENCIES[cur];
+
+  async function apply(confirm: boolean) {
+    setError(null);
+    setBusy(true);
+    try {
+      await store.changeCurrency(choice, confirm);
+      setConfirming(false);
+      setSession(await store.session());
+      await refresh();
+      toast(`Devise changée : ${CURRENCIES[choice].name}. Les tarifs d’exemple ont été remis dans cette devise.`);
+    } catch (e) {
+      if ((e as Error).message === 'TARIFS_MODIFIES') setConfirming(true);
+      else setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!status) return null;
+  return (
+    <div className="stack" style={{ borderTop: '1px solid var(--sable-line)', paddingTop: 'var(--space-4)' }}>
+      <p style={{ margin: 0 }}>
+        <strong>Devise : {info.label}</strong> ({info.name.replace(/ \(.*\)$/, '')}).{' '}
+        <span className="muted">{status.locked ? 'Devise fixée depuis votre première opération.' : 'Modifiable jusqu’à votre première opération.'}</span>
+      </p>
+      {!status.locked && can() && (
+        <>
+          <div className="row" style={{ alignItems: 'flex-end' }}>
+            <label className="field" style={{ flex: 1 }}>
+              Nouvelle devise
+              <select value={choice} onChange={(e) => { setChoice(e.target.value as CurrencyCode); setConfirming(false); }}>
+                {Object.values(CURRENCIES).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
+            </label>
+            {!confirming && <button type="button" className="btn" disabled={busy || choice === cur} onClick={() => void apply(false)}>{busy ? 'Un instant…' : 'Changer la devise'}</button>}
+          </div>
+          {confirming && (
+            <div className="notice stack" role="alert">
+              <span>Vos tarifs seront remplacés par des tarifs d’exemple, dans la nouvelle devise.</span>
+              <div className="row">
+                <button type="button" className="btn btn-dark" disabled={busy} onClick={() => void apply(true)}>{busy ? 'Un instant…' : 'Remplacer mes tarifs et changer'}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>Annuler</button>
+              </div>
+            </div>
+          )}
+          <ErrorBox error={error} />
+        </>
+      )}
+    </div>
   );
 }

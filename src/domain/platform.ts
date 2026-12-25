@@ -13,6 +13,8 @@ export const FOLLOW_LABEL: Record<FollowStatus, string> = {
 
 export interface SignupRow {
   orgId: string;
+  activite?: import('./types').Activite | null;
+  fleetMode?: string | null;
   name: string;
   country: string;
   currency?: string; // XOF, XAF, GNF, MRU

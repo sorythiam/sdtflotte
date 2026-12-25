@@ -132,6 +132,13 @@ const FEATURES: { id: string; title: string; items: [string, string][] }[] = [
   ] },
 ];
 
+const START: { activite: string; label: string }[] = [
+  { activite: 'location', label: 'Location de véhicules' },
+  { activite: 'vtc', label: 'Véhicules VTC' },
+  { activite: 'tourisme', label: 'Tourisme, excursions et navettes' },
+  { activite: 'interne', label: 'Flotte d’entreprise' },
+];
+
 const USES: { id: string; title: string; text: string; href: string }[] = [
   { id: 'u-carburant', title: 'Arrêter les pertes de carburant', text: 'Un plein plus gros que le réservoir, deux pleins le même jour, des kilomètres roulés sans mission : Yoon Fleet le signale et l’explique.', href: '#f-controle' },
   { id: 'u-nonretour', title: 'Ne plus subir les non-retours', text: 'Dossier client vérifié avant la remise des clés, alertes à 1 h, 6 h et 24 h de retard, dossier de plainte prêt à imprimer.', href: '#fonctions' },
@@ -164,10 +171,13 @@ export function Landing() {
     } catch {
       /* navigation privée */
     }
-    startAdTracking();
+    // Balises publicitaires chargées après l'affichage, pour ne pas ralentir la page.
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(() => startAdTracking());
+    else window.setTimeout(startAdTracking, 1500);
   }, []);
 
-  const trial = '/?essai=1';
+  const trial = '/essai';
   const login = '/?connexion=1';
   // Message WhatsApp prérempli selon la section d'où vient la personne.
   const waFor = (activity: string) => (SUPPORT ? `https://wa.me/${SUPPORT}?text=${encodeURIComponent(`Bonjour, je voudrais en savoir plus sur Yoon Fleet pour ${activity}.`)}` : null);
@@ -184,10 +194,18 @@ export function Landing() {
             <h1>Votre flotte, sur la bonne route.</h1>
             <p className="lp-lead">Chaque véhicule réservé, encaissé et suivi depuis votre téléphone, sans cahier ni Excel.</p>
             <div className="lp-cta">
-              <a href={trial} onClick={() => trackTrialClick('haut de page')} className="btn btn-primary">Essai gratuit {TRIAL_DAYS} jours</a>
-              {wa && <a href={wa} className="btn" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a>}
+              <a href={trial} onClick={() => trackTrialClick('haut de page')} className="btn btn-primary">Essayer gratuitement {TRIAL_DAYS} jours</a>
             </div>
             <p className="lp-small">Sans carte bancaire. Un conseiller vous appelle pour configurer votre espace avec vous.</p>
+            <nav className="lp-start" aria-label="Commencer par votre activité">
+              <p>Ou commencez par votre activité</p>
+              <ul>
+                {START.map((s) => (
+                  <li key={s.activite}><a href={`/essai?activite=${s.activite}`} onClick={() => trackTrialClick(`activité ${s.activite}`)}>{s.label}<span aria-hidden="true">→</span></a></li>
+                ))}
+              </ul>
+              {wa && <a href={wa} className="lp-start-wa" target="_blank" rel="noreferrer">Une question ? Écrivez-nous sur WhatsApp</a>}
+            </nav>
           </div>
           <figure className="lp-shots">
             <img className="lp-shot-desk" src="/landing/tableau-de-bord-1280.webp" srcSet="/landing/tableau-de-bord-640.webp 640w, /landing/tableau-de-bord-800.webp 800w, /landing/tableau-de-bord-1280.webp 1280w" sizes="(max-width: 900px) 92vw, 560px" fetchPriority="high" decoding="async" alt="Tableau de bord Yoon Fleet : véhicules disponibles, en location, retours du jour et encaissements" width="1280" height="800" />
@@ -220,7 +238,7 @@ export function Landing() {
           sub="Yango, Heetch ou Uber : chaque véhicule confié à un chauffeur, avec son versement du jour, son reçu et son solde."
           pains={VTC_PAINS}
           cta="Essayer avec mes chauffeurs"
-          trial={trial}
+          trial="/essai?activite=vtc"
           wa={waFor('mon activité VTC')}
         />
 
@@ -232,7 +250,7 @@ export function Landing() {
           sub="Vos véhicules ne se louent pas, ils servent à vos équipes : demandes validées, carnet de bord tenu, coûts suivis par service et par projet."
           pains={COMPANY_PAINS}
           cta="Essayer pour mon entreprise"
-          trial="/?essai=1&mode=entreprise"
+          trial="/essai?activite=interne"
           wa={waFor('mon entreprise')}
         />
 
@@ -244,7 +262,7 @@ export function Landing() {
           sub="Plusieurs clients, d’un ou de plusieurs hôtels, dans le même véhicule : chacun paie sa place, Yoon Fleet s’occupe du reste."
           pains={TOURISM_PAINS}
           cta="Essayer avec mes excursions"
-          trial={trial}
+          trial="/essai?activite=tourisme"
           wa={waFor('mon agence de tourisme')}
         />
 
@@ -441,7 +459,7 @@ function TopNav({ trial, login }: { trial: string; login: string }) {
       </nav>
       <div className="lp-nav-cta">
         <a href={login} className="lp-link lp-login">Se connecter</a>
-        <a href={trial} onClick={() => trackTrialClick('menu')} className="btn btn-primary btn-sm">Essai gratuit</a>
+        <a href={trial} onClick={() => trackTrialClick('menu')} className="btn btn-sm lp-nav-trial">Essai gratuit</a>
         <button type="button" className="lp-burger" aria-label={drawer ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={drawer} aria-controls="lp-drawer" onClick={() => setDrawer(!drawer)}>
           <span /><span /><span />
         </button>

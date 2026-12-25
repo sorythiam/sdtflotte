@@ -156,10 +156,10 @@ test('console Yoon Fleet : inscriptions à appeler et suivi', async ({ page }) =
   check();
 });
 
-test('la page d’accueil mène à l’inscription, qui demande le nom et le WhatsApp du gérant', async ({ page }) => {
+test('la page d’accueil mène au parcours d’essai, en gardant la campagne', async ({ page }) => {
   const check = failOnErrors(page);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto('/?utm_source=facebook&utm_campaign=lancement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre flotte, sur la bonne route.');
   await expect(page.getByText('Pour les agences de location, les propriétaires de VTC, les entreprises et ONG, et les agences de tourisme.')).toBeVisible();
@@ -167,40 +167,98 @@ test('la page d’accueil mène à l’inscription, qui demande le nom et le Wha
   await expect(page.locator('#tourisme .lp-card')).toHaveCount(4);
   await expect(page.locator('#vtc .lp-card')).toHaveCount(4);
   await expect(page.locator('#entreprises .lp-card')).toHaveCount(4);
-  await expect(page.locator('#entreprises').getByRole('link', { name: 'Essayer pour mon entreprise' })).toHaveAttribute('href', '/?essai=1&mode=entreprise');
+  await expect(page.locator('#entreprises').getByRole('link', { name: 'Essayer pour mon entreprise' })).toHaveAttribute('href', '/essai?activite=interne');
+  await expect(page.locator('.lp-start li a')).toHaveCount(4);
+  await expect(page.getByText('Saisie par photo ou vocal')).toHaveCount(0);
   await page.goto('/vtc');
   await expect(page.getByRole('heading', { name: 'Vos chauffeurs versent, vous le voyez.' })).toBeInViewport();
   await page.goto('/tourisme');
   await expect(page.getByRole('heading', { name: 'Vos excursions et navettes, remplies et facturées.' })).toBeInViewport();
   await page.goto('/?utm_source=facebook&utm_campaign=lancement');
-  await page.getByRole('link', { name: 'Essai gratuit 20 jours' }).click();
-  await expect(page.getByRole('tab', { name: 'Essai gratuit 20 jours' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByLabel('Numéro WhatsApp')).toBeVisible();
-  await expect(page.getByLabel('Votre nom')).toBeVisible();
+  await page.getByRole('link', { name: 'Essayer gratuitement 20 jours' }).click();
+  await expect(page).toHaveURL(/\/essai$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Essai gratuit, votre activité');
   expect(await page.evaluate(() => sessionStorage.getItem('yoonfleet-utm'))).toBe('facebook|lancement');
+  // Ancien lien des publicités : redirigé, campagne gardée, activité « entreprise » reprise.
+  await page.goto('/?essai=1&mode=entreprise&utm_source=meta&utm_campaign=noel');
+  await expect(page).toHaveURL(/\/essai\?(?=.*utm_source=meta)(?=.*activite=interne)/);
+  await expect(page.getByRole('radio', { name: /Flotte d’entreprise/ })).toBeChecked();
   check();
 });
 
-test('un loueur guinéen choisit le franc guinéen : abonnement en GNF, réglé avec le conseiller', async ({ page }) => {
+test('parcours d’essai : erreurs sous chaque champ, retour sans perte, indicatif du pays', async ({ page }) => {
   const check = failOnErrors(page);
-  await page.goto('/?essai=1');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.getByRole('tab', { name: 'Essai gratuit 20 jours' }).click();
-  await page.getByLabel('Nom de votre entreprise').fill('Conakry Auto');
-  await page.getByLabel('Pays').selectOption('GN');
-  await expect(page.getByLabel('Devise')).toHaveValue('GNF');
-  await page.getByLabel('Votre nom').fill('Mamadou Bah');
-  await page.getByLabel('Numéro WhatsApp').fill('622 45 67 89');
-  await page.locator('input[type=email]').fill('mamadou@conakryauto.gn');
-  await page.locator('input[type=text], input[type=password]').last().fill('motdepasse');
+  await page.goto('/essai');
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto('/essai?activite=vtc');
+  await expect(page.getByRole('radio', { name: /Véhicules VTC/ })).toBeChecked();
+  await expect(page.getByText(/Module Chauffeurs VTC compris pendant l’essai, puis 25 000 FCFA HT par mois/)).toBeVisible();
+  // Pays inconnu : jamais le Sénégal d'office.
+  await expect(page.getByLabel('Pays')).toHaveValue('');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByText('Choisissez votre pays.')).toBeVisible();
+  await page.getByLabel('Pays').selectOption('CI');
+  await expect(page.getByText(/Vos tarifs, contrats et factures seront en Franc CFA d’Afrique de l’Ouest/)).toBeVisible();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page).toHaveURL(/\/essai\/coordonnees/);
+  await expect(page.getByText('+225')).toBeVisible();
   await page.getByRole('button', { name: 'Créer mon espace' }).click();
+  await expect(page.getByText('Indiquez le nom de votre entreprise.')).toBeVisible();
+  await expect(page.getByText('Ce numéro semble incomplet. Vérifiez les chiffres.')).toBeVisible();
+  await expect(page.getByText('Écrivez l’adresse en entier, par exemple nom@gmail.com.')).toBeVisible();
+  await expect(page.getByText('Il manque des caractères : 8 au minimum.')).toBeVisible();
+  await expect(page.getByLabel('Nom de votre entreprise')).toBeFocused();
+  await page.getByLabel('Nom de votre entreprise').fill('Abidjan Drive');
+  await page.getByRole('textbox', { name: /Numéro WhatsApp/ }).fill('07 01 02 03 04');
+  // Bouton retour du téléphone : l'étape 1 revient avec le choix, puis la saisie est toujours là.
+  await page.goBack();
+  await expect(page.getByLabel('Pays')).toHaveValue('CI');
+  await page.goForward();
+  await expect(page.getByLabel('Nom de votre entreprise')).toHaveValue('Abidjan Drive');
+  await expect(page.getByRole('textbox', { name: /Numéro WhatsApp/ })).toHaveValue('07 01 02 03 04');
+  await page.getByLabel('E-mail').fill('awa@abidjandrive.ci');
+  await page.getByLabel('Mot de passe').fill('motdepasse');
+  await page.getByRole('button', { name: 'Afficher' }).click();
+  await expect(page.getByLabel('Mot de passe')).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Créer mon espace' }).click();
+  // Démo, sans confirmation par e-mail : l'espace créé s'ouvre directement.
+  await expect(page.getByRole('heading', { name: 'Votre espace est prêt' })).toBeVisible();
+  await expect(page.getByText(/Module Chauffeurs VTC compris pendant l’essai/)).toBeVisible();
+  await page.getByLabel('Immatriculation').fill('ab-123-cd');
+  await page.getByLabel('Marque').fill('Toyota');
+  await page.getByLabel('Modèle').fill('Corolla');
+  await page.getByRole('button', { name: 'Ajouter ce véhicule' }).click();
+  await expect(page).toHaveURL(/\/vehicules\?v=nouveau/);
+  await expect(page.getByLabel('Immatriculation')).toHaveValue('AB-123-CD');
+  await expect(page.getByLabel('Marque')).toHaveValue('Toyota');
+  await expect(page.getByLabel('Kilométrage', { exact: true })).toBeVisible();
+  check();
+});
+
+test('un loueur guinéen : devise déduite du pays, abonnement en GNF, réglé avec le conseiller', async ({ page }) => {
+  const check = failOnErrors(page);
+  await page.goto('/essai');
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto('/essai?activite=location');
+  await page.getByLabel('Pays').selectOption('GN');
+  await expect(page.getByText(/seront en Franc guinéen \(GNF\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByLabel('Nom de votre entreprise').fill('Conakry Auto');
+  await page.getByRole('textbox', { name: /Numéro WhatsApp/ }).fill('622 45 67 89');
+  await page.getByLabel('E-mail').fill('mamadou@conakryauto.gn');
+  await page.getByLabel('Mot de passe').fill('motdepasse');
+  await page.getByRole('button', { name: 'Créer mon espace' }).click();
+  await page.getByRole('button', { name: 'Plus tard, voir mon espace' }).click();
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.goto('/abonnement');
   await expect(page.getByText(/360.000.GNF HT \/ véhicule \/ an/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Envoyer une demande d’activation' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Payer/ })).toHaveCount(0);
   await expect(page.getByText(/FCFA/)).toHaveCount(0);
+  // Lot 3 : devise affichée dans Paramètres ; l'espace de démo a déjà des opérations, elle est donc fixée.
+  await page.goto('/parametres');
+  await expect(page.getByText('Devise : GNF')).toBeVisible();
+  await expect(page.getByText('Devise fixée depuis votre première opération.')).toBeVisible();
   check();
 });
 

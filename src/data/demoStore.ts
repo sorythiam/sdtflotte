@@ -3,7 +3,7 @@ import { seatPrice, validateSeatRequest, type PublicDepartures, type SeatRequest
 import type { AiRequest, AiResponse } from '../domain/ai';
 import { demoAssist } from '../domain/aiDemo';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
-import { currencyForCountry } from '../domain/currency';
+import { currencyForCountry, toCurrencyCode } from '../domain/currency';
 import { categoryPhotos } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
 import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName, Tables } from '../domain/types';
@@ -13,7 +13,7 @@ import { depositTarget, validateDeclaration, validatePortalForm, type DepositMet
 import { billingSettings as orgBilling, paidOn } from '../domain/billing';
 import { normalizeFlight } from '../domain/flight';
 import { invoicePrefix, nextInvoiceNumber, type Invoice } from '../domain/billing';
-import type { NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store } from './store';
+import type { CurrencyStatus, NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store } from './store';
 import type { FollowStatus, SignupRow } from '../domain/platform';
 import {
   availableByCategory, SLUG_RE, validateBookingRequest,
@@ -236,13 +236,26 @@ export class DemoStore implements Store {
     this.state.org.name = orgName;
     this.state.org.country = country;
     this.state.org.currency = _contact?.currency ?? currencyForCountry(country);
-    if (_contact?.fleetMode === 'interne') this.state.org.fleetMode = 'interne';
+    if (_contact?.fleetMode === 'interne' || _contact?.activite === 'interne') this.state.org.fleetMode = 'interne';
+    if (_contact?.activite) this.state.org.activite = _contact.activite;
     this.state.session = { email, role: 'admin' };
     this.save();
     return { confirmation: false };
   }
 
   async resendConfirmation(): Promise<void> {}
+
+  async currencyStatus(): Promise<CurrencyStatus> {
+    const db = this.state.db as unknown as Record<string, unknown[] | undefined>;
+    const money = ['reservations', 'quotes', 'invoices', 'payments', 'expenses', 'vehicle_trips', 'departures', 'vtc_contracts', 'vtc_payments', 'fines', 'owner_payouts', 'packages'];
+    return { locked: money.some((t) => (db[t]?.length ?? 0) > 0), ratesModified: false };
+  }
+
+  async changeCurrency(currency: string): Promise<void> {
+    if ((await this.currencyStatus()).locked) throw new Error('Devise fixée depuis votre première opération.');
+    this.state.org.currency = toCurrencyCode(currency);
+    this.save();
+  }
 
   async signOut(): Promise<void> {
     this.state.session = null;
