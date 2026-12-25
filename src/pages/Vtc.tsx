@@ -93,7 +93,7 @@ export function Vtc() {
                 </Link>
                 <div className="row" style={{ gap: 6 }}>
                   {can('direction', 'agent', 'comptable') && c.status !== 'termine' && c.status !== 'transfere' && <button className="btn btn-sm btn-primary" onClick={() => setPaying(c.id)}>Versement</button>}
-                  {b.balance > 0 && d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner))} target="_blank" rel="noreferrer">Relancer</a>}
+                  {b.balance > 0 && d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), session!.org.country)} target="_blank" rel="noreferrer">Relancer</a>}
                 </div>
               </li>
             ))}
@@ -127,7 +127,7 @@ export function Vtc() {
                             <button className="btn btn-sm btn-primary" onClick={() => setPaying(c.id)}>Versement</button>
                           )}
                           {b.balance > 0 && d && (
-                            <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner))} target="_blank" rel="noreferrer">Relancer</a>
+                            <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), session!.org.country)} target="_blank" rel="noreferrer">Relancer</a>
                           )}
                         </div>
                       </td>

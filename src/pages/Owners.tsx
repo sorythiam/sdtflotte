@@ -127,7 +127,7 @@ export function OwnerDetail() {
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {editable && <button className="btn btn-primary" onClick={() => setPaying(true)}>Noter un reversement</button>}
-          {o.phone && <a className="btn" href={whatsappLink(o.phone, statementText(o, st, periodLabel, session!.org.name, money))} target="_blank" rel="noreferrer">Envoyer le relevé sur WhatsApp</a>}
+          {o.phone && <a className="btn" href={whatsappLink(o.phone, statementText(o, st, periodLabel, session!.org.name, money), session!.org.country)} target="_blank" rel="noreferrer">Envoyer le relevé sur WhatsApp</a>}
           <button className="btn" onClick={() => window.print()}>Imprimer</button>
           {editable && <button className="btn btn-ghost" onClick={() => setEditing(true)}>Modifier</button>}
         </div>

@@ -3,9 +3,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { utmFrom } from '../domain/platform';
 import { COUNTRIES } from '../domain/countries';
 import { CURRENCIES, currencyForCountry, type CurrencyCode } from '../domain/currency';
-import { startAdTracking, trackSignup } from '../lib/tracking';
+import { startAdTracking, trackLead } from '../lib/tracking';
 import { ErrorBox, Logo } from '../components/ui';
 import { useData } from '../state/DataContext';
+
+const SUPPORT_WA = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
 
 export function Login() {
   const { store, setSession, setStaffEmail } = useData();
@@ -28,6 +30,8 @@ export function Login() {
   // Lien « mot de passe oublié » des e-mails : ouvre directement la réinitialisation.
   const [forgot, setForgot] = useState(params.has('oubli'));
   const [sent, setSent] = useState(false);
+  // Inscription acceptée, adresse à confirmer : écran « Ouvrez votre e-mail » (ce n'est pas une erreur).
+  const [checkEmail, setCheckEmail] = useState<string | null>(null);
   const demo = store.mode === 'demo';
 
   useEffect(() => {
@@ -53,6 +57,10 @@ export function Login() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (checkEmail) {
+    return <CheckEmail email={checkEmail} onEdit={() => setCheckEmail(null)} />;
   }
 
   if (forgot) {
@@ -98,8 +106,12 @@ export function Login() {
         } catch {
           /* navigation privée */
         }
-        await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency, waOptin, fleetMode } : undefined);
-        if (tab === 'signup') trackSignup();
+        const res = await store.signUp(email, password, tab === 'join' ? '' : orgName, country, tab === 'signup' ? { contactName: contactName.trim(), contactPhone: contactPhone.trim(), source, currency, waOptin, fleetMode } : undefined);
+        if (tab === 'signup') trackLead();
+        if (res.confirmation) {
+          setCheckEmail(email.trim());
+          return;
+        }
       }
       const s = await store.session();
       if (!s && tab === 'login') {
@@ -245,6 +257,54 @@ export function Login() {
         </form>
         <span aria-hidden="true" className="dash-rule" style={{ width: 96, alignSelf: 'center', height: 4 }} />
         <p className="xs muted" style={{ margin: 0, textAlign: 'center' }}>© {new Date().getFullYear()} Yoon Fleet. Tous droits réservés.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Après l'inscription : l'adresse doit être confirmée par le lien reçu. Renvoi possible toutes les 60 secondes. */
+function CheckEmail({ email, onEdit }: { email: string; onEdit: () => void }) {
+  const { store } = useData();
+  const [wait, setWait] = useState(60);
+  const [error, setError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
+  async function resend() {
+    setError(null);
+    setBusy(true);
+    try {
+      await store.resendConfirmation(email);
+      setResent(true);
+      setWait(60);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const gmail = /@(gmail|googlemail)\.com$/i.test(email);
+  const help = SUPPORT_WA ? `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(`Bonjour, je viens de m'inscrire à Yoon Fleet avec ${email} et je n'ai pas reçu l'e-mail de confirmation.`)}` : null;
+  return (
+    <div className="auth">
+      <div className="card" role="status">
+        <h1 style={{ fontSize: 22, margin: 0 }}>Ouvrez votre e-mail</h1>
+        <p style={{ margin: 0 }}>
+          Votre compte est créé. Nous avons envoyé un lien à <strong>{email}</strong>. Ouvrez-le pour accéder à votre espace : il sera prêt.
+        </p>
+        <p className="small muted" style={{ margin: 0 }}>Rien après quelques minutes ? Regardez dans les courriers indésirables ou l’onglet Promotions.</p>
+        {gmail && <a className="btn btn-primary" href="https://mail.google.com/mail/u/0/#search/yoon+fleet" target="_blank" rel="noreferrer">Ouvrir Gmail</a>}
+        <button type="button" className="btn" disabled={busy || wait > 0} onClick={() => void resend()}>
+          {busy ? 'Envoi…' : wait > 0 ? `Renvoyer l’e-mail (dans ${wait} s)` : 'Renvoyer l’e-mail'}
+        </button>
+        {resent && <p className="small" style={{ margin: 0 }}>Un nouvel e-mail vient de partir.</p>}
+        <ErrorBox error={error} />
+        <button type="button" className="btn btn-ghost" onClick={onEdit}>Corriger mon adresse</button>
+        {help && <p className="small muted" style={{ margin: 0 }}>Besoin d’aide ? <a href={help} target="_blank" rel="noreferrer">Écrivez-nous sur WhatsApp</a></p>}
       </div>
     </div>
   );

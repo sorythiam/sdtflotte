@@ -8,7 +8,7 @@ import { Empty, ErrorBox, Modal, ScoreBadge } from '../components/ui';
 import { createGroupBooking } from '../data/services';
 import { fitsPassengers } from '../domain/tariff';
 import { vtcOverlap } from '../domain/vtc';
-import { availableByCategory, COUNTRY_CALLING_CODE, matchClient, whatsappLink, type BookingRequest } from '../domain/booking';
+import { availableByCategory, matchClient, whatsappLink, type BookingRequest } from '../domain/booking';
 import { taxIdLabel } from '../domain/clients';
 import { dateTime, money } from '../domain/format';
 import { findConflicts, quote } from '../domain/rules';
@@ -22,7 +22,7 @@ export function BookingRequests() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [replying, setReplying] = useState<string | null>(null);
   const org = session!.org;
-  const cc = COUNTRY_CALLING_CODE[org.country] ?? '221';
+  const cc = org.country;
   const taxLabel = taxIdLabel(org.country);
   const canAct = can('direction', 'agent');
   const list = data.bookingRequests.filter((r) => (tab === 'nouvelle' ? r.status === 'nouvelle' : r.status !== 'nouvelle'));

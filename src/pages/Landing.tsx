@@ -78,7 +78,7 @@ const MENUS: Menu[] = [
       ] },
       { title: 'Copilote', links: [
         { label: 'Conseils du jour', href: '#f-copilote' },
-        { label: 'Saisie par photo ou vocal', href: '#f-copilote' },
+        // « Saisie par photo ou vocal » : à remettre quand le copilote sera activé (interrupteur app_flags.copilote).
         { label: 'Messages WhatsApp prêts', href: '#f-copilote' },
         { label: 'E-mail de 7 h', href: '#f-copilote' },
       ] },
@@ -126,7 +126,7 @@ const FEATURES: { id: string; title: string; items: [string, string][] }[] = [
   ] },
   { id: 'f-copilote', title: 'Copilote', items: [
     ['Conseils du jour', 'Véhicule qui perd de l’argent, chauffeur en retard, prix à revoir : expliqués en une phrase.'],
-    ['Saisie par photo ou vocal', 'Un ticket, un compteur ou un message vocal devient une fiche à confirmer.'],
+    // ['Saisie par photo ou vocal', …] : à remettre à l'activation du copilote.
     ['Messages prêts', 'Relances, reçus et rappels WhatsApp écrits pour vous.'],
     ['E-mail de 7 h', 'Chaque matin, ce qui demande votre attention aujourd’hui.'],
   ] },
@@ -143,7 +143,7 @@ const USES: { id: string; title: string; text: string; href: string }[] = [
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'Est-ce que Yoon Fleet encaisse l’argent de mes clients ?', a: 'Jamais. Vos clients paient directement sur votre Wave, votre Orange Money ou votre compte. Vous confirmez vous-même la réception.' },
-  { q: 'Faut-il un ordinateur ?', a: 'Non. Yoon Fleet fonctionne sur téléphone, tablette et ordinateur. Les états des lieux se font même sans réseau et partent dès que la connexion revient.' },
+  { q: 'Faut-il un ordinateur ?', a: 'Non. Yoon Fleet fonctionne sur téléphone, tablette et ordinateur. Les états des lieux se font même sans réseau, après une première ouverture avec connexion : les photos partent dès que la connexion revient.' },
   { q: 'Je n’ai pas le temps de tout saisir.', a: 'Un conseiller vous appelle après l’inscription et saisit vos véhicules avec vous, à partir de votre Excel ou de votre cahier. Comptez vingt minutes.' },
   { q: 'Mes données m’appartiennent-elles ?', a: 'Oui. Vous les exportez à tout moment : clients, contrats, factures et journal comptable SYSCOHADA, pour Sage ou Odoo.' },
   { q: 'Et après l’essai ?', a: `Vous choisissez une formule et payez par Wave, Orange Money ou carte. Sans abonnement, l’accès est suspendu mais vos données sont conservées : elles réapparaissent dès le paiement. Aucune carte bancaire n’est demandée pour l’essai, qui dure ${TRIAL_DAYS} jours et couvre jusqu’à ${TRIAL_VEHICLES} véhicules.` },
@@ -169,7 +169,9 @@ export function Landing() {
 
   const trial = '/?essai=1';
   const login = '/?connexion=1';
-  const wa = SUPPORT ? `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Bonjour, je voudrais en savoir plus sur Yoon Fleet pour mon agence de location.')}` : null;
+  // Message WhatsApp prérempli selon la section d'où vient la personne.
+  const waFor = (activity: string) => (SUPPORT ? `https://wa.me/${SUPPORT}?text=${encodeURIComponent(`Bonjour, je voudrais en savoir plus sur Yoon Fleet pour ${activity}.`)}` : null);
+  const wa = waFor('mon agence de location');
 
   return (
     <div className="lp">
@@ -194,11 +196,11 @@ export function Landing() {
         </section>
 
         <section className="lp-proof" aria-label="Pour qui">
-          <p><strong>Pour les loueurs, les propriétaires de VTC, les entreprises et ONG, et les agences de tourisme.</strong> <a href="#vtc">VTC</a> · <a href="#entreprises">Flotte d’entreprise</a> · <a href="#tourisme">Excursions et navettes</a></p>
+          <p><strong>Pour les agences de location, les propriétaires de VTC, les entreprises et ONG, et les agences de tourisme.</strong> <a href="#vtc">VTC</a> · <a href="#entreprises">Flotte d’entreprise</a> · <a href="#tourisme">Excursions et navettes</a></p>
         </section>
 
         <section id="fonctions" className="lp-section">
-          <p className="lp-tag">Loueurs de véhicules</p>
+          <p className="lp-tag">Agences de location</p>
           <h2>Ce qui vous fait perdre de l’argent, et comment Yoon Fleet le règle</h2>
           <div className="lp-grid lp-grid-2">
             {PAINS.map((p) => (
@@ -219,7 +221,7 @@ export function Landing() {
           pains={VTC_PAINS}
           cta="Essayer avec mes chauffeurs"
           trial={trial}
-          wa={wa}
+          wa={waFor('mon activité VTC')}
         />
 
         <Band
@@ -231,7 +233,7 @@ export function Landing() {
           pains={COMPANY_PAINS}
           cta="Essayer pour mon entreprise"
           trial="/?essai=1&mode=entreprise"
-          wa={wa}
+          wa={waFor('mon entreprise')}
         />
 
         <Band
@@ -243,7 +245,7 @@ export function Landing() {
           pains={TOURISM_PAINS}
           cta="Essayer avec mes excursions"
           trial={trial}
-          wa={wa}
+          wa={waFor('mon agence de tourisme')}
         />
 
         <section id="fonctionnalites" className="lp-section" aria-labelledby="fonctionnalites-titre">

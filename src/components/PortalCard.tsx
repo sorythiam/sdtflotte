@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { billingSettings, paidOn } from '../domain/billing';
 import { dateTime, money } from '../domain/format';
 import {
@@ -98,7 +98,7 @@ export function PortalCard({ r }: { r: Reservation }) {
             <div className="row" style={{ gap: 'var(--space-2)' }}>
               {c && (
                 <a className="btn btn-dark" target="_blank" rel="noreferrer"
-                  href={whatsappLink(c.contactPhone || c.phone, portalMessage(c.contactName || c.name, session!.org.name, r, url, Math.max(0, due - paid)), COUNTRY_CALLING_CODE[session!.org.country] ?? '221')}>
+                  href={whatsappLink(c.contactPhone || c.phone, portalMessage(c.contactName || c.name, session!.org.name, r, url, Math.max(0, due - paid)), session!.org.country)}>
                   Envoyer le lien (WhatsApp)
                 </a>
               )}

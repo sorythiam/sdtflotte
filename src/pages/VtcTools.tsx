@@ -139,7 +139,7 @@ export function VtcToday() {
                         )}
                         <td className="right">
                           <div className="row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                            {b.balance > 0 && d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner))} target="_blank" rel="noreferrer">Relancer</a>}
+                            {b.balance > 0 && d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), session!.org.country)} target="_blank" rel="noreferrer">Relancer</a>}
                             {can('direction', 'agent') && t.state === 'non_paye' && <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOffFor(c.id)}>Non dû</button>}
                           </div>
                         </td>
@@ -186,7 +186,7 @@ export function ReceiptsModal({ payments, onClose }: { payments: VtcPayment[]; o
             return (
               <li key={p.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                 <span><strong>{d.name}</strong> · {money(p.amount)}</span>
-                <a className={`btn btn-sm${sent.includes(p.id) ? ' btn-ghost' : ' btn-primary'}`} href={whatsappLink(d.phone, text)} target="_blank" rel="noreferrer" onClick={() => setSent([...sent, p.id])}>
+                <a className={`btn btn-sm${sent.includes(p.id) ? ' btn-ghost' : ' btn-primary'}`} href={whatsappLink(d.phone, text, session!.org.country)} target="_blank" rel="noreferrer" onClick={() => setSent([...sent, p.id])}>
                   {sent.includes(p.id) ? 'Reçu ouvert' : 'Envoyer le reçu'}
                 </a>
               </li>
@@ -215,7 +215,7 @@ function RemindModal({ onClose }: { onClose: () => void }) {
           {late.map(({ c, d, v, b }) => (
             <li key={c.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <span><strong>{d!.name}</strong> · {money(b.balance)} ({b.daysBehind} j)</span>
-              <a className={`btn btn-sm${done.includes(c.id) ? ' btn-ghost' : ' btn-primary'}`} href={whatsappLink(d!.phone, reminderText(d!.name, v?.plate ?? '', b, session!.org.name))} target="_blank" rel="noreferrer" onClick={() => setDone([...done, c.id])}>
+              <a className={`btn btn-sm${done.includes(c.id) ? ' btn-ghost' : ' btn-primary'}`} href={whatsappLink(d!.phone, reminderText(d!.name, v?.plate ?? '', b, session!.org.name), session!.org.country)} target="_blank" rel="noreferrer" onClick={() => setDone([...done, c.id])}>
                 {done.includes(c.id) ? 'Relance ouverte' : 'Relancer'}
               </a>
             </li>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { contractSettings } from '../domain/contract';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { dateTime } from '../domain/format';
 import {
   addOverdueEntry, lateText, OVERDUE_ACTION_LABEL, OVERDUE_STEPS, overdueMessages, overdueStatus, secondContact, stepDone,
@@ -23,7 +23,7 @@ export function OverdueCard({ r }: { r: Reservation }) {
   const v = data.vehicles.find((x) => x.id === r.vehicleId);
   const sc = secondContact(c);
   const msgs = overdueMessages(r, c, v, s.legalName || org.name, s.phone || null);
-  const cc = COUNTRY_CALLING_CODE[org.country] ?? '221';
+  const cc = org.country;
   const log = r.overdueLog ?? [];
   const canAct = can('direction', 'agent');
   const clientPhone = c?.kind === 'entreprise' ? c.contactPhone || c.phone : c?.phone;

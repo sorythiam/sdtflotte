@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { kindLabel } from '../domain/departures';
 import { money } from '../domain/format';
 import { seatPrice, validateSeatRequest, type PublicDeparture, type PublicDepartures, type SeatRequest } from '../domain/publicDepartures';
@@ -20,7 +20,7 @@ export function PublicExcursions({ slug }: { slug: string }) {
   if (info === undefined) return <div className="page-loading" role="status" aria-label="Chargement" />;
   if (info === null) return <div className="pub"><div className="card"><h1 style={{ fontSize: 22 }}>Page indisponible</h1><p>Cette page de réservation n’est pas ouverte.</p></div></div>;
   const o = info.org;
-  const cc = COUNTRY_CALLING_CODE[o.country] ?? '221';
+  const cc = o.country;
 
   return (
     <div className="pub">

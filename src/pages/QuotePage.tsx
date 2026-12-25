@@ -73,7 +73,7 @@ export function QuotePage() {
           {editable && st === 'envoye' && <button className="btn" onClick={() => setStatus('accepte')}>Accepté</button>}
           {editable && open && <button className="btn btn-ghost" onClick={() => setStatus('refuse')}>Refusé</button>}
           {editable && st === 'refuse' && <button className="btn btn-ghost" onClick={() => setStatus('envoye')}>Remettre en attente</button>}
-          {client && <a className="btn" href={whatsappLink(client.contactPhone || client.phone, msg)} target="_blank" rel="noreferrer">WhatsApp</a>}
+          {client && <a className="btn" href={whatsappLink(client.contactPhone || client.phone, msg, session!.org.country)} target="_blank" rel="noreferrer">WhatsApp</a>}
           {client && <button className="btn btn-ghost" onClick={copy}>Copier le message</button>}
           <button className="btn btn-dark" onClick={() => window.print()}>Imprimer ou PDF</button>
         </div>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Empty } from '../components/ui';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { billingSettings, paidOn } from '../domain/billing';
 import { dateShort, money, time } from '../domain/format';
 import {
@@ -24,7 +24,7 @@ export function FollowUp() {
   const veh = new Map(data.vehicles.map((v) => [v.id, v]));
   const cli = new Map(data.clients.map((c) => [c.id, c]));
   const billing = billingSettings(session!.org.name, session!.org.billing);
-  const cc = COUNTRY_CALLING_CODE[session!.org.country] ?? '221';
+  const cc = session!.org.country;
   const items = followUps(data.reservations, now);
   const org = session!.org.name;
 

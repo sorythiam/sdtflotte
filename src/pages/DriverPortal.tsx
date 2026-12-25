@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import type { DriverPortalInfo } from '../domain/driverPortal';
 import { dateShort, money } from '../domain/format';
 import { ADJUSTMENT_LABELS, vtcBalance, vtcDay, VTC_CHARGES } from '../domain/vtc';
@@ -38,7 +38,7 @@ export function DriverPortal({ token }: { token: string }) {
   const days = Array.from({ length: 14 }, (_, i) => iso(now.getTime() - (13 - i) * DAY)).filter((d) => d >= c.startDate);
   const receipts = [...info.payments].sort((a, b2) => b2.paidOn.localeCompare(a.paidOn)).slice(0, 30);
   const chargeLabel = (k: string) => VTC_CHARGES.find(([x]) => x === k)?.[1] ?? k;
-  const cc = COUNTRY_CALLING_CODE[info.org.country] ?? '221';
+  const cc = info.org.country;
   const owes = b.balance > 0;
 
   return (

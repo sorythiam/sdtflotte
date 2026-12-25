@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { invoiceFees } from '../data/services';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { contractSettings } from '../domain/contract';
 import {
   FINE_STATUS_LABEL, fineMessage, HOLDER_LABEL, openFines, validateFine, whoHad,
@@ -172,7 +172,7 @@ function FineDetail({ fine: f, onClose }: { fine: Fine; onClose: () => void }) {
   if (!session) return null;
   const v = data.vehicles.find((x) => x.id === f.vehicleId);
   const s = contractSettings(session.org.name, session.org.contract);
-  const cc = COUNTRY_CALLING_CODE[session.org.country] ?? '221';
+  const cc = session.org.country;
   const canWrite = can('direction', 'agent', 'comptable');
   const r = f.reservationId ? data.reservations.find((x) => x.id === f.reservationId) : undefined;
   const vtc = f.vtcContractId ? data.vtc_contracts.find((x) => x.id === f.vtcContractId) : undefined;

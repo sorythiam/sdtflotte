@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableByCategory, matchClient, slugify, SLUG_RE, validateBookingRequest, whatsappLink } from './booking';
+import { availableByCategory, internationalDigits, matchClient, phoneLooksComplete, slugify, SLUG_RE, validateBookingRequest, whatsappLink } from './booking';
 import type { Client, Reservation, Vehicle } from './types';
 
 const v = (id: string, category: string, extra: Partial<Vehicle> = {}): Vehicle => ({
@@ -45,8 +45,8 @@ describe('réservation en ligne', () => {
   });
 
   it('prépare le lien WhatsApp', () => {
-    expect(whatsappLink('77 123 45 67', 'Bonjour')).toBe('https://wa.me/221771234567?text=Bonjour');
-    expect(whatsappLink('+225 07 07 07 07 07', 'a b')).toBe('https://wa.me/2250707070707?text=a%20b');
+    expect(whatsappLink('77 123 45 67', 'Bonjour', 'SN')).toBe('https://wa.me/221771234567?text=Bonjour');
+    expect(whatsappLink('+225 07 07 07 07 07', 'a b', 'SN')).toBe('https://wa.me/2250707070707?text=a%20b');
   });
 });
 
@@ -58,5 +58,50 @@ describe('disponibilités et sorties', () => {
     expect(availableByCategory(v, [], [], '2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z', null, [], dep)).toEqual({ Minibus: 0 });
     expect(availableByCategory(v, [], [], '2026-12-21T10:00:00Z', '2026-12-22T10:00:00Z', null, [], dep)).toEqual({ Minibus: 1 });
     expect(availableByCategory(v, [], [], '2026-12-20T10:00:00Z', '2026-12-21T10:00:00Z', null, [], [{ ...dep[0], status: 'annulee' }])).toEqual({ Minibus: 1 });
+  });
+});
+
+describe('numéro international selon le pays', () => {
+  const cases: [string, string, string][] = [
+    // pays, saisie, attendu
+    ['SN', '77 123 45 67', '221771234567'],
+    ['SN', '221 77 123 45 67', '221771234567'],
+    ['SN', '+221 77 123 45 67', '221771234567'],
+    ['SN', '00221771234567', '221771234567'],
+    ['BF', '70 12 34 56', '22670123456'],
+    ['BF', '226 70 12 34 56', '22670123456'],
+    ['BF', '+226 70 12 34 56', '22670123456'],
+    ['BF', '0022670123456', '22670123456'],
+    ['CI', '07 01 02 03 04', '2250701020304'],
+    ['CI', '225 07 01 02 03 04', '2250701020304'],
+    ['CI', '+225 07 01 02 03 04', '2250701020304'],
+    ['CI', '002250701020304', '2250701020304'],
+    ['BJ', '01 97 12 34 56', '2290197123456'],
+    ['BJ', '229 01 97 12 34 56', '2290197123456'],
+    ['BJ', '+229 01 97 12 34 56', '2290197123456'],
+    ['BJ', '97 12 34 56', '2290197123456'],
+    ['GN', '621 12 34 56', '224621123456'],
+    ['GN', '+224 621 12 34 56', '224621123456'],
+    ['GN', '00224621123456', '224621123456'],
+    ['CM', '6 71 23 45 67', '237671234567'],
+    ['CM', '237671234567', '237671234567'],
+    ['CM', '+237 6 71 23 45 67', '237671234567'],
+    ['GA', '074 12 34 56', '24174123456'],
+    ['GA', '+241 74 12 34 56', '24174123456'],
+    ['GA', '241 074 12 34 56', '24174123456'],
+    ['MA', '06 12 34 56 78', '212612345678'],
+    ['CG', '06 123 4567', '242061234567'],
+  ];
+  it.each(cases)('%s « %s » → %s', (country, input, out) => {
+    expect(internationalDigits(input, country)).toBe(out);
+  });
+  it('un numéro burkinabè ne reçoit plus l’indicatif du Sénégal', () => {
+    expect(whatsappLink('70 12 34 56', 'x', 'BF')).toBe('https://wa.me/22670123456?text=x');
+  });
+  it('repère un numéro incomplet', () => {
+    expect(phoneLooksComplete('77 123 45 6', 'SN')).toBe(false);
+    expect(phoneLooksComplete('77 123 45 67', 'SN')).toBe(true);
+    expect(phoneLooksComplete('07 01 02 03', 'CI')).toBe(false);
+    expect(phoneLooksComplete('+225 07 01 02 03 04', 'CI')).toBe(true);
   });
 });

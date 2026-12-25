@@ -59,7 +59,17 @@ export function startAdTracking() {
   }
 }
 
-/** Inscription réussie : la conversion que les publicités doivent optimiser. */
+/** Formulaire d'essai accepté (avant confirmation de l'adresse) : événement Meta « Lead ». */
+export function trackLead() {
+  try {
+    track('Formulaire essai envoyé');
+    window.fbq?.('track', 'Lead');
+  } catch {
+    /* une balise bloquée ne doit jamais gêner l'inscription */
+  }
+}
+
+/** Entreprise réellement créée (première connexion après inscription) : la conversion que les publicités doivent optimiser. */
 export function trackSignup() {
   try {
     track('Inscription');

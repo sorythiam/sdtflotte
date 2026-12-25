@@ -3,7 +3,7 @@ import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Modal, ReservationBadge } from '../components/ui';
 import { payGroup } from '../data/services';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { payeeLines, payState, payStatusLabel, termsFor } from '../domain/billing';
 import { legalLine, taxIdLabel } from '../domain/clients';
 import { contractSettings } from '../domain/contract';
@@ -51,7 +51,7 @@ export function GroupPage() {
   const number = new Map(sum.reservations.map((r) => [r.id, r.number]));
   const contact = client?.contactName || client?.name || '';
   const msg = groupMessage(g, contact, sum, (r) => { const v = veh.get(r.vehicleId); return v ? `${v.category} ${v.brand} ${v.model}` : r.number; }, s.legalName, payees);
-  const cc = COUNTRY_CALLING_CODE[org.country] ?? '221';
+  const cc = org.country;
   const starts = sum.active.map((r) => r.start).sort();
   const ends = sum.active.map((r) => r.end).sort();
   const b = client;

@@ -39,8 +39,13 @@ export interface Store {
   readonly mode: 'demo' | 'supabase';
   session(): Promise<SessionInfo | null>;
   signIn(email: string, password: string): Promise<void>;
-  /** orgName vide : la personne rejoint une entreprise qui l'a invitée. */
-  signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<void>;
+  /**
+   * orgName vide : la personne rejoint une entreprise qui l'a invitée.
+   * `confirmation: true` : compte créé, l'adresse doit être confirmée par le lien reçu (ce n'est pas une erreur).
+   */
+  signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<{ confirmation: boolean }>;
+  /** Renvoie l'e-mail de confirmation d'inscription. */
+  resendConfirmation(email: string): Promise<void>;
   signOut(): Promise<void>;
   list<T extends TableName>(table: T): Promise<Row<T>[]>;
   insert<T extends TableName>(table: T, row: NewRow<T>): Promise<Row<T>>;

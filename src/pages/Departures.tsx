@@ -352,7 +352,7 @@ export function DeparturePage() {
           <strong>{b.name}</strong>{b.status === 'absent' && <> <span className="badge badge-danger">Absent</span></>}{off && <> <span className="badge badge-muted">Annulée</span></>}
           {b.source === 'en_ligne' && <> <span className="badge badge-info">En ligne</span></>}
           {b.depositRef && <><br /><span className="small" style={{ color: 'var(--ocre-text)' }}>Acompte déclaré {b.depositMethod === 'wave' ? 'Wave' : 'Orange Money'} {b.depositAmount ? money(b.depositAmount) : ''} · réf. {b.depositRef} : à vérifier puis enregistrer</span></>}
-          <br /><a className="small" href={whatsappLink(b.phone, message(b))} target="_blank" rel="noreferrer">{b.phone} · WhatsApp</a>
+          <br /><a className="small" href={whatsappLink(b.phone, message(b), session!.org.country)} target="_blank" rel="noreferrer">{b.phone} · WhatsApp</a>
         </>
       ),
       hotel: <>{b.hotel ?? '—'}{b.room && <span className="muted small"> · ch. {b.room}</span>}{b.pickupAt && <><br /><span className="muted small">ramassage {time(b.pickupAt)}</span></>}</>,

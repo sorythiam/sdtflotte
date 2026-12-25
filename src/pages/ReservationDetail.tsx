@@ -13,7 +13,7 @@ import { useBilling } from '../state/useBilling';
 import { amendReservation, creditReservation, driverConflict, invoiceFees, invoiceReservation } from '../data/services';
 import { dealFor, kmIncludedFor, priceFor } from '../domain/tariff';
 import { payeeLines, payState, payStatusLabel, termsFor } from '../domain/billing';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import { PortalCard } from '../components/PortalCard';
 import { OverdueCard } from '../components/OverdueCard';
 import { flightLabel, flightTrackUrl } from '../domain/flight';
@@ -143,7 +143,7 @@ export function ReservationDetail() {
                   <>
                     {' · '}
                     <a className="no-print" target="_blank" rel="noreferrer"
-                      href={whatsappLink(driver.phone, missionSheet(r, c, v, driver, session!.org.name), COUNTRY_CALLING_CODE[session!.org.country] ?? '221')}>
+                      href={whatsappLink(driver.phone, missionSheet(r, c, v, driver, session!.org.name), session!.org.country)}>
                       Envoyer la feuille de mission
                     </a>
                   </>
@@ -304,7 +304,7 @@ export function ReservationDetail() {
                       ...payeeLines(billing.settings.payees),
                       `Merci d'indiquer la référence ${r.number} avec votre paiement.`,
                     ].join('\n'),
-                    COUNTRY_CALLING_CODE[session?.org.country ?? 'SN'],
+                    session?.org.country ?? '',
                   )}
                 >
                   Envoyer les moyens de paiement (WhatsApp)

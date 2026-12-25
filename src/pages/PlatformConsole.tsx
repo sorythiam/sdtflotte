@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Empty, ErrorBox, Modal } from '../components/ui';
-import { COUNTRY_CALLING_CODE, whatsappLink } from '../domain/booking';
+import { whatsappLink } from '../domain/booking';
 import {
   callPriority, FOLLOW_LABEL, hoursSince, sourceLabel, STAGE_LABEL, stageOf, trialDaysLeft, WA_STEP_LABEL, waDue, waMessage, welcomeMessage,
   type FollowStatus, type SignupRow,
@@ -120,7 +120,7 @@ export function PlatformConsole() {
             <ul className="wa-list">
               {waList.map((r) => {
                 const step = waDue(r, now)!;
-                const cc = COUNTRY_CALLING_CODE[r.country] ?? '221';
+                const cc = r.country;
                 return (
                   <li key={r.orgId} className="wa-item">
                     <div>
@@ -155,7 +155,7 @@ export function PlatformConsole() {
                 {list.map((r) => {
                   const st = stageOf(r, now);
                   const left = trialDaysLeft(r, now);
-                  const cc = COUNTRY_CALLING_CODE[r.country] ?? '221';
+                  const cc = r.country;
                   return (
                     <tr key={r.orgId}>
                       <td>

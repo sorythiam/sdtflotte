@@ -139,14 +139,71 @@ export function matchClient(clients: Client[], phone: string, email: string | nu
   );
 }
 
-/** Lien WhatsApp avec un message prérempli (numéro au format international sans +). */
-export function whatsappLink(phone: string, text: string, defaultCountryCode = '221'): string {
-  let d = phone.replace(/\D/g, '');
-  if (d.startsWith('00')) d = d.slice(2);
-  else if (d.length <= 9) d = defaultCountryCode + d;
-  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+/**
+ * Règles de numérotation par pays (recommandation UIT-T E.164 et plans nationaux publiés à l'UIT) :
+ * `nsn` = longueur(s) du numéro national significatif, celui qui suit l'indicatif ;
+ * `trunk` = le 0 initial composé dans le pays disparaît à l'international (Maroc, Gabon).
+ * Côte d'Ivoire (ARTCI, 31 janvier 2021), Bénin (ARCEP Bénin, 30 novembre 2024) et Congo : le 0 initial
+ * fait partie du numéro et se garde après l'indicatif (+225 07…, +229 01…, +242 06…).
+ * Gabon (ARCEP Gabon, 6 avril 2024) : 9 chiffres composés dans le pays, dont un 0 qui disparaît à l'international.
+ */
+export const PHONE_RULES: Record<string, { cc: string; nsn: number[]; trunk?: boolean; example: string }> = {
+  SN: { cc: '221', nsn: [9], example: '77 123 45 67' },
+  CI: { cc: '225', nsn: [10], example: '07 01 02 03 04' },
+  GN: { cc: '224', nsn: [9], example: '621 12 34 56' },
+  MR: { cc: '222', nsn: [8], example: '22 12 34 56' },
+  ML: { cc: '223', nsn: [8], example: '76 12 34 56' },
+  BF: { cc: '226', nsn: [8], example: '70 12 34 56' },
+  BJ: { cc: '229', nsn: [10], example: '01 97 12 34 56' },
+  TG: { cc: '228', nsn: [8], example: '90 12 34 56' },
+  NE: { cc: '227', nsn: [8], example: '96 12 34 56' },
+  CM: { cc: '237', nsn: [9], example: '6 71 23 45 67' },
+  GA: { cc: '241', nsn: [8], trunk: true, example: '074 12 34 56' },
+  CG: { cc: '242', nsn: [9], example: '06 123 4567' },
+  GW: { cc: '245', nsn: [9], example: '955 01 23 45' },
+  TD: { cc: '235', nsn: [8], example: '66 12 34 56' },
+  CF: { cc: '236', nsn: [8], example: '70 12 34 56' },
+  GQ: { cc: '240', nsn: [9], example: '222 12 34 56' },
+  MA: { cc: '212', nsn: [9], trunk: true, example: '06 12 34 56 78' },
+};
+
+/** Indicatif d'un pays (sans +), dérivé des règles. */
+export const COUNTRY_CALLING_CODE: Record<string, string> = Object.fromEntries(Object.entries(PHONE_RULES).map(([k, r]) => [k, r.cc]));
+
+/**
+ * Numéro au format international, chiffres seuls sans « + » (ex. 221771234567).
+ * « + » ou « 00 » en tête : déjà international. Sinon on ajoute l'indicatif du pays, sauf si le numéro
+ * le contient déjà avec la bonne longueur. Pays inconnu : le numéro est rendu tel quel.
+ */
+export function internationalDigits(phone: string, country: string): string {
+  const raw = phone.trim();
+  let d = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) return d;
+  if (d.startsWith('00')) return d.slice(2);
+  const rule = PHONE_RULES[country];
+  if (!rule) return d;
+  if (rule.trunk && d.startsWith('0') && rule.nsn.includes(d.length - 1)) d = d.slice(1);
+  if (rule.nsn.includes(d.length)) return rule.cc + d;
+  // Bénin : ancien numéro à 8 chiffres, le préfixe 01 a été ajouté devant chaque numéro.
+  if (country === 'BJ' && d.length === 8) return rule.cc + '01' + d;
+  if (d.startsWith(rule.cc)) {
+    const rest = d.slice(rule.cc.length);
+    if (rule.nsn.includes(rest.length)) return d;
+    if (rule.trunk && rest.startsWith('0') && rule.nsn.includes(rest.length - 1)) return rule.cc + rest.slice(1);
+  }
+  return rule.cc + d;
 }
 
-export const COUNTRY_CALLING_CODE: Record<string, string> = {
-  SN: '221', CI: '225', GN: '224', MR: '222', ML: '223', BF: '226', BJ: '229', TG: '228', NE: '227', CM: '237', GA: '241', CG: '242', GW: '245', TD: '235', CF: '236', GQ: '240', MA: '212',
-};
+/** Le numéro a-t-il la bonne longueur pour ce pays (une fois l'indicatif retiré) ? Pays inconnu : 8 chiffres au moins. */
+export function phoneLooksComplete(phone: string, country: string): boolean {
+  const rule = PHONE_RULES[country];
+  const d = internationalDigits(phone, country);
+  if (!rule) return d.length >= 8;
+  return d.startsWith(rule.cc) && rule.nsn.includes(d.length - rule.cc.length);
+}
+
+/** Lien WhatsApp avec un message prérempli. `country` : pays de l'entreprise (code ISO, ex. « SN »), obligatoire. */
+export function whatsappLink(phone: string, text: string, country: string): string {
+  return `https://wa.me/${internationalDigits(phone, country)}?text=${encodeURIComponent(text)}`;
+}
+

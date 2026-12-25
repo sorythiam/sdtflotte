@@ -1,4 +1,5 @@
 import type { AiRequest, AiResponse } from '../domain/ai';
+import { startAdTracking, trackSignup } from '../lib/tracking';
 import type { FleetMode } from '../domain/fleetInterne';
 import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/currency';
@@ -59,6 +60,19 @@ const INSPECTION_BUCKET = 'inspection-photos';
 const CLIENT_DOC_BUCKET = 'client-documents';
 const RECEIPT_BUCKET = 'expense-receipts';
 
+/** Compte l'inscription (Vercel, Meta, LinkedIn) une seule fois par utilisateur, même si la page est rechargée. */
+function countSignupOnce(userId: string) {
+  try {
+    const key = `yoonfleet-signup-counted-${userId}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch {
+    /* navigation privée : on compte quand même */
+  }
+  startAdTracking();
+  trackSignup();
+}
+
 export class SupabaseStore implements Store {
   readonly mode = 'supabase' as const;
   private sb: SupabaseClient;
@@ -96,6 +110,8 @@ export class SupabaseStore implements Store {
             p_contact_name: meta.contact_name ?? null, p_contact_phone: meta.contact_phone ?? null, p_source: meta.source ?? null,
           });
           if (e2) throw friendly(e2);
+          // Entreprise réellement créée : c'est la conversion que les publicités doivent compter, une seule fois.
+          countSignupOnce(user.id);
           // Accord WhatsApp coché à l'inscription : sans effet bloquant si l'enregistrement échoue.
           if (meta.wa_optin) await this.sb.rpc('set_whatsapp_optin', { p_optin: true }).then(() => undefined, () => undefined);
           if (meta.fleet_mode === 'interne') await this.sb.rpc('set_fleet_mode', { p_mode: 'interne' }).then(() => undefined, () => undefined);
@@ -133,7 +149,7 @@ export class SupabaseStore implements Store {
     if (error) throw new Error('Email ou mot de passe incorrect.');
   }
 
-  async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<void> {
+  async signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<{ confirmation: boolean }> {
     const meta = orgName
       ? { org_name: orgName, country, currency: contact?.currency ?? currencyForCountry(country), ...(contact ? { contact_name: contact.contactName, contact_phone: contact.contactPhone, source: contact.source ?? undefined, wa_optin: contact.waOptin === true, fleet_mode: contact.fleetMode ?? 'location' } : {}) }
       : {};
@@ -143,10 +159,14 @@ export class SupabaseStore implements Store {
       options: { data: meta, emailRedirectTo: window.location.origin },
     });
     if (error) throw friendly(error);
-    if (!data.session) {
-      throw new Error('Compte créé. Ouvrez le lien reçu par email, puis connectez-vous : votre espace sera prêt.');
-    }
-    // Sans confirmation par email, session() crée l'entreprise à partir des métadonnées.
+    // Avec confirmation par e-mail : pas encore de session, l'entreprise sera créée à la première connexion.
+    // Sans confirmation : session() crée l'entreprise à partir des métadonnées.
+    return { confirmation: !data.session };
+  }
+
+  async resendConfirmation(email: string): Promise<void> {
+    const { error } = await this.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } });
+    if (error) throw friendly(error);
   }
 
   async signOut(): Promise<void> {

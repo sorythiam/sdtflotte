@@ -220,14 +220,14 @@ export class DemoStore implements Store {
     this.save();
   }
 
-  async signUp(email: string, _password: string, orgName: string, country: string, _contact?: SignupContact): Promise<void> {
+  async signUp(email: string, _password: string, orgName: string, country: string, _contact?: SignupContact): Promise<{ confirmation: boolean }> {
     if (!orgName) {
       // Démo : rejoindre l'équipe d'exemple avec le profil de l'invitation, agent par défaut.
       const inv = (this.state.invitations ?? []).find((i) => i.email === email.trim().toLowerCase());
       this.state.invitations = (this.state.invitations ?? []).filter((i) => i !== inv);
       this.state.session = { email, role: inv?.role ?? 'agent' };
       this.save();
-      return;
+      return { confirmation: false };
     }
     this.state = freshState();
     this.state.org.name = orgName;
@@ -236,7 +236,10 @@ export class DemoStore implements Store {
     if (_contact?.fleetMode === 'interne') this.state.org.fleetMode = 'interne';
     this.state.session = { email, role: 'admin' };
     this.save();
+    return { confirmation: false };
   }
+
+  async resendConfirmation(): Promise<void> {}
 
   async signOut(): Promise<void> {
     this.state.session = null;

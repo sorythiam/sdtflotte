@@ -109,7 +109,7 @@ export function VtcDetail() {
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {open && can('direction', 'agent', 'comptable') && <button className="btn btn-primary" onClick={() => setPaying(true)}>Enregistrer un versement</button>}
-          {b.balance > 0 && d && <a className="btn" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, session!.org.name))} target="_blank" rel="noreferrer">Relancer sur WhatsApp</a>}
+          {b.balance > 0 && d && <a className="btn" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, session!.org.name), session!.org.country)} target="_blank" rel="noreferrer">Relancer sur WhatsApp</a>}
           <Link className="btn" to={`/vtc/${c.id}/contrat`}>{c.signedAt ? 'Contrat signé' : 'Contrat écrit'}</Link>
           {d && can('direction', 'agent', 'comptable') && <button className="btn" onClick={() => setSharing(true)}>Espace chauffeur</button>}
           {editable && open && <button className="btn btn-ghost" onClick={() => setEditing(true)}>Modifier</button>}
@@ -270,7 +270,7 @@ export function VtcDetail() {
               <>
                 <input readOnly value={driverPortalUrl(window.location.origin, c.portalToken)} onFocus={(e) => e.currentTarget.select()} aria-label="Lien de l’espace chauffeur" />
                 <div className="row" style={{ flexWrap: 'wrap' }}>
-                  <a className="btn btn-primary" target="_blank" rel="noreferrer" href={whatsappLink(d.phone, driverPortalMessage(d.name, session!.org.name, driverPortalUrl(window.location.origin, c.portalToken)))}>Envoyer sur WhatsApp</a>
+                  <a className="btn btn-primary" target="_blank" rel="noreferrer" href={whatsappLink(d.phone, driverPortalMessage(d.name, session!.org.name, driverPortalUrl(window.location.origin, c.portalToken)), session!.org.country)}>Envoyer sur WhatsApp</a>
                   <a className="btn" target="_blank" rel="noreferrer" href={driverPortalUrl(window.location.origin, c.portalToken)}>Ouvrir</a>
                   <button className="btn btn-ghost btn-ghost-danger" onClick={() => setPortal(false)}>Désactiver le lien</button>
                 </div>

@@ -61,7 +61,8 @@ const PRESETS = ['Plus court', 'Plus chaleureux', 'Plus ferme, mais poli', 'En w
 
 /** Brouillon modifiable, envoi par WhatsApp ; réécriture par le copilote quand il est disponible. */
 export function MessageDraft({ initial, phone, to }: { initial: string; phone: string; to: string }) {
-  const { store, aiReady, now } = useData();
+  const { store, aiReady, now, session } = useData();
+  const country = session?.org.country ?? '';
   const [text, setText] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function MessageDraft({ initial, phone, to }: { initial: string; phone: s
     }
   }
 
-  const href = phone ? whatsappLink(phone, text) : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const href = phone ? whatsappLink(phone, text, country) : `https://wa.me/?text=${encodeURIComponent(text)}`;
   return (
     <div className="stack" style={{ gap: 'var(--space-2)' }}>
       <label className="field">Message pour {to}
