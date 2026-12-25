@@ -406,6 +406,8 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
 /** Menu du haut : métiers, fonctionnalités, usages et pays en menus déroulants, tarifs, démo et contact en liens directs. */
 function TopNav({ trial, login }: { trial: string; login: string }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Le survol ouvre le menu : un clic juste après (même geste) ne doit pas le refermer.
+  const hoverAt = useRef(0);
   const [drawer, setDrawer] = useState(false);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -434,8 +436,8 @@ function TopNav({ trial, login }: { trial: string; login: string }) {
       </a>
       <nav aria-label="Menu principal" className="lp-menu">
         {MENUS.map((m) => (
-          <div key={m.key} className={`lp-menu-item${open === m.key ? ' is-open' : ''}`} onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen((o) => (o === m.key ? null : o))}>
-            <button type="button" className="lp-menu-btn" aria-expanded={open === m.key} aria-controls={`menu-${m.key}`} onClick={() => setOpen(open === m.key ? null : m.key)}>
+          <div key={m.key} className={`lp-menu-item${open === m.key ? ' is-open' : ''}`} onMouseEnter={() => { hoverAt.current = Date.now(); setOpen(m.key); }} onMouseLeave={() => setOpen((o) => (o === m.key ? null : o))}>
+            <button type="button" className="lp-menu-btn" aria-expanded={open === m.key} aria-controls={`menu-${m.key}`} onClick={() => setOpen((o) => (o === m.key && Date.now() - hoverAt.current > 500 ? null : m.key))}>
               {m.label}<span className="lp-caret" aria-hidden="true" />
             </button>
             <div id={`menu-${m.key}`} className={`lp-mega lp-mega-${m.columns.length}`} hidden={open !== m.key}>
