@@ -1070,3 +1070,26 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .trial-title:focus, .trial-title:focus-visible { outline: none; box-shadow: none; }
 .trial label.check { align-items: flex-start; }
 .trial label.check input { margin-top: 2px; flex-shrink: 0; }
+
+/* Champ client avec recherche et création rapide (réservations, devis). */
+.client-picker > label { font-weight: 600; font-size: 14px; }
+.cp-box { position: relative; }
+.cp-box input[role='combobox'] { width: 100%; }
+.cp-required { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; left: 12px; bottom: 0; }
+.cp-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--sable-line); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(31, 26, 20, 0.14); max-height: 320px; overflow-y: auto; }
+.cp-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.cp-list li.on { background: var(--sable); }
+.cp-list li.off { cursor: not-allowed; opacity: 0.75; }
+.cp-list li.cp-new { font-weight: 600; border-top: 1px solid var(--sable-line); }
+.cp-selected { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 4px 4px 12px; border: 1px solid var(--sable-line); border-radius: var(--radius-sm); background: #fff; }
+.cp-new-form { padding: var(--space-3); border: 1px solid var(--sable-line); border-radius: var(--radius-sm); background: var(--sable); }
+.cp-new-form .seg button.on { background: var(--ink); color: #fff; }
+
+/* Fenêtre de saisie : bouton de fermeture visible et confirmation avant d'abandonner une saisie. */
+.modal { position: relative; }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.modal-head h2 { margin: 0; padding-top: 8px; }
+.modal-close { flex: none; width: 44px; height: 44px; margin: -6px -10px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 28px; line-height: 1; cursor: pointer; }
+.modal-close:hover { background: var(--sable); }
+.modal-confirm { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: var(--space-4); background: rgba(31, 26, 20, 0.35); }
+.modal-confirm .card { max-width: 380px; box-shadow: 0 12px 32px rgba(31, 26, 20, 0.25); }

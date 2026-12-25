@@ -6,7 +6,7 @@ import {
   validateDeparture, vehicleDepartureConflict, type Departure, type DepartureBooking, type DeparturePayment, type Payer,
 } from '../domain/departures';
 import { normalizeFlight } from '../domain/flight';
-import { findConflicts, isActive, overlaps } from '../domain/rules';
+import { blocking, findConflicts, retardMessage, isActive, overlaps } from '../domain/rules';
 import { driverBlocker, type DriverAbsence } from '../domain/drivers';
 import { vtcOverlap } from '../domain/vtc';
 import type { Client, Driver, Maintenance, PaymentMethod, Reservation, Vehicle, VtcContract } from '../domain/types';
@@ -36,8 +36,8 @@ function checkCrew(snap: DepartureSnapshot, d: Pick<Departure, 'vehicleId' | 'dr
     if (veh?.outOfService) throw new Error('Ce véhicule est hors service.');
     const vtc = vtcOverlap(d.vehicleId, d.start, d.end, snap.vtc_contracts);
     if (vtc) throw new Error(`Ce véhicule est confié à un chauffeur VTC (contrat ${vtc.number}).`);
-    const c = findConflicts(d.vehicleId, d.start, d.end, snap.reservations, snap.maintenances)[0];
-    if (c) throw new Error(c.kind === 'maintenance' ? `Véhicule en entretien sur cette période (${c.label}).` : `Véhicule déjà loué sur cette période (contrat ${c.label}).`);
+    const c = blocking(findConflicts(d.vehicleId, d.start, d.end, snap.reservations, snap.maintenances, undefined, [], new Date()))[0];
+    if (c) throw new Error(c.kind === 'retard' ? `${retardMessage(c)}.` : c.kind === 'maintenance' ? `Véhicule en entretien sur cette période (${c.label}).` : `Véhicule déjà loué sur cette période (contrat ${c.label}).`);
     const o = vehicleDepartureConflict(d.vehicleId, d.start, d.end, snap.departures, ignoreId);
     if (o) throw new Error(`Véhicule déjà affecté à la sortie ${o.label} (${o.number}).`);
   }

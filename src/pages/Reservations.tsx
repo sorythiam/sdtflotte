@@ -3,13 +3,14 @@ import { cur } from '../domain/currency';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal, ReservationBadge } from '../components/ui';
+import { ClientPicker } from '../components/ClientPicker';
 import { createGroupBooking, createReservation, driverConflict } from '../data/services';
 import { groupCapacity } from '../domain/groups';
 import { passengerSeats } from '../domain/tariff';
 import { vtcOverlap } from '../domain/vtc';
 import { dealFor, FORMULAS, fitsPassengers, priceFor, type Price } from '../domain/tariff';
 import { dateShort, dayHour, fromLocalInput, money, time, toLocalInput } from '../domain/format';
-import { balanceDue, findConflicts, lateDays } from '../domain/rules';
+import { balanceDue, blocking, findConflicts, retardMessage, lateDays } from '../domain/rules';
 import type { Formula, ReservationStatus } from '../domain/types';
 import { useData } from '../state/DataContext';
 import { FlightFields, NO_FLIGHT, type FlightValue } from '../components/FlightFields';
@@ -185,14 +186,19 @@ function NewReservation({ onClose }: { onClose: () => void }) {
     () =>
       data.vehicles
         .filter((v) => !v.outOfService && (formula !== 'forfait' || !pkg || v.category === pkg.category))
-        .map((v) => ({
+        .map((v) => {
+          const cs = validPeriod ? findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks, now) : [];
+          return {
           v,
-          busy: validPeriod ? findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts) : false,
+          busy: validPeriod ? blocking(cs).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts) : false,
+          // Véhicule pas encore rendu d'une location précédente (bloquant ou simple avertissement).
+          late: cs.find((c) => c.kind === 'retard') ?? null,
           // En groupe, les passagers se répartissent : on ne grise pas un véhicule trop petit pour tous.
           small: !isGroup && !fitsPassengers(v, pax, withDriver || !!v.driverRequired || formula === 'forfait'),
-        }))
+          };
+        })
         .sort((a, b) => Number(a.busy || a.small) - Number(b.busy || b.small) || (a.v.seats ?? 0) - (b.v.seats ?? 0) || a.v.category.localeCompare(b.v.category)),
-    [data, sIso, eIso, validPeriod, pax, withDriver, formula, pkg, isGroup],
+    [data, sIso, eIso, validPeriod, pax, withDriver, formula, pkg, isGroup, now],
   );
   const chosen = [vehicleId, ...extra.map((x) => x.vehicleId)].filter(Boolean);
   const chosenDrivers = [driverId, ...extra.map((x) => x.driverId)].filter(Boolean);
@@ -238,11 +244,11 @@ function NewReservation({ onClose }: { onClose: () => void }) {
       );
     });
   const vehicleOptions = (current: string) =>
-    free.map(({ v, busy: b, small }) => (
+    free.map(({ v, busy: b, small, late }) => (
       <option key={v.id} value={v.id} disabled={b || small || (v.id !== current && chosen.includes(v.id))}>
         {v.category} · {v.brand} {v.model} · {v.plate}
         {v.seats ? ` · ${v.seats} places` : ''}
-        {b ? ' — indisponible' : small ? ' — trop petit' : v.id !== current && chosen.includes(v.id) ? ' — déjà choisi' : ''}
+        {b ? (late?.blocking ? ' — pas encore rentré' : ' — indisponible') : late ? ' — en retard' : small ? ' — trop petit' : v.id !== current && chosen.includes(v.id) ? ' — déjà choisi' : ''}
       </option>
     ));
   const driverBusy = (id: string) => (validPeriod ? driverConflict(id, sIso, eIso, data.reservations) : undefined);
@@ -346,6 +352,10 @@ function NewReservation({ onClose }: { onClose: () => void }) {
             {free.filter((f) => !f.busy && !f.small).length} véhicule(s) libre(s){pax && !isGroup ? ` pour ${pax} passager(s)` : ''} sur la période
             {vehicle?.luggage != null && !isGroup ? ` · ${vehicle.luggage} bagages` : ''}
           </span>
+          {(() => {
+            const late = free.find((f) => f.v.id === vehicleId)?.late;
+            return late ? <span className="hint" role="status" style={{ color: late.blocking ? 'var(--danger)' : 'var(--ocre-text)' }}>{retardMessage(late)}</span> : null;
+          })()}
         </label>
         {extra.map((x, i) => {
           const xv = data.vehicles.find((v) => v.id === x.vehicleId);
@@ -388,25 +398,13 @@ function NewReservation({ onClose }: { onClose: () => void }) {
             <input value={groupLabel} maxLength={120} onChange={(e) => setGroupLabel(e.target.value)} placeholder="Ex. : Circuit Casamance, groupe Voyageurs du Monde" />
           </label>
         )}
-        <label className="field">
-          Client
-          <select required value={clientId} onChange={(e) => setClientId(e.target.value)}>
-            <option value="">Choisir un client</option>
-            {data.clients
-              .slice()
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((c) => (
-                <option key={c.id} value={c.id} disabled={c.score === 'blacklist'}>
-                  {c.name}
-                  {c.score === 'blacklist' ? ' — blacklisté' : c.score === 'surveiller' ? ' — à surveiller' : ''}
-                </option>
-              ))}
-          </select>
+        <div className="stack" style={{ gap: 4 }}>
+          <ClientPicker value={clientId} onChange={setClientId} />
           {client?.score === 'surveiller' && <span className="hint" style={{ color: 'var(--ocre-text)' }}>Client à surveiller : vérifiez la caution avant la remise des clés.</span>}
           {!driverOn && client?.licenseExpiry && validPeriod && Date.parse(client.licenseExpiry) < Date.parse(eIso) && (
             <span className="hint" style={{ color: 'var(--danger)' }}>Le permis expire avant la fin de la location.</span>
           )}
-        </label>
+        </div>
         <fieldset className="stack form-group">
           <legend>Chauffeur et voyage</legend>
           <label className="check">

@@ -137,8 +137,10 @@ function MaintenanceForm({ init, onClose }: { init: { planId?: string; vehicleId
   const [error, setError] = useState<string | null>(null);
   const plans = data.maintenance_plans.filter((p) => p.vehicleId === vehicleId && p.active);
   const clash = vehicleId && start && end
-    ? findConflicts(vehicleId, fromLocalInput(start), fromLocalInput(end), data.reservations, [], undefined, data.blocks).map((c) => c.label)
+    ? findConflicts(vehicleId, fromLocalInput(start), fromLocalInput(end), data.reservations, [], undefined, data.blocks, now).filter((c) => c.kind !== 'retard').map((c) => c.label)
     : [];
+  // Un entretien reste possible sur un véhicule en retard : on avertit seulement.
+  const late = vehicleId && start ? findConflicts(vehicleId, fromLocalInput(start), fromLocalInput(end || start), data.reservations, [], undefined, [], now).find((c) => c.kind === 'retard') : undefined;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -188,6 +190,7 @@ function MaintenanceForm({ init, onClose }: { init: { planId?: string; vehicleId
           <label className="field">Garage ou prestataire<input maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Ex. : garage du quartier, concessionnaire" /></label>
         </div>
         <label className="field">Pièces changées<input maxLength={500} value={parts} onChange={(e) => setParts(e.target.value)} placeholder="Filtre à huile, 5 L d’huile 10W40…" /></label>
+        {late && <div className="notice">Ce véhicule n’est pas encore rentré de la location {late.label}. Vérifiez son retour avant l’entretien.</div>}
         {clash.length > 0 && <div className="notice">Attention : ce véhicule est réservé sur cette période ({clash.join(', ')}). Déplacez la réservation ou l’entretien.</div>}
         <ErrorBox error={error} />
         <div className="modal-foot">

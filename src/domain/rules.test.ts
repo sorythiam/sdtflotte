@@ -13,6 +13,7 @@ import {
   overlaps,
   quote,
   vehicleStatusAt,
+  blocking, retardMessage, vehicleStillOut,
 } from './rules';
 import type { Maintenance, Payment, Rate, Reservation, Vehicle } from './types';
 
@@ -196,5 +197,37 @@ describe('retour du véhicule', () => {
   });
   it('inclut les frais dans le solde dû', () => {
     expect(balanceDue(res({ fees: 20000 }), [])).toBe(155000);
+  });
+});
+
+describe('véhicule pas encore rendu (location en retard)', () => {
+  const now = new Date('2026-12-25T09:00:00Z');
+  const late = { id: 'r-late', number: 'CT-2026-0401', vehicleId: 'v1', clientId: 'c1', start: '2026-12-20T08:00:00Z', end: '2026-12-24T18:00:00Z', status: 'en_cours' } as Reservation;
+  const back = { ...late, status: 'terminee' } as Reservation;
+  it('départ dans 1 h : bloqué, avec le retour prévu et le contrat', () => {
+    const [c] = findConflicts('v1', '2026-12-25T10:00:00Z', '2026-12-27T10:00:00Z', [late], [], undefined, [], now);
+    expect(c.kind).toBe('retard');
+    expect(c.blocking).toBe(true);
+    expect(retardMessage(c)).toMatch(/^Pas encore rentré : retour prévu le 24 déc\. à \d+ h \(CT-2026-0401\)$/);
+    expect(blocking([c])).toHaveLength(1);
+  });
+  it('départ dans 3 jours : autorisé, avec avertissement', () => {
+    const [c] = findConflicts('v1', '2026-12-28T09:00:00Z', '2026-12-30T09:00:00Z', [late], [], undefined, [], now);
+    expect(c.blocking).toBe(false);
+    expect(retardMessage(c)).toBe('Ce véhicule est en retard. Vérifiez son retour avant le départ.');
+    expect(blocking([c])).toHaveLength(0);
+  });
+  it('retour enregistré : le véhicule est libre', () => {
+    expect(findConflicts('v1', '2026-12-25T10:00:00Z', '2026-12-27T10:00:00Z', [back], [], undefined, [], now)).toHaveLength(0);
+  });
+  it('la prolongation de la location en retard n’entre pas en conflit avec elle-même', () => {
+    expect(findConflicts('v1', late.start, '2026-12-28T18:00:00Z', [late], [], 'r-late', [], now)).toHaveLength(0);
+  });
+  it('sans « now », comportement d’avant (aucun retard calculé)', () => {
+    expect(findConflicts('v1', '2026-12-25T10:00:00Z', '2026-12-27T10:00:00Z', [late], [])).toHaveLength(0);
+  });
+  it('remise des clés refusée tant qu’une autre location du véhicule est en cours', () => {
+    expect(vehicleStillOut('v1', [late], 'r-next')?.number).toBe('CT-2026-0401');
+    expect(vehicleStillOut('v1', [back], 'r-next')).toBeUndefined();
   });
 });

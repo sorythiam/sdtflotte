@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClientScore, ReservationStatus, Role, VehicleStatus } from '../domain/types';
 
 export const roleLabel: Record<Role, string> = {
@@ -65,23 +65,61 @@ export function ScoreBadge({ score }: { score: ClientScore }) {
   return <span className={`badge ${cls}`}>{label}</span>;
 }
 
+/**
+ * Fenêtre de saisie. Clic à côté, Échap ou bouton de fermeture : si un champ a été modifié,
+ * on demande d'abord « Abandonner cette saisie ? ». Les fermetures voulues par le formulaire
+ * (enregistrement, Annuler) appellent `onClose` directement et ne demandent rien.
+ */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const dirty = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const askingRef = useRef(false);
+  askingRef.current = asking;
+  const requestClose = useRef<() => void>(() => undefined);
+  requestClose.current = () => {
+    if (dirty.current) setAsking(true);
+    else onClose();
+  };
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not(.modal-close)')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (askingRef.current) setAsking(false);
+      else requestClose.current();
+    };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [onClose]);
+  }, []);
+  const markDirty = (e: { target: EventTarget }) => {
+    const el = e.target as HTMLElement;
+    if (el.closest('.modal-confirm')) return;
+    dirty.current = true;
+  };
   return (
-    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={ref}>
-        <h2 id="modal-title">{title}</h2>
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && requestClose.current()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={ref} onInput={markDirty} onChange={markDirty}>
+        <div className="modal-head">
+          <h2 id="modal-title">{title}</h2>
+          <button type="button" className="modal-close" aria-label="Fermer la fenêtre" onClick={() => requestClose.current()}>×</button>
+        </div>
         {children}
+        {asking && (
+          <div className="modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+            <div className="card stack">
+              <strong id="modal-confirm-title">Abandonner cette saisie ?</strong>
+              <span className="small muted">Ce que vous avez écrit dans cette fenêtre sera perdu.</span>
+              <div className="row">
+                <button type="button" className="btn btn-dark" autoFocus onClick={() => setAsking(false)}>Continuer la saisie</button>
+                <button type="button" className="btn btn-ghost" onClick={() => { setAsking(false); onClose(); }}>Abandonner</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { cur } from '../domain/currency';
-import { findConflicts, isActive, nextContractNumber, overlaps } from '../domain/rules';
+import { blocking, findConflicts, retardMessage, isActive, nextContractNumber, overlaps } from '../domain/rules';
 import { buildAdjustment, buildCancellationFeeInvoice, buildCreditNote, buildFeesInvoice, buildInvoice, type BillingSettings, type Invoice, type NewInvoice } from '../domain/billing';
 import { vtcOverlap } from '../domain/vtc';
 import { dealFor, fitsPassengers, passengerSeats, priceFor } from '../domain/tariff';
@@ -165,13 +165,15 @@ export async function createReservation(
   }
   const flightError = validateFlight(input, input.start);
   if (flightError) throw new Error(flightError);
-  const conflicts = findConflicts(input.vehicleId, input.start, input.end, snap.reservations, snap.maintenances);
+  const conflicts = blocking(findConflicts(input.vehicleId, input.start, input.end, snap.reservations, snap.maintenances, undefined, [], now));
   const so = vehicleDepartureConflict(input.vehicleId, input.start, input.end, snap.departures ?? []);
   if (so) throw new Error(`Véhicule affecté à la sortie ${so.label} (${so.number}) sur cette période.`);
   if (conflicts.length) {
     const c = conflicts[0];
     throw new Error(
-      c.kind === 'maintenance'
+      c.kind === 'retard'
+        ? `${retardMessage(c)}.`
+        : c.kind === 'maintenance'
         ? `Véhicule en entretien sur cette période (${c.label}).`
         : `Véhicule déjà réservé sur cette période (${c.label}).`,
     );
@@ -243,12 +245,12 @@ export async function amendReservation(store: Store, snap: DataSnapshot, b: Bill
   if (!(Date.parse(input.end) > Date.parse(input.start))) throw new Error('La date de retour doit être après la date de départ.');
   const total = Math.round(input.total);
   if (!(total >= 0)) throw new Error('Montant invalide.');
-  const conflicts = findConflicts(r.vehicleId, input.start, input.end, snap.reservations, snap.maintenances, r.id);
+  const conflicts = blocking(findConflicts(r.vehicleId, input.start, input.end, snap.reservations, snap.maintenances, r.id, [], now));
   const so = vehicleDepartureConflict(r.vehicleId, input.start, input.end, snap.departures ?? []);
   if (so) throw new Error(`Véhicule affecté à la sortie ${so.label} (${so.number}) sur cette période.`);
   if (conflicts.length) {
     const c = conflicts[0];
-    throw new Error(c.kind === 'maintenance' ? `Véhicule en entretien sur la nouvelle période (${c.label}).` : `Véhicule déjà réservé sur la nouvelle période (contrat ${c.label}). Proposez un autre véhicule.`);
+    throw new Error(c.kind === 'retard' ? `${retardMessage(c)}.` : c.kind === 'maintenance' ? `Véhicule en entretien sur la nouvelle période (${c.label}).` : `Véhicule déjà réservé sur la nouvelle période (contrat ${c.label}). Proposez un autre véhicule.`);
   }
   const driverId = input.driverId === undefined ? (r.driverId ?? null) : input.driverId;
   checkCrew(snap, snap.vehicles.find((v) => v.id === r.vehicleId), { start: input.start, end: input.end, withDriver: r.withDriver, passengers: r.passengers, driverId }, r.id);
@@ -316,8 +318,8 @@ export async function createGroupBooking(
   }
   for (let i = 0; i < picked.length; i++) {
     const v = vehicles[i];
-    const c = findConflicts(v.id, base.start, base.end, snap.reservations, snap.maintenances)[0];
-    if (c) throw new Error(`${v.plate ?? 'Un véhicule'} n’est pas libre sur cette période (${c.label}).`);
+    const c = blocking(findConflicts(v.id, base.start, base.end, snap.reservations, snap.maintenances, undefined, [], now))[0];
+    if (c) throw new Error(c.kind === 'retard' ? `${v.plate ?? 'Un véhicule'} : ${retardMessage(c)}.` : `${v.plate ?? 'Un véhicule'} n’est pas libre sur cette période (${c.label}).`);
     if (vtcOverlap(v.id, base.start, base.end, snap.vtc_contracts)) throw new Error(`${v.plate ?? 'Un véhicule'} est confié à un chauffeur VTC.`);
     checkCrew(snap, v, { start: base.start, end: base.end, withDriver: driverFor(picked[i], v), passengers: pax[i], driverId: picked[i].driverId || null });
   }

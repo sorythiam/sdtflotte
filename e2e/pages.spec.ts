@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { failOnErrors, login } from './helpers';
+import { failOnErrors, login, pickClient } from './helpers';
 
 const routes = [
   '/', '/planning', '/reservations', '/reservations/r-1', '/reservations/r-1/contrat', '/demandes', '/vehicules', '/vehicules/v-hiace',
@@ -59,7 +59,7 @@ test('transfert aéroport : demande en ligne avec le vol, puis réservation', as
   await expect(m.getByLabel('Prise en charge', { exact: true })).toHaveValue(local);
   await m.getByLabel('Retour prévu').fill(local.slice(0, 11) + '17:30');
   await m.getByLabel('Véhicule').selectOption({ index: 1 });
-  await m.getByLabel('Client').selectOption({ index: 1 });
+  await pickClient(m, 'Aïssatou Diop');
   await m.getByRole('button', { name: 'Créer la réservation' }).click();
   await expect(page.getByText(/Vol SN205, arrivée prévue le/)).toBeVisible();
   check();
@@ -113,7 +113,7 @@ test('dossier de groupe : plusieurs véhicules, relevé et paiement global', asy
   await f.getByLabel('Véhicule').first().selectOption({ index: 1 });
   await f.getByRole('button', { name: '+ Ajouter un véhicule' }).click();
   await f.getByLabel(/^Véhicule 2/).selectOption({ index: 2 });
-  await f.getByLabel('Client').selectOption('c-sante');
+  await pickClient(f, 'ONG Santé Plus');
   await f.getByLabel('Nom du dossier (facultatif)').fill('Mission Kaolack');
   await f.getByRole('button', { name: /Créer le dossier \(2 véhicules\)/ }).click();
   await expect(page).toHaveURL(/\/dossiers\//);
@@ -414,7 +414,7 @@ test('carburant : import d’un relevé de cartes, puis justificatif joint à un
   await page.getByRole('button', { name: 'Importer un relevé' }).click();
   await page.locator('input[type=file][accept=".xlsx,.csv"]').setInputFiles({ name: 'releve.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf-8') });
   await expect(page.getByRole('dialog')).toContainText('0 plein prêt à importer');
-  await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
 
   // Justificatif : photo du ticket jointe à un plein.
   await page.getByRole('button', { name: 'Enregistrer un plein' }).click();

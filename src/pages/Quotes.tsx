@@ -2,10 +2,11 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
+import { ClientPicker } from '../components/ClientPicker';
 import { buildQuote, quoteState, quoteStateLabel, quoteSummary, type QuoteState } from '../domain/quotes';
 import { FORMULAS } from '../domain/tariff';
 import { dateShort, fromLocalInput, money, toLocalInput } from '../domain/format';
-import { findConflicts } from '../domain/rules';
+import { blocking, findConflicts } from '../domain/rules';
 import { vtcOverlap } from '../domain/vtc';
 import type { Formula } from '../domain/types';
 import { useData } from '../state/DataContext';
@@ -129,7 +130,7 @@ function NewQuote({ onClose }: { onClose: () => void }) {
   }
   const freeOf = useMemo(() => (cat: string) => {
     if (!sIso || !eIso || Date.parse(eIso) <= Date.parse(sIso)) return null;
-    return data.vehicles.filter((v) => v.category === cat && !v.outOfService && findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks).length === 0 && !vtcOverlap(v.id, sIso, eIso, data.vtc_contracts)).length;
+    return data.vehicles.filter((v) => v.category === cat && !v.outOfService && blocking(findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks, now)).length === 0 && !vtcOverlap(v.id, sIso, eIso, data.vtc_contracts)).length;
   }, [data, sIso, eIso]);
   const freeCount = freeOf(category);
 
@@ -153,16 +154,7 @@ function NewQuote({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Nouveau devis" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <label className="field">
-          Client
-          <select required value={clientId} onChange={(e) => setClientId(e.target.value)}>
-            <option value="">Choisir un client</option>
-            {data.clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
-              <option key={c.id} value={c.id} disabled={c.score === 'blacklist'}>{c.name}{c.score === 'blacklist' ? ' — blacklisté' : ''}</option>
-            ))}
-          </select>
-          <span className="hint">Nouveau prospect ? Créez d’abord sa fiche dans Clients (nom et téléphone suffisent).</span>
-        </label>
+        <ClientPicker value={clientId} onChange={setClientId} />
         <div className="grid-2">
           <label className="field">
             Catégorie

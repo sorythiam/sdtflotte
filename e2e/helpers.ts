@@ -28,3 +28,9 @@ export function failOnErrors(page: Page) {
   page.on('dialog', (d) => void d.accept());
   return () => expect(errors, errors.join('\n')).toEqual([]);
 }
+
+/** Choisit un client dans le champ de recherche « Client » (réservations, devis). */
+export async function pickClient(scope: Page | Locator, name: string) {
+  await scope.getByRole('combobox', { name: 'Client' }).fill(name);
+  await scope.getByRole('option', { name: new RegExp('^' + name) }).first().click();
+}

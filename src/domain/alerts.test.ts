@@ -134,3 +134,19 @@ describe('alertes carburant', () => {
     expect(digestEmail('DLE', alertsFor(all, 'direction'), 'https://www.yoonfleet.com', '21/11/2026')?.text).toContain('Consommation anormale');
   });
 });
+
+describe('départ menacé par une location en retard', () => {
+  it('signale le départ prévu sur un véhicule pas encore rentré', () => {
+    const late = r('0401', { status: 'en_cours', start: '2026-11-15T09:00:00Z', end: '2026-11-20T18:00:00Z' });
+    const next = r('0402', { status: 'reservee', start: '2026-11-21T11:00:00Z', end: '2026-11-23T11:00:00Z', clientId: 'c2' });
+    const a = run([late, next], { clients: [c('c1'), c('c2')] }).find((x) => x.kind === 'depart_menace');
+    expect(a?.title).toBe('Départ à 11h00 menacé : Toyota Hilux (DK-v1) pas encore rentré');
+    expect(a?.level).toBe('urgent');
+    expect(a?.detail).toContain('CT-2026-0401');
+  });
+  it('rien si la location précédente est rentrée', () => {
+    const done = r('0401', { status: 'terminee', start: '2026-11-15T09:00:00Z', end: '2026-11-20T18:00:00Z' });
+    const next = r('0402', { status: 'reservee', start: '2026-11-21T11:00:00Z', end: '2026-11-23T11:00:00Z' });
+    expect(run([done, next]).some((x) => x.kind === 'depart_menace')).toBe(false);
+  });
+});

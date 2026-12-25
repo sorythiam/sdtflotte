@@ -3,7 +3,7 @@
 
 import { driverBlocker, type DriverAbsence } from '../domain/drivers';
 import { seatsFit, validateRequest, type RequestInput, type VehicleRequest, type VehicleTrip } from '../domain/fleetInterne';
-import { findConflicts } from '../domain/rules';
+import { blocking, findConflicts } from '../domain/rules';
 import type { Driver, Maintenance, Reservation, Vehicle, VtcContract } from '../domain/types';
 import { vtcOverlap } from '../domain/vtc';
 import type { SessionInfo, Store } from './store';
@@ -76,8 +76,8 @@ export function vehicleBlocker(v: Vehicle, req: Pick<VehicleRequest, 'id' | 'sta
   if (!seatsFit(v.seats, req.passengers, req.withDriver)) return `${v.seats} places seulement`;
   if (vtcOverlap(v.id, req.start, req.end, snap.vtc_contracts)) return 'confié à un chauffeur VTC';
   const others = snap.blocks.filter((b) => b.id !== req.id);
-  const c = findConflicts(v.id, req.start, req.end, snap.reservations, snap.maintenances, undefined, others);
-  if (c.length) return c[0].kind === 'maintenance' ? `en entretien (${c[0].label})` : `déjà pris (${c[0].label})`;
+  const c = blocking(findConflicts(v.id, req.start, req.end, snap.reservations, snap.maintenances, undefined, others, new Date()));
+  if (c.length) return c[0].kind === 'retard' ? 'pas encore rentré' : c[0].kind === 'maintenance' ? `en entretien (${c[0].label})` : `déjà pris (${c[0].label})`;
   return null;
 }
 

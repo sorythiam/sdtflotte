@@ -16,6 +16,7 @@ export type AlertLevel = 'urgent' | 'attention' | 'info';
 export type AlertKind =
   | 'retard'
   | 'depart_non_fait'
+  | 'depart_menace'
   | 'depart_jour'
   | 'retour_jour'
   | 'retour_demain'
@@ -137,6 +138,18 @@ export function buildAlerts(input: AlertInput, now: Date, offsetMin = -now.getTi
           id: `retour-demain:${r.id}`, kind: 'retour_demain', level: 'info', link, roles: OPS,
           title: `Retour demain à ${hhmm(r.end, offsetMin)} : ${vLabel(r.vehicleId)}`,
           detail: `${cName(r.clientId)} · contrat ${r.number} · rappelez le client ou proposez une prolongation`,
+        });
+      }
+    }
+
+    if (r.status === 'reservee' && s < t + 2 * DAY) {
+      // Départ prévu alors que la location précédente du même véhicule n'est pas rentrée (en retard).
+      const prev = input.reservations.find((x) => x.id !== r.id && x.vehicleId === r.vehicleId && x.status === 'en_cours' && Date.parse(x.end) <= t);
+      if (prev) {
+        out.push({
+          id: `menace:${r.id}`, kind: 'depart_menace', level: 'urgent', link, roles: OPS,
+          title: `Départ ${s < tomorrow ? 'à' : 'le ' + dmy(r.start) + ' à'} ${hhmm(r.start, offsetMin)} menacé : ${vLabel(r.vehicleId)} pas encore rentré`,
+          detail: `${cName(r.clientId)} · contrat ${r.number} · location ${prev.number} en retard depuis le ${dmy(prev.end)}. Relancez le client ou changez de véhicule.`,
         });
       }
     }

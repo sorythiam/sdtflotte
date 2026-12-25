@@ -8,7 +8,7 @@ import { legalLine, taxIdLabel } from '../domain/clients';
 import { contractSettings } from '../domain/contract';
 import { dateLong, money, num } from '../domain/format';
 import { quoteBillTo, quoteLines, quoteMessage, quoteSlots, quoteState, quoteStateLabel, quoteSummary, quoteTotals } from '../domain/quotes';
-import { findConflicts } from '../domain/rules';
+import { blocking, findConflicts } from '../domain/rules';
 import { formulaLabel } from '../domain/tariff';
 import { vtcOverlap } from '../domain/vtc';
 import type { Quote } from '../domain/types';
@@ -188,11 +188,11 @@ export function QuotePage() {
 }
 
 function ConvertDialog({ q, onClose }: { q: Quote; onClose: () => void }) {
-  const { data, store, refresh, toast } = useData();
+  const { data, store, refresh, toast, now } = useData();
   const billing = useBilling();
   const nav = useNavigate();
   const slots = quoteSlots(q);
-  const busyOf = (id: string) => findConflicts(id, q.start, q.end, data.reservations, data.maintenances, undefined, data.blocks).length > 0 || !!vtcOverlap(id, q.start, q.end, data.vtc_contracts);
+  const busyOf = (id: string) => blocking(findConflicts(id, q.start, q.end, data.reservations, data.maintenances, undefined, data.blocks, now)).length > 0 || !!vtcOverlap(id, q.start, q.end, data.vtc_contracts);
   const candidatesOf = (cat: string) => data.vehicles.filter((v) => v.category === cat && !v.outOfService).map((v) => ({ v, busy: busyOf(v.id) }));
   // Pré-remplissage : les premiers véhicules libres de chaque catégorie.
   const [picked, setPicked] = useState<string[]>(() => {

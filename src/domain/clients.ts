@@ -34,6 +34,19 @@ export function validateClient(c: ClientInput): string | null {
   return null;
 }
 
+/**
+ * Fiche courte créée depuis une réservation ou un devis : particulier (nom, téléphone) ou entreprise
+ * (raison sociale, personne de contact, téléphone). L'adresse et les pièces se complètent ensuite :
+ * la règle de remise des clés (pièce et permis) ne change pas.
+ */
+export function validateQuickClient(c: { kind: ClientKind; name: string; phone: string; contactName?: string | null }): string | null {
+  const company = c.kind === 'entreprise';
+  if (c.name.trim().length < 2) return company ? 'Indiquez la raison sociale.' : 'Indiquez le nom du client.';
+  if (company && (c.contactName ?? '').trim().length < 2) return 'Indiquez la personne de contact.';
+  if (!phoneOk(c.phone)) return 'Indiquez un numéro de téléphone valide.';
+  return null;
+}
+
 /** Nettoie la fiche avant enregistrement : espaces, champs vides, champs sans objet pour un particulier. */
 export function normalizeClient(c: ClientInput): ClientInput {
   const t = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);

@@ -11,7 +11,7 @@ import { vtcOverlap } from '../domain/vtc';
 import { availableByCategory, matchClient, whatsappLink, type BookingRequest } from '../domain/booking';
 import { taxIdLabel } from '../domain/clients';
 import { dateTime, money } from '../domain/format';
-import { findConflicts, quote } from '../domain/rules';
+import { blocking, findConflicts, quote } from '../domain/rules';
 import { useData } from '../state/DataContext';
 
 type Dialog = null | { kind: 'accept' | 'decline'; req: BookingRequest };
@@ -133,7 +133,7 @@ export function BookingRequests() {
 }
 
 function AcceptDialog({ req, onClose }: { req: BookingRequest; onClose: () => void }) {
-  const { data, store, refresh, toast } = useData();
+  const { data, store, refresh, toast, now } = useData();
   const billing = useBilling();
   const nav = useNavigate();
   const known = matchClient(data.clients, req.phone, req.email);
@@ -143,9 +143,9 @@ function AcceptDialog({ req, onClose }: { req: BookingRequest; onClose: () => vo
   const free = useMemo(
     () =>
       data.vehicles
-        .filter((v) => !v.outOfService && (n > 1 || fitsPassengers(v, paxPer, req.withDriver || !!v.driverRequired)) && !vtcOverlap(v.id, req.start, req.end, data.vtc_contracts) && findConflicts(v.id, req.start, req.end, data.reservations, data.maintenances, undefined, data.blocks).length === 0)
+        .filter((v) => !v.outOfService && (n > 1 || fitsPassengers(v, paxPer, req.withDriver || !!v.driverRequired)) && !vtcOverlap(v.id, req.start, req.end, data.vtc_contracts) && blocking(findConflicts(v.id, req.start, req.end, data.reservations, data.maintenances, undefined, data.blocks, now)).length === 0)
         .sort((a, b) => Number(b.category === req.category) - Number(a.category === req.category) || a.plate.localeCompare(b.plate)),
-    [data, req, n, paxPer],
+    [data, req, n, paxPer, now],
   );
   const [picked, setPicked] = useState<string[]>(() => {
     const same = free.filter((v) => v.category === req.category).map((v) => v.id);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { failOnErrors, field, localInput, login } from './helpers';
+import { failOnErrors, field, localInput, login, pickClient } from './helpers';
 
 test('parcours complet : réservation, acompte, départ, retour', async ({ page }) => {
   const check = failOnErrors(page);
@@ -12,7 +12,7 @@ test('parcours complet : réservation, acompte, départ, retour', async ({ page 
   const vehicle = field(m, 'Véhicule');
   const free = await vehicle.locator('option:not([disabled])').allTextContents();
   await vehicle.selectOption({ label: free[1] });
-  await field(m, 'Client').selectOption({ label: 'Aïssatou Diop' });
+  await pickClient(m, 'Aïssatou Diop');
   await expect(m.locator('.notice')).toContainText('FCFA');
   await m.getByRole('button', { name: 'Créer la réservation' }).click();
   await expect(page).toHaveURL(/\/reservations\/[\w-]+$/);
@@ -55,7 +55,7 @@ test('prolongation : avenant et facture complémentaire', async ({ page }) => {
   await m.getByLabel('Départ').fill(localInput(40, 9));
   await m.getByLabel('Retour prévu').fill(localInput(42, 9));
   await field(m, 'Véhicule').selectOption({ label: (await field(m, 'Véhicule').locator('option', { hasText: 'Picanto' }).textContent())!.trim() });
-  await field(m, 'Client').selectOption({ label: 'Aïssatou Diop' });
+  await pickClient(m, 'Aïssatou Diop');
   await m.getByRole('button', { name: 'Créer la réservation' }).click();
   await expect(page).toHaveURL(/\/reservations\/[\w-]+$/);
   await page.getByRole('button', { name: 'Modifier' }).click();

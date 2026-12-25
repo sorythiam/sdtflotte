@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { failOnErrors, field, localInput, login } from './helpers';
+import { failOnErrors, field, localInput, login, pickClient } from './helpers';
 
 test('devis : création, impression, transformation en réservations', async ({ page }) => {
   const check = failOnErrors(page);
@@ -7,7 +7,7 @@ test('devis : création, impression, transformation en réservations', async ({ 
   await page.goto('/devis');
   await page.getByRole('button', { name: 'Nouveau devis' }).click();
   const m = page.locator('.modal');
-  await field(m, 'Client').selectOption({ label: 'Mission Teranga Tours' });
+  await pickClient(m, 'Mission Teranga Tours');
   await field(m, 'Catégorie').selectOption('4x4');
   await field(m, 'Nombre de véhicules').fill('2');
   await field(m, 'Départ').fill(localInput(45, 9));

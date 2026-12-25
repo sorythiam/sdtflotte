@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyClient, legalLine, normalizeClient, taxIdLabel, validateClient } from './clients';
+import { emptyClient, legalLine, normalizeClient, taxIdLabel, validateClient, validateQuickClient } from './clients';
 
 describe('fiche client', () => {
   it('demande le minimum pour un particulier', () => {
@@ -23,5 +23,17 @@ describe('fiche client', () => {
     expect(legalLine({ taxId: null, tradeRegister: null })).toBe('');
     expect(taxIdLabel('SN')).toBe('NINEA');
     expect(taxIdLabel('CM')).toBe('NIU');
+  });
+});
+
+describe('fiche courte depuis une réservation', () => {
+  it('particulier : nom et téléphone suffisent', () => {
+    expect(validateQuickClient({ kind: 'particulier', name: 'Awa Sarr', phone: '77 000 00 09' })).toBeNull();
+    expect(validateQuickClient({ kind: 'particulier', name: 'A', phone: '77 000 00 09' })).toBe('Indiquez le nom du client.');
+    expect(validateQuickClient({ kind: 'particulier', name: 'Awa', phone: '77 0' })).toBe('Indiquez un numéro de téléphone valide.');
+  });
+  it('entreprise : raison sociale, contact et téléphone, sans adresse', () => {
+    expect(validateQuickClient({ kind: 'entreprise', name: 'Baobab Logistique', phone: '33 820 00 00', contactName: 'M. Ba' })).toBeNull();
+    expect(validateQuickClient({ kind: 'entreprise', name: 'Baobab Logistique', phone: '33 820 00 00', contactName: '' })).toBe('Indiquez la personne de contact.');
   });
 });

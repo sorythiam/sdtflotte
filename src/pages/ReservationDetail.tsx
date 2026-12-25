@@ -4,7 +4,7 @@ import { cur } from '../domain/currency';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorBox, Modal, ReservationBadge, ScoreBadge } from '../components/ui';
 import { dateTime, fromLocalInput, money, num, toLocalInput } from '../domain/format';
-import { balanceDue, billedDays, cautionHeld, lateDays, returnFees } from '../domain/rules';
+import { balanceDue, billedDays, cautionHeld, lateDays, returnFees, vehicleStillOut, stillOutMessage } from '../domain/rules';
 import type { Payment, PaymentKind, PaymentMethod } from '../domain/types';
 import { useData } from '../state/DataContext';
 import { departureCheck } from '../domain/verification';
@@ -458,6 +458,8 @@ function CheckoutDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     const m = Math.round(Number(mileage));
     if (v && m < v.mileage) return setError(`Le compteur ne peut pas être inférieur à ${num(v.mileage)} km.`);
+    const other = vehicleStillOut(r.vehicleId, data.reservations, r.id);
+    if (other) return setError(stillOutMessage(other));
     try {
       await store.update('reservations', r.id, { status: 'en_cours', mileageOut: m });
       if (v) await store.update('vehicles', v.id, { mileage: m });

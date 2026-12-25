@@ -10,7 +10,7 @@ import {
   compareInspections, emptyItems, FUEL_LABELS, inspectionProblems, zoneLabel, ZONES,
   type Inspection, type InspectionItem, type InspectionKind, type NewInspection,
 } from '../domain/inspection';
-import { returnFees } from '../domain/rules';
+import { returnFees, vehicleStillOut, stillOutMessage } from '../domain/rules';
 import { useData } from '../state/DataContext';
 import { departureCheck } from '../domain/verification';
 import { contractSettings } from '../domain/contract';
@@ -220,6 +220,8 @@ function InspectionForm({ kind, reservationId }: { kind: InspectionKind; reserva
   if (!can('direction', 'agent', 'mecanicien')) return <div className="card">Votre profil ne permet pas de faire un état des lieux.</div>;
   if (isReturn && r.status !== 'en_cours') return <div className="card">Le retour se fait sur une location en cours. <Link to={`/reservations/${r.id}`}>Retour à la réservation</Link></div>;
   if (!isReturn && r.status !== 'reservee') return <div className="card">Le départ se fait sur une réservation confirmée. <Link to={`/reservations/${r.id}`}>Retour à la réservation</Link></div>;
+  const stillOut = !isReturn ? vehicleStillOut(r.vehicleId, data.reservations, r.id) : undefined;
+  if (stillOut) return <div className="card" role="alert">{stillOutMessage(stillOut)} <Link to={`/reservations/${stillOut.id}`}>Voir la location {stillOut.number}</Link></div>;
 
   const doneZones = items.filter((i) => i.photos.length).length;
 
