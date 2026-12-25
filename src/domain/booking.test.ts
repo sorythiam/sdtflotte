@@ -11,10 +11,10 @@ const ok = { category: '4x4', start: '2026-11-25T09:00:00Z', end: '2026-11-28T09
 
 describe('réservation en ligne', () => {
   it('fabrique une adresse de page propre', () => {
-    expect(slugify('Sénégal Découverte Touristique')).toBe('senegal-decouverte-touristique');
+    expect(slugify('Dakar Location Express')).toBe('dakar-location-express');
     expect(slugify("  L'Auto & Cie  ")).toBe('l-auto-cie');
-    expect(SLUG_RE.test('sdt')).toBe(true);
-    expect(SLUG_RE.test('-sdt')).toBe(false);
+    expect(SLUG_RE.test('dle')).toBe(true);
+    expect(SLUG_RE.test('-dle')).toBe(false);
   });
 
   it('compte les véhicules libres par catégorie', () => {

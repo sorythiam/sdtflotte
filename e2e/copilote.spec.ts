@@ -74,7 +74,7 @@ test('import du cahier par le copilote, puis réservation préremplie', async ({
 
 test('le copilote n’est pas proposé aux employés', async ({ page }) => {
   await page.goto('/?connexion=1');
-  await page.locator('input[type=email]').fill('moussa@sdt.sn');
+  await page.locator('input[type=email]').fill('moussa@exemple.com');
   await page.locator('input[type=text]').fill('employe');
   await page.getByRole('button', { name: 'Se connecter' }).last().click();
   await expect(page.getByRole('heading', { name: 'Mes demandes de véhicule' })).toBeVisible();

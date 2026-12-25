@@ -14,7 +14,7 @@ describe('devis', () => {
     expect(nextQuoteNumber([], 2027)).toBe('DV-2027-0001');
   });
   it('chiffre plusieurs véhicules avec chauffeur', () => {
-    const q = buildQuote({ clientId: 'c1', category: 'Minibus', quantity: 3, formula: 'jour', start: '2026-12-01T08:00:00Z', end: '2026-12-03T08:00:00Z', withDriver: false, driverRequired: true, missionFees: 15000 }, ctx, now, 'agent@sdt.sn');
+    const q = buildQuote({ clientId: 'c1', category: 'Minibus', quantity: 3, formula: 'jour', start: '2026-12-01T08:00:00Z', end: '2026-12-03T08:00:00Z', withDriver: false, driverRequired: true, missionFees: 15000 }, ctx, now, 'agent@exemple.com');
     expect(q.number).toBe('DV-2026-0008');
     expect(q.withDriver).toBe(true);
     expect(q.unitTotal).toBe(2 * 75000 + 2 * 20000 + 15000);

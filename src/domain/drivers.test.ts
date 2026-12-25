@@ -31,7 +31,7 @@ describe('chauffeurs', () => {
   });
   it('feuille de mission complète, avec le vol', () => {
     const t = missionSheet(res({ transferKind: 'arrivee', flightNumber: 'AF718', flightAt: '2026-11-26T14:30:00', passengers: 3, itinerary: 'AIBD → Radisson' }),
-      { name: 'Teranga Tours', phone: '338000000', contactName: 'Awa', contactPhone: '771234567' }, { brand: 'Toyota', model: 'Prado', plate: 'DK-1' }, { name: 'Mamadou Sarr' }, 'SDT');
+      { name: 'Teranga Tours', phone: '338000000', contactName: 'Awa', contactPhone: '771234567' }, { brand: 'Toyota', model: 'Prado', plate: 'DK-1' }, { name: 'Mamadou Sarr' }, 'DLE');
     expect(t).toContain('Bonjour Mamadou, voici ta mission CT-2026-0410');
     expect(t).toContain('Vol AF718, arrivée prévue le 26/11 à 14:30');
     expect(t).toContain('flightradar24.com/data/flights/af718');

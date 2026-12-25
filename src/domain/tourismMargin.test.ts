@@ -31,8 +31,8 @@ describe('marge et seuil de rentabilité d’un départ', () => {
   });
 
   it('le lien d’un hôtel porte son nom', () => {
-    expect(excursionsUrl('https://www.yoonfleet.com/', 'sdt', 'Hôtel Lamantin')).toBe('https://www.yoonfleet.com/x/sdt?hotel=H%C3%B4tel%20Lamantin');
-    expect(excursionsUrl('https://www.yoonfleet.com', 'sdt')).toBe('https://www.yoonfleet.com/x/sdt');
+    expect(excursionsUrl('https://www.yoonfleet.com/', 'dle', 'Hôtel Lamantin')).toBe('https://www.yoonfleet.com/x/dle?hotel=H%C3%B4tel%20Lamantin');
+    expect(excursionsUrl('https://www.yoonfleet.com', 'dle')).toBe('https://www.yoonfleet.com/x/dle');
   });
 });
 

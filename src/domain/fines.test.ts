@@ -59,7 +59,7 @@ describe('suivi des amendes', () => {
   });
 
   it('prépare un message au conducteur selon son statut', () => {
-    const m = fineMessage({ occurredAt: '2026-12-11T15:30:00', place: 'VDN', offence: 'Excès de vitesse', amount: 6000, reference: 'A-12', dueOn: '2026-12-31' }, { name: 'Modou', kind: 'chauffeur_vtc' }, 'DK-1-AA', 'SDT', (n) => `${n} F`);
+    const m = fineMessage({ occurredAt: '2026-12-11T15:30:00', place: 'VDN', offence: 'Excès de vitesse', amount: 6000, reference: 'A-12', dueOn: '2026-12-31' }, { name: 'Modou', kind: 'chauffeur_vtc' }, 'DK-1-AA', 'DLE', (n) => `${n} F`);
     expect(m).toContain('excès de vitesse à VDN');
     expect(m).toContain('PV n° A-12');
     expect(m).toContain('compte de versements');

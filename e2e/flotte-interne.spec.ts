@@ -72,7 +72,7 @@ test('flotte interne : mode, service, demande, validation, affectation, départ,
   await page.getByRole('button', { name: 'Mon compte' }).click();
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
   await page.goto('/?connexion=1');
-  await page.locator('input[type=email]').fill('moussa@sdt.sn');
+  await page.locator('input[type=email]').fill('moussa@exemple.com');
   await page.locator('input[type=text]').fill('employe');
   await page.getByRole('button', { name: 'Se connecter' }).last().click();
   await expect(page.getByRole('heading', { name: 'Mes demandes de véhicule' })).toBeVisible();

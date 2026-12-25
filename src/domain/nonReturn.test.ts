@@ -22,7 +22,7 @@ describe('procédure de non-retour', () => {
   });
 
   it('une étape est faite dès qu’une de ses démarches est notée', () => {
-    const log = addOverdueEntry([], { at: at(2).toISOString(), action: 'appel_client', note: '  promet 18 h ', by: 'agent@sdt.sn', reached: true });
+    const log = addOverdueEntry([], { at: at(2).toISOString(), action: 'appel_client', note: '  promet 18 h ', by: 'agent@exemple.com', reached: true });
     expect(log[0].note).toBe('promet 18 h');
     expect(stepDone(OVERDUE_STEPS[0], log)).toBe(true);
     expect(stepDone(OVERDUE_STEPS[1], log)).toBe(false);
@@ -35,7 +35,7 @@ describe('procédure de non-retour', () => {
   });
 
   it('prépare des messages courtois, fermes et au second contact', () => {
-    const m = overdueMessages(r, client, { brand: 'Toyota', model: 'Yaris', plate: 'DK-1-AA' } as never, 'SDT', '77 000 00 00');
+    const m = overdueMessages(r, client, { brand: 'Toyota', model: 'Yaris', plate: 'DK-1-AA' } as never, 'DLE', '77 000 00 00');
     expect(m.courtois).toContain('Toyota Yaris (DK-1-AA)');
     expect(m.ferme).toContain('CT-2026-0042');
     expect(m.ferme).toContain('plainte');

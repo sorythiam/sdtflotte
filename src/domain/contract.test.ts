@@ -15,10 +15,10 @@ describe('conditions générales', () => {
     ]);
   });
   it('complète les réglages manquants', () => {
-    const s = contractSettings('SDT', { city: 'Dakar', terms: '  ' });
-    expect(s.legalName).toBe('SDT');
+    const s = contractSettings('DLE', { city: 'Dakar', terms: '  ' });
+    expect(s.legalName).toBe('DLE');
     expect(s.city).toBe('Dakar');
     expect(s.terms).toBe(DEFAULT_TERMS);
-    expect(contractSettings('SDT', { legalName: 'SDT SARL' }).legalName).toBe('SDT SARL');
+    expect(contractSettings('DLE', { legalName: 'DLE SARL' }).legalName).toBe('DLE SARL');
   });
 });

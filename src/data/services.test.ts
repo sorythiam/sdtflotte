@@ -65,7 +65,7 @@ describe('facturation (mode démo)', () => {
     const store = new DemoStore(memory());
     const snap = await snapshot(store);
     const before = await store.list('invoices');
-    const ctx = { settings: billingSettings('SDT', { vatEnabled: true }), clients: await store.list('clients'), vehicles: snap.vehicles, rates: snap.rates, invoices: before };
+    const ctx = { settings: billingSettings('DLE', { vatEnabled: true }), clients: await store.list('clients'), vehicles: snap.vehicles, rates: snap.rates, invoices: before };
     const start = new Date(Date.now() + 30 * 86400000);
     start.setHours(9, 0, 0, 0);
     const end = new Date(start.getTime() + 2 * 86400000);
@@ -135,9 +135,9 @@ describe('loueurs touristiques (mode démo)', () => {
     const { billingSettings } = await import('../domain/billing');
     const { amendReservation, creditReservation } = await import('./services');
     const store = new DemoStore(memory());
-    const ctx = async () => ({ settings: billingSettings('SDT', { vatEnabled: true }), clients: await store.list('clients'), vehicles: await store.list('vehicles'), rates: await store.list('rates'), invoices: await store.list('invoices') });
+    const ctx = async () => ({ settings: billingSettings('DLE', { vatEnabled: true }), clients: await store.list('clients'), vehicles: await store.list('vehicles'), rates: await store.list('rates'), invoices: await store.list('invoices') });
     const r = await createReservation(store, await full(store), { vehicleId: 'v-picanto', clientId: 'c-diop', start: day(60), end: day(62), withDriver: false, notes: null }, new Date(), await ctx());
-    const longer = await amendReservation(store, await full(store), await ctx(), r, { start: r.start, end: day(64), total: 4 * 25000, reason: 'Prolongation', by: 'agent@sdt.sn' });
+    const longer = await amendReservation(store, await full(store), await ctx(), r, { start: r.start, end: day(64), total: 4 * 25000, reason: 'Prolongation', by: 'agent@exemple.com' });
     expect(longer.total).toBe(100000);
     expect(await store.list('reservation_changes')).toHaveLength(1);
     let inv = (await store.list('invoices')).filter((i) => i.reservationId === r.id);
@@ -158,7 +158,7 @@ describe('loueurs touristiques (mode démo)', () => {
     const r = snap.reservations.find((x) => x.id === 'r-2')!; // Tucson en cours, le r-6 suit
     const next = snap.reservations.find((x) => x.id === 'r-6')!;
     await expect(
-      amendReservation(store, snap, { settings: (await import('../domain/billing')).billingSettings('SDT', {}), clients: [], vehicles: [], rates: [], invoices: [] }, r, { start: r.start, end: next.end, total: r.total, reason: null, by: null }),
+      amendReservation(store, snap, { settings: (await import('../domain/billing')).billingSettings('DLE', {}), clients: [], vehicles: [], rates: [], invoices: [] }, r, { start: r.start, end: next.end, total: r.total, reason: null, by: null }),
     ).rejects.toThrow(/déjà réservé/);
   });
 });
@@ -181,7 +181,7 @@ describe('annulation avec acompte (mode démo)', () => {
   async function setup(vat: boolean) {
     const { billingSettings, payState } = await import('../domain/billing');
     const store = new DemoStore(memory());
-    const settings = billingSettings('SDT', { vatEnabled: vat });
+    const settings = billingSettings('DLE', { vatEnabled: vat });
     const ctx = async () => ({ settings, clients: await store.list('clients'), vehicles: await store.list('vehicles'), rates: await store.list('rates'), invoices: await store.list('invoices') });
     const at = (d: number) => { const x = new Date(Date.now() + d * 86400000); x.setHours(9, 0, 0, 0); return x.toISOString(); };
     const r = await createReservation(store, await snapshot(store), { vehicleId: 'v-picanto', clientId: 'c-diop', start: at(80), end: at(84), withDriver: false, notes: null }, new Date(), await ctx());
@@ -228,7 +228,7 @@ describe('annulation avec acompte (mode démo)', () => {
     const r = await createReservation(store, await snapshot(store), { vehicleId: 'v-picanto', clientId: 'c-diop', start: at(90), end: at(92), withDriver: false, notes: null });
     expect((await store.list('invoices')).some((i) => i.reservationId === r.id)).toBe(false);
     const client = (await store.list('clients')).find((c) => c.id === r.clientId);
-    await creditReservation(store, [], r.id, new Date(), 20000, { r, client, settings: billingSettings('SDT', {}) });
+    await creditReservation(store, [], r.id, new Date(), 20000, { r, client, settings: billingSettings('DLE', {}) });
     const st = payState({ ...r, status: 'annulee' }, await store.list('invoices'), await store.list('payments'), new Date());
     expect(st).toMatchObject({ owed: 20000, remaining: 20000 });
   });
@@ -288,7 +288,7 @@ describe('dossier de groupe (mode démo)', () => {
     const store = new DemoStore(memory());
     const base = await snapshot(store);
     const snap = { ...base, clients: await store.list('clients'), drivers: await store.list('drivers') };
-    const billing = { settings: billingSettings('SDT', null), clients: snap.clients, vehicles: snap.vehicles, rates: snap.rates, invoices: await store.list('invoices') };
+    const billing = { settings: billingSettings('DLE', null), clients: snap.clients, vehicles: snap.vehicles, rates: snap.rates, invoices: await store.list('invoices') };
     const start = new Date(Date.now() + 50 * 86400000);
     start.setHours(9, 0, 0, 0);
     const end = new Date(start.getTime() + 2 * 86400000);

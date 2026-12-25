@@ -41,10 +41,10 @@ test('VTC : point du jour, saisie groupée, jour non dû et caisse', async ({ pa
   await page.locator('.modal').getByRole('button', { name: 'Terminé' }).click();
   // Les espèces sont dans la caisse de la direction connectée.
   await page.getByRole('tab', { name: 'Caisse' }).click();
-  const mine = page.locator('li.card', { hasText: 'direction@sdt.sn' });
+  const mine = page.locator('li.card', { hasText: 'direction@exemple.com' });
   await expect(mine).toContainText('30');
   await mine.getByRole('button', { name: 'Remise reçue' }).click();
-  await expect(page.locator('li.card', { hasText: 'direction@sdt.sn' })).toHaveCount(0);
+  await expect(page.locator('li.card', { hasText: 'direction@exemple.com' })).toHaveCount(0);
   // Jour non dû depuis la fiche.
   await page.goto('/vtc?vue=contrats');
   await page.locator('tbody tr', { hasText: 'Modou Faye' }).getByRole('link', { name: 'Modou Faye' }).click();

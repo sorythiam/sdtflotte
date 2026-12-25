@@ -103,14 +103,14 @@ describe('alertes', () => {
 
 describe('récapitulatif email', () => {
   it('ne part pas quand il n’y a rien', () => {
-    expect(digestEmail('SDT', [], 'https://x', '21/11/2026')).toBeNull();
+    expect(digestEmail('DLE', [], 'https://x', '21/11/2026')).toBeNull();
   });
   it('met les urgences dans l’objet et échappe le HTML', () => {
     const a = run([r('1', { status: 'en_cours', start: '2026-11-15T09:00:00Z', end: '2026-11-19T09:00:00Z' })], {
       clients: [c('c1', { name: 'Diop <script>' })],
     });
-    const e = digestEmail('SDT', a, 'https://yoonfleet.vercel.app/', '21/11/2026')!;
-    expect(e.subject).toBe('1 alerte urgente · SDT · 21/11/2026');
+    const e = digestEmail('DLE', a, 'https://yoonfleet.vercel.app/', '21/11/2026')!;
+    expect(e.subject).toBe('1 alerte urgente · DLE · 21/11/2026');
     expect(e.html).not.toContain('<script>');
     expect(e.html).toContain('https://yoonfleet.vercel.app/reservations/1');
     expect(e.text).toContain('Retour en retard');
@@ -131,6 +131,6 @@ describe('alertes carburant', () => {
     expect(all.map((a) => a.kind)).toEqual(expect.arrayContaining(['conso_anormale', 'carte_plafond']));
     expect(alertsFor(all, 'comptable').map((a) => a.kind)).toEqual(expect.arrayContaining(['conso_anormale', 'carte_plafond']));
     expect(alertsFor(all, 'agent').some((a) => a.kind === 'carte_plafond')).toBe(false);
-    expect(digestEmail('SDT', alertsFor(all, 'direction'), 'https://www.yoonfleet.com', '21/11/2026')?.text).toContain('Consommation anormale');
+    expect(digestEmail('DLE', alertsFor(all, 'direction'), 'https://www.yoonfleet.com', '21/11/2026')?.text).toContain('Consommation anormale');
   });
 });

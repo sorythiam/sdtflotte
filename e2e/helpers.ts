@@ -5,7 +5,7 @@ export async function login(page: Page, role: 'admin' | 'direction' | 'agent' | 
   await page.goto('/?connexion=1');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.locator('input[type=email]').fill(`${role}@sdt.sn`);
+  await page.locator('input[type=email]').fill(`${role}@exemple.com`);
   await page.locator('input[type=text]').fill(role);
   await page.getByRole('button', { name: 'Se connecter' }).last().click();
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

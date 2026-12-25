@@ -35,7 +35,7 @@ describe('VTC', () => {
   it('numéros, relance, véhicule confié', () => {
     expect(nextVtcNumber(['VTC-2026-0004', 'VTC-2025-0009'], 2026)).toBe('VTC-2026-0005');
     const b = vtcBalance(c(), [], [], now);
-    expect(reminderText('Modou Faye', 'DK-1', b, 'SDT')).toContain('Bonjour Modou');
+    expect(reminderText('Modou Faye', 'DK-1', b, 'DLE')).toContain('Bonjour Modou');
     expect(inVtc('v', [c()], '2026-11-21')?.id).toBe('c');
     expect(inVtc('v', [c({ status: 'termine' })], '2026-11-21')).toBeUndefined();
   });
@@ -80,7 +80,7 @@ describe('VTC, lot 1', () => {
     expect(g.map((x) => [x.collector, x.total])).toEqual([['Ibou', 30000], ['Awa', 15000]]);
   });
   it('reçu WhatsApp clair', () => {
-    const t = receiptText('Modou Faye', 'DK-1', { amount: 15000, paidOn: '2026-11-20', method: 'wave', reference: 'W1' }, { balance: 0 }, 'SDT', 'Wave');
+    const t = receiptText('Modou Faye', 'DK-1', { amount: 15000, paidOn: '2026-11-20', method: 'wave', reference: 'W1' }, { balance: 0 }, 'DLE', 'Wave');
     expect(t).toContain('confirme avoir reçu 15');
     expect(t).toContain('réf. W1');
     expect(t).toContain('Vous êtes à jour.');

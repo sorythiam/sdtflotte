@@ -108,7 +108,7 @@ test('Excursions en ligne : marge du départ, QR code d’hôtel, inscription d�
   await field(m, 'Pour un hôtel').fill('Hôtel Lamantin');
   await expect(m.getByRole('img', { name: /QR code/ })).toBeVisible();
   const url = await m.getByLabel('Lien de la page des excursions').inputValue();
-  expect(url).toContain('/x/sdt-demo?hotel=H%C3%B4tel%20Lamantin');
+  expect(url).toContain('/x/demo-location?hotel=H%C3%B4tel%20Lamantin');
   await page.goto(new URL(url).pathname + new URL(url).search);
   await expect(page.getByText('Excursion Lac Rose')).toBeVisible();
   await page.getByRole('button', { name: 'Réserver' }).first().click();

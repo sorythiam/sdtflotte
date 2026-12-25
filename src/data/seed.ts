@@ -55,7 +55,7 @@ export function seed(now = new Date()): Db {
     c('c-diop', 'Aïssatou Diop', '+221 77 000 00 02', {
       idType: 'cni', idNumber: '1 754 1992 01234', idExpiry: day(now, 1400), birthDate: '1992-04-17', licenseNumber: 'SN-DK-2014-08812', licenseCategory: 'B',
       documents: { idFront: demoDoc('CNI recto'), idBack: demoDoc('CNI verso'), license: demoDoc('Permis'), selfie: demoDoc('Photo') },
-      verifiedAt: at(now, -40, 10), verifiedBy: 'agent@sdt.sn', refName: 'Ibrahima Diop', refPhone: '+221 77 455 10 10', refRelation: 'Frère',
+      verifiedAt: at(now, -40, 10), verifiedBy: 'agent@exemple.com', refName: 'Ibrahima Diop', refPhone: '+221 77 455 10 10', refRelation: 'Frère',
     }),
     c('c-teranga', 'Mission Teranga Tours', '+221 33 800 00 03', { kind: 'entreprise', licenseExpiry: null, address: 'Avenue Cheikh Anta Diop', city: 'Dakar', taxId: '006120987 2V2', tradeRegister: 'SN-DKR-2019-B-04521', contactName: 'Fatou Diallo', contactRole: 'Directrice des opérations', contactPhone: '+221 78 110 45 45' }),
     c('c-ndiaye', 'Moussa Ndiaye', '+221 76 000 00 04'),
@@ -123,7 +123,7 @@ export function seed(now = new Date()): Db {
 
 /** Factures des réservations d'exemple, numérotées dans l'ordre de création. */
 export function seedInvoices(db: { rates: Rate[]; vehicles: Vehicle[]; clients: Client[]; reservations: Reservation[] }, now = new Date()): Invoice[] {
-  const s = billingSettings('Sénégal Découverte Touristique', null);
+  const s = billingSettings('Dakar Location Express', null);
   const out: Invoice[] = [];
   for (const r of [...db.reservations].sort((a, b) => a.start.localeCompare(b.start))) {
     const c = db.clients.find((x) => x.id === r.clientId);
@@ -178,8 +178,8 @@ function demoDoc(label: string): string {
 export function seedIncidents(now = new Date()): Incident[] {
   const d = (n: number) => day(now, n);
   return [
-    { id: 'inc-1', clientId: 'c-fall', reservationId: null, kind: 'retard', severity: 'mineur', occurredOn: d(-95), amount: 25000, note: 'Retour avec 5 heures de retard, sans prévenir.', createdBy: 'agent@sdt.sn', createdAt: at(now, -95, 18) },
-    { id: 'inc-2', clientId: 'c-fall', reservationId: null, kind: 'dommage', severity: 'mineur', occurredOn: d(-60), amount: 40000, note: 'Rayure portière arrière droite, non signalée au retour.', createdBy: 'agent@sdt.sn', createdAt: at(now, -60, 17) },
+    { id: 'inc-1', clientId: 'c-fall', reservationId: null, kind: 'retard', severity: 'mineur', occurredOn: d(-95), amount: 25000, note: 'Retour avec 5 heures de retard, sans prévenir.', createdBy: 'agent@exemple.com', createdAt: at(now, -95, 18) },
+    { id: 'inc-2', clientId: 'c-fall', reservationId: null, kind: 'dommage', severity: 'mineur', occurredOn: d(-60), amount: 40000, note: 'Rayure portière arrière droite, non signalée au retour.', createdBy: 'agent@exemple.com', createdAt: at(now, -60, 17) },
   ];
 }
 
@@ -243,17 +243,17 @@ export function seedVtc(now = new Date()): { vtc_contracts: VtcContract[]; vtc_p
       if (c.id === 'vtc-1' && (k % 11 === 5 || k > 46 && k % 3 === 0)) continue;
       payments.push({
         id: `vp-${++n}`, contractId: c.id, paidOn: d.toISOString().slice(0, 10), amount: c.dailyAmount,
-        method: k % 4 === 0 ? 'especes' : 'wave', reference: k % 4 === 0 ? null : `WV${100000 + n}`, note: null, createdBy: 'awa.agent@sdt.sn', createdAt: d.toISOString(),
-        collectedBy: k % 4 === 0 ? (k % 8 === 0 ? 'Ibou (collecteur)' : 'awa.agent@sdt.sn') : 'awa.agent@sdt.sn',
+        method: k % 4 === 0 ? 'especes' : 'wave', reference: k % 4 === 0 ? null : `WV${100000 + n}`, note: null, createdBy: 'awa.agent@exemple.com', createdAt: d.toISOString(),
+        collectedBy: k % 4 === 0 ? (k % 8 === 0 ? 'Ibou (collecteur)' : 'awa.agent@exemple.com') : 'awa.agent@exemple.com',
         // Les espèces anciennes ont été remises ; celles de la dernière semaine sont encore dans la caisse des encaisseurs.
         handedAt: k % 4 === 0 && t < Date.parse(day(now, -7) + 'T00:00:00Z') ? d.toISOString() : null,
       });
     }
   }
   const adjustments: VtcAdjustment[] = [
-    { id: 'va-1', contractId: 'vtc-1', kind: 'jour_offert', day: day(now, -20), amount: 0, note: 'Véhicule au garage', createdBy: 'direction@sdt.sn', createdAt: at(now, -20, 18) },
-    { id: 'va-2', contractId: 'vtc-1', kind: 'jour_offert', day: day(now, -19), amount: 0, note: 'Véhicule au garage', createdBy: 'direction@sdt.sn', createdAt: at(now, -20, 18) },
-    { id: 'va-3', contractId: 'vtc-2', kind: 'avance', day: day(now, -30), amount: 25000, note: 'Avance pour la visite technique', createdBy: 'direction@sdt.sn', createdAt: at(now, -30, 10) },
+    { id: 'va-1', contractId: 'vtc-1', kind: 'jour_offert', day: day(now, -20), amount: 0, note: 'Véhicule au garage', createdBy: 'direction@exemple.com', createdAt: at(now, -20, 18) },
+    { id: 'va-2', contractId: 'vtc-1', kind: 'jour_offert', day: day(now, -19), amount: 0, note: 'Véhicule au garage', createdBy: 'direction@exemple.com', createdAt: at(now, -20, 18) },
+    { id: 'va-3', contractId: 'vtc-2', kind: 'avance', day: day(now, -30), amount: 25000, note: 'Avance pour la visite technique', createdBy: 'direction@exemple.com', createdAt: at(now, -30, 10) },
   ];
   return { vtc_contracts: contracts, vtc_payments: payments, vtc_adjustments: adjustments };
 }
@@ -274,7 +274,7 @@ export function seedPortals(reservations: Reservation[], now = new Date()): { re
   if (!r9) return { reservation_portals: [], deposit_declarations: [] };
   const ago = (h: number) => new Date(now.getTime() - h * 3600000).toISOString();
   return {
-    reservation_portals: [{ id: 'pt-1', reservationId: 'r-9', token: 'd'.repeat(64), createdAt: ago(20), createdBy: 'awa.agent@sdt.sn', openedAt: ago(18), submittedAt: null, signerName: null, signature: null, signedAt: null }],
+    reservation_portals: [{ id: 'pt-1', reservationId: 'r-9', token: 'd'.repeat(64), createdAt: ago(20), createdBy: 'awa.agent@exemple.com', openedAt: ago(18), submittedAt: null, signerName: null, signature: null, signedAt: null }],
     deposit_declarations: [{ id: 'dd-1', reservationId: 'r-9', amount: Math.round(r9.total / 2), method: 'wave', reference: 'T_8F2KQ7WX', declaredAt: ago(2), status: 'declare' }],
   };
 }

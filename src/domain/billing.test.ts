@@ -21,7 +21,7 @@ const pay = (kind: Payment['kind'], amount: number, method: Payment['method'] = 
 const issued = (n: ReturnType<typeof buildInvoice>, id: string, number: string): Invoice => ({ ...n, id, number });
 
 describe('modalités', () => {
-  const s = billingSettings('SDT', { payees: { wave: '77 000 00 01' } as never });
+  const s = billingSettings('DLE', { payees: { wave: '77 000 00 01' } as never });
   it('applique les réglages de l’entreprise ou du client', () => {
     expect(termsFor(s, client()).label).toBe('Acompte de 50 % à la réservation, solde à la remise des clés');
     expect(termsFor(s, client({ kind: 'entreprise' })).label).toBe('Acompte de 50 % à la réservation, solde à 30 jours date de facture');
@@ -29,13 +29,13 @@ describe('modalités', () => {
     expect(termsFor({ ...s, balanceWhen: 'retour', depositPercent: 0 }, client()).label).toBe('Paiement au retour du véhicule');
   });
   it('liste les moyens de paiement renseignés, chèque à l’ordre du loueur par défaut', () => {
-    expect(payeeLines(s.payees)).toEqual(['Wave : 77 000 00 01', 'Chèque à l’ordre de SDT']);
+    expect(payeeLines(s.payees)).toEqual(['Wave : 77 000 00 01', 'Chèque à l’ordre de DLE']);
   });
 });
 
 describe('factures', () => {
   it('sépare location et chauffeur, calcule la TVA et l’acompte', () => {
-    const inv = buildInvoice(res, client(), vehicle, rate, billingSettings('SDT', { vatEnabled: true }), NOW);
+    const inv = buildInvoice(res, client(), vehicle, rate, billingSettings('DLE', { vatEnabled: true }), NOW);
     expect(inv.lines.map((l) => [l.quantity, l.unitPrice, l.amount])).toEqual([[3, 60000, 180000], [3, 10000, 30000]]);
     expect([inv.totalHt, inv.vat, inv.totalTtc, inv.depositDue]).toEqual([210000, 37800, 247800, 123900]);
     expect(inv.dueDate).toBe('2026-11-25');

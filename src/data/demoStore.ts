@@ -20,7 +20,9 @@ import {
   type BookingRequest, type BookingRequestInput, type BookingStatus, type PublicBookingInfo,
 } from '../domain/booking';
 
-const KEY = 'yoonfleet-demo-v1';
+// v2 : nom fictif « Dakar Location Express » ; la version change pour effacer les anciennes démos gardées dans les navigateurs.
+const KEY = 'yoonfleet-demo-v2';
+const OLD_KEYS = ['yoonfleet-demo-v1'];
 const STAFF_ONLY = 'console@yoonfleet.com';
 
 type Db = { [K in keyof Tables]: Tables[K][] };
@@ -74,9 +76,9 @@ const SELF = 'u-moi';
 
 function demoTeam(): Member[] {
   return [
-    { userId: 'u-agent', email: 'awa.agent@sdt.sn', role: 'agent' },
-    { userId: 'u-compta', email: 'moussa.compta@sdt.sn', role: 'comptable' },
-    { userId: 'u-meca', email: 'ibou.garage@sdt.sn', role: 'mecanicien' },
+    { userId: 'u-agent', email: 'awa.agent@exemple.com', role: 'agent' },
+    { userId: 'u-compta', email: 'moussa.compta@exemple.com', role: 'comptable' },
+    { userId: 'u-meca', email: 'ibou.garage@exemple.com', role: 'mecanicien' },
   ];
 }
 
@@ -112,20 +114,20 @@ function freshState(): DemoState {
     bookingRequests: demoBookingRequests(),
     org: {
       id: 'org-demo',
-      name: 'Sénégal Découverte Touristique',
+      name: 'Dakar Location Express',
       country: 'SN',
       currency: 'XOF',
       plan: 'pro',
       vehicleQuota: 40,
       trialEndsAt: trial.toISOString(),
-      bookingSlug: 'sdt-demo',
+      bookingSlug: 'demo-location',
       bookingEnabled: true,
       contract: {
-        legalName: 'Sénégal Découverte Touristique SARL',
+        legalName: 'Dakar Location Express SARL',
         address: 'Route de Ngor, Almadies',
         city: 'Dakar',
         phone: '+221 33 820 00 00',
-        email: 'location@sdt.sn',
+        email: 'location@exemple.com',
         registration: 'RCCM SN-DKR-2015-B-0000 · NINEA 000000000',
       },
       billing: { payees: { wave: '77 820 00 00', orangeMoney: '512 345', freeMoney: '', mtn: '', moov: '', bankName: '', iban: '', chequeOrder: '' } },
@@ -148,6 +150,7 @@ export class DemoStore implements Store {
 
   private load(): DemoState {
     try {
+      for (const k of OLD_KEYS) this.storage?.removeItem(k);
       const raw = this.storage?.getItem(KEY);
       if (raw) {
         const st = JSON.parse(raw) as DemoState;
@@ -180,7 +183,7 @@ export class DemoStore implements Store {
         st.db.vehicle_owners ??= [];
         st.db.owner_payouts ??= [];
         st.db.fines ??= [];
-        st.org.bookingSlug ??= 'sdt-demo';
+        st.org.bookingSlug ??= 'demo-location';
         st.org.bookingEnabled ??= true;
         return st;
       }

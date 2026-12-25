@@ -37,7 +37,7 @@ describe('dossiers de groupe', () => {
 
   it('rédige le récapitulatif WhatsApp', () => {
     const r = { id: 'r1', number: 'CT-2026-0411', start: '2026-12-07T08:00:00Z', end: '2026-12-10T18:00:00Z' } as never;
-    const msg = groupMessage({ number: 'DO-2026-0001', label: 'Circuit Lompoul' }, 'Fatou', { active: [r, r], owed: 500000, paid: 100000, remaining: 400000, depositMissing: 50000 }, () => '4x4 Toyota Prado', 'SDT', ['Wave : 77 000 00 00']);
+    const msg = groupMessage({ number: 'DO-2026-0001', label: 'Circuit Lompoul' }, 'Fatou', { active: [r, r], owed: 500000, paid: 100000, remaining: 400000, depositMissing: 50000 }, () => '4x4 Toyota Prado', 'DLE', ['Wave : 77 000 00 00']);
     expect(msg).toContain('DO-2026-0001');
     expect(msg).toContain('2 véhicules');
     expect(msg).toMatch(/Reste à payer : 400\s000 FCFA/);

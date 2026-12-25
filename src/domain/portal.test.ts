@@ -52,10 +52,10 @@ describe('Espace client', () => {
   });
   it('messages WhatsApp', () => {
     const v = { brand: 'Kia', model: 'Picanto', plate: 'DK-1' };
-    expect(followMessage('rappel_retour', 'Awa Ndiaye', 'SDT', res({ end: '2026-11-24T18:00:00' }), v, now)).toContain('prévu aujourd’hui à 18:00');
-    expect(followMessage('prolongation', 'Awa Ndiaye', 'SDT', res({}), v, now)).toContain('30 000 FCFA par jour');
-    expect(followMessage('retard', 'Awa Ndiaye', 'SDT', res({ end: '2026-11-24T06:00:00' }), v, now)).toContain('environ 4 h');
-    const m = portalMessage('Awa Ndiaye', 'SDT', res({}), 'https://x/c/abc', 36000);
+    expect(followMessage('rappel_retour', 'Awa Ndiaye', 'DLE', res({ end: '2026-11-24T18:00:00' }), v, now)).toContain('prévu aujourd’hui à 18:00');
+    expect(followMessage('prolongation', 'Awa Ndiaye', 'DLE', res({}), v, now)).toContain('30 000 FCFA par jour');
+    expect(followMessage('retard', 'Awa Ndiaye', 'DLE', res({ end: '2026-11-24T06:00:00' }), v, now)).toContain('environ 4 h');
+    const m = portalMessage('Awa Ndiaye', 'DLE', res({}), 'https://x/c/abc', 36000);
     expect(m).toContain('Bonjour Awa');
     expect(m).toContain('https://x/c/abc');
     expect(m).toContain('36 000 FCFA');

@@ -70,7 +70,7 @@ describe('flotte interne : parcours complet en démo', () => {
   it('demande → validation → affectation → départ → retour, compteur mis à jour', async () => {
     const m = new Map<string, string>();
     const store = new DemoStore({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });
-    await store.signIn('awa@sdt.sn', 'direction');
+    await store.signIn('awa@exemple.com', 'direction');
     await store.setFleetMode('interne');
     const session = (await store.session()) as SessionInfo;
     expect(session.org.fleetMode).toBe('interne');

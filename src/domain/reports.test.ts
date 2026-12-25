@@ -119,7 +119,7 @@ describe('journal avec factures et TVA', () => {
     const { buildInvoice, billingSettings } = await import('./billing');
     const r = res('9', { start: '2026-11-10T09:00:00Z', end: '2026-11-12T09:00:00Z', total: 100000, status: 'terminee' });
     const c = { id: 'c1', kind: 'particulier', name: 'Aïssatou Diop', phone: '1', email: null, idNumber: null, licenseExpiry: null, score: 'fiable' } as Client;
-    const inv = { ...buildInvoice(r, c, undefined, undefined, billingSettings('SDT', { vatEnabled: true }), new Date('2026-11-05T10:00:00Z')), id: 'i', number: 'FA-2026-0001' };
+    const inv = { ...buildInvoice(r, c, undefined, undefined, billingSettings('DLE', { vatEnabled: true }), new Date('2026-11-05T10:00:00Z')), id: 'i', number: 'FA-2026-0001' };
     const pay: Payment[] = [{ id: 'p', reservationId: '9', kind: 'solde', amount: 118000, method: 'cheque', status: 'paye', paidAt: '2026-11-12T10:00:00Z', createdAt: '', reference: '0012345' }];
     const j = journalEntries(pay, [r], [c], NOV, undefined, [inv]);
     expect(j.map((l) => [l.journal, l.account, l.debit, l.credit])).toEqual([
@@ -161,7 +161,7 @@ describe('journal complet et exports comptables', () => {
     const pay: Payment[] = [{ id: 'p', reservationId: '9', kind: 'solde', amount: 1000, method: 'especes', status: 'paye', paidAt: '2026-11-12T10:00:00Z', createdAt: '' }];
     const { buildInvoice, billingSettings } = await import('./billing');
     const r = res('9', { start: '2026-11-10T09:00:00Z', end: '2026-11-11T09:00:00Z', total: 1000 });
-    const inv = { ...buildInvoice(r, clients[0], undefined, undefined, billingSettings('SDT', {}), new Date('2026-11-05T10:00:00Z')), id: 'i', number: 'FA-2026-0002' };
+    const inv = { ...buildInvoice(r, clients[0], undefined, undefined, billingSettings('DLE', {}), new Date('2026-11-05T10:00:00Z')), id: 'i', number: 'FA-2026-0002' };
     const k = journalEntries(pay, [r], clients, NOV, undefined, [inv]);
     expect(k.filter((l) => l.account === '411100').map((l) => l.thirdParty)).toEqual(['CC1', 'CC1']);
     expect(unbalancedPieces([...k, ...j])).toEqual([]);

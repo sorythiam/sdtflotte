@@ -24,7 +24,7 @@ test('la page publique de réservation fonctionne', async ({ page }) => {
   const check = failOnErrors(page);
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
-  await page.goto('/r/sdt-demo');
+  await page.goto('/r/demo-location');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByLabel('Passagers').fill('20');
   await expect(page.getByText('Trop petit').first()).toBeVisible();
@@ -35,7 +35,7 @@ test('transfert aéroport : demande en ligne avec le vol, puis réservation', as
   const check = failOnErrors(page);
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
-  await page.goto('/r/sdt-demo');
+  await page.goto('/r/demo-location');
   await page.getByLabel('C’est un trajet vers ou depuis l’aéroport').check();
   await page.getByLabel('Numéro de vol').fill('af 718');
   const at = new Date(Date.now() + 2 * 86400000);
@@ -374,9 +374,9 @@ test('carburant : import d’un relevé de cartes, puis justificatif joint à un
 });
 
 test('lien « mot de passe oublié » des e-mails : réinitialisation ouverte, adresse pré-remplie', async ({ page }) => {
-  await page.goto('/?oubli=1&email=coura%40sdt.sn');
+  await page.goto('/?oubli=1&email=coura%40exemple.com');
   await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
-  await expect(page.locator('input[type=email]')).toHaveValue('coura@sdt.sn');
+  await expect(page.locator('input[type=email]')).toHaveValue('coura@exemple.com');
 });
 
 test('menu du haut de la page d’accueil : menus déroulants par métier, fonction, usage et pays', async ({ page }) => {

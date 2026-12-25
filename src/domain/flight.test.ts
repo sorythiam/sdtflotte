@@ -29,7 +29,7 @@ describe('transferts aéroport', () => {
   it('libellé et message de rappel', () => {
     const r = { number: 'CT-1', start: '2026-11-26T14:30:00', end: '2026-11-26T17:00:00', dailyRate: 30000, transferKind: 'arrivee' as const, flightNumber: 'AF718', flightAt: '2026-11-26T14:30:00' };
     expect(flightLabel(r)).toBe('Vol AF718, arrivée prévue le 26/11 à 14:30');
-    const m = followMessage('rappel_depart', 'Awa Ndiaye', 'SDT', r, undefined, new Date('2026-11-25T10:00:00'));
+    const m = followMessage('rappel_depart', 'Awa Ndiaye', 'DLE', r, undefined, new Date('2026-11-25T10:00:00'));
     expect(m).toContain('à l’arrivée de votre vol AF718, prévue à 14:30');
     expect(m).toContain('demain');
   });
