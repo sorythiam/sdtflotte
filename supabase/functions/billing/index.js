@@ -254,12 +254,25 @@ async function paydunyaCheck(token) {
   };
 }
 var BX_COUNTRIES = ["SN", "CI", "BF", "ML", "TG", "BJ"];
+var PHONE_RULES = {
+  // Longueur du numéro national après l'indicatif (plans publiés à l'UIT). Côte d'Ivoire et Bénin : le 0 initial se garde.
+  SN: { cc: '221', nsn: 9 }, CI: { cc: '225', nsn: 10 }, BF: { cc: '226', nsn: 8 },
+  ML: { cc: '223', nsn: 8 }, TG: { cc: '228', nsn: 8 }, BJ: { cc: '229', nsn: 10 },
+};
+// Numéro au format +indicatif, selon le pays de l'entreprise. Jamais l'indicatif d'un autre pays :
+// pays sans règle ou numéro incohérent → rien, la page de paiement demandera le numéro.
 var e164 = (phone, country) => {
-  const d = phone.replace(/\D/g, "");
-  if (!d) return void 0;
-  if (phone.trim().startsWith("+") || d.startsWith("00")) return `+${d.replace(/^00/, "")}`;
-  const cc = { SN: "221", CI: "225", BF: "226", ML: "223", TG: "228", BJ: "229" };
-  return `+${cc[country] ?? "221"}${d}`;
+  const raw = phone.trim();
+  const d = raw.replace(/\D/g, '');
+  if (!d) return undefined;
+  if (raw.startsWith('+')) return `+${d}`;
+  if (d.startsWith('00')) return `+${d.slice(2)}`;
+  const r = PHONE_RULES[country];
+  if (!r) return undefined;
+  if (d.length === r.nsn) return `+${r.cc}${d}`;
+  if (country === 'BJ' && d.length === 8) return `+22901${d}`;
+  if (d.startsWith(r.cc) && d.length === r.cc.length + r.nsn) return `+${d}`;
+  return undefined;
 };
 async function bictorysCreate(payId, amount, back, c) {
   const country = BX_COUNTRIES.includes(c.country) ? c.country : "SN";
@@ -273,7 +286,7 @@ async function bictorysCreate(payId, amount, back, c) {
       paymentReference: payId,
       successRedirectUrl: back,
       ErrorRedirectUrl: `${back}&annule=1`,
-      customerObject: { name: c.name.slice(0, 120) || "Client Yoon Fleet", email: c.email || void 0, phone: e164(c.phone, country), country }
+      customerObject: { name: c.name.slice(0, 120) || "Client Yoon Fleet", email: c.email || void 0, phone: e164(c.phone, c.country), country }
     })
   });
   const j = await res.json().catch(() => ({}));
