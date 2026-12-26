@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ErrorBox, Logo } from '../components/ui';
 import { useData } from '../state/DataContext';
 import { CheckEmail } from './Trial';
+import { AuthShell } from '../components/AuthShell';
 
 // Connexion, invitation et mot de passe oublié. L'inscription a son propre parcours : /essai.
 
@@ -44,9 +45,7 @@ export function Login() {
 
   if (forgot) {
     return (
-      <div className="auth">
-        <div className="card">
-          <h1 style={{ fontSize: 22, margin: 0 }}>Mot de passe oublié</h1>
+      <AuthShell title="Mot de passe oublié" narrow topRight={invited ? undefined : <>Pas encore de compte ? <Link to="/essai">Essai gratuit {TRIAL_DAYS} jours</Link></>}>
           {sent ? (
             <>
               <p style={{ margin: 0 }}>
@@ -66,8 +65,7 @@ export function Login() {
             </form>
           )}
           <button type="button" className="btn btn-ghost" onClick={() => { setForgot(false); setSent(false); setError(null); }}>Retour à la connexion</button>
-        </div>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -112,18 +110,17 @@ export function Login() {
   }
 
   return (
-    <div className="auth">
-      <div className="card">
-        <h1 className="sr-only">Connexion à Yoon Fleet</h1>
-        <div className="brand" style={{ justifyContent: 'center' }}>
+    <AuthShell title="Connexion à Yoon Fleet" narrow headingVisible={false} logoOnMobile={false} topRight={invited ? undefined : <>Pas encore de compte ? <Link to="/essai">Essai gratuit {TRIAL_DAYS} jours</Link></>}>
+        <div className="brand au-mobile-only" style={{ justifyContent: 'center' }}>
           <Logo inverse={false} size={44} />
           <span className="brand-word" style={{ color: 'var(--atlantique)', fontSize: 28 }}>
             yoon <span style={{ color: 'var(--ocre-text)' }}>fleet</span>
           </span>
         </div>
-        <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
+        <p className="muted small au-mobile-only" style={{ margin: 0, textAlign: 'center' }}>
           Gestion de flotte et location de véhicules
         </p>
+        <p className="au-desk-only au-login-title" aria-hidden="true">Connexion</p>
         <div className="tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'login'} onClick={() => setTab('login')}>
             Se connecter
@@ -133,7 +130,7 @@ export function Login() {
               Rejoindre mon équipe
             </button>
           ) : (
-            <Link to="/essai" className="tab-link">Essai gratuit {TRIAL_DAYS} jours</Link>
+            <Link to="/essai" className="tab-link">Essai gratuit<span className="lbl-long">{`\u00a0${TRIAL_DAYS} jours`}</span></Link>
           )}
         </div>
         {demo && (
@@ -180,8 +177,7 @@ export function Login() {
         </form>
         <span aria-hidden="true" className="dash-rule" style={{ width: 96, alignSelf: 'center', height: 4 }} />
         <p className="xs muted" style={{ margin: 0, textAlign: 'center' }}>© {new Date().getFullYear()} Yoon Fleet. Tous droits réservés.</p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
 

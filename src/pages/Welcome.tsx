@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TRIAL_DAYS, VTC_MODULE } from '../domain/saas';
 import { clearNewSpace } from '../lib/newSpace';
-import { Logo } from '../components/ui';
+import { ACTIVITY_SENTENCE, AuthShell } from '../components/AuthShell';
 import { useData } from '../state/DataContext';
 
 /**
@@ -40,10 +40,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="auth trial">
-      <div className="card">
-        <div className="trial-head"><Logo inverse={false} size={32} /></div>
-        <h1 className="trial-title">Votre espace est prêt</h1>
+    <AuthShell title="Votre espace est prêt" sentence={org.activite ? ACTIVITY_SENTENCE[org.activite] : undefined}>
         <p style={{ margin: 0 }}>
           <strong>{org.name}</strong> : essai gratuit de {TRIAL_DAYS} jours{until ? `, jusqu’au ${until}` : ''}.
           {org.activite === 'vtc' && ` ${VTC_MODULE.label} compris pendant l’essai.`}
@@ -63,7 +60,6 @@ export function Welcome({ onDone }: { onDone: () => void }) {
           <button className="btn btn-primary">Ajouter ce véhicule</button>
         </form>
         <button type="button" className="btn btn-ghost" onClick={() => void finish('/')}>Plus tard, voir mon espace</button>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

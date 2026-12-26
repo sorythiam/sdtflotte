@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { COUNTRIES } from '../domain/countries';
 import { CURRENCIES, currencyForCountry } from '../domain/currency';
 import { internationalDigits, phoneLooksComplete, PHONE_RULES } from '../domain/booking';
@@ -8,7 +8,8 @@ import type { Activite } from '../domain/types';
 import { utmFrom } from '../domain/platform';
 import { markNewSpace } from '../lib/newSpace';
 import { startAdTracking, trackLead } from '../lib/tracking';
-import { ErrorBox, Logo } from '../components/ui';
+import { ErrorBox } from '../components/ui';
+import { ACTIVITY_SENTENCE, AuthShell } from '../components/AuthShell';
 import { useData } from '../state/DataContext';
 
 // Parcours d'essai en trois adresses : /essai (activité et pays), /essai/coordonnees, /essai/email.
@@ -88,26 +89,18 @@ function useLateAdTracking() {
 const isNetworkError = (err: unknown) =>
   (typeof navigator !== 'undefined' && navigator.onLine === false) || /failed to fetch|networkerror|load failed|network request failed|fetch/i.test(String((err as Error)?.message ?? err));
 
-function Shell({ step, title, children }: { step: string | null; title: string; children: ReactNode }) {
+function Shell({ step, title, activite, children }: { step: string | null; title: string; activite?: Activite | null; children: ReactNode }) {
   useStepTitle(title);
-  const h = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    h.current?.focus();
-  }, [title]);
   return (
-    <div className="auth trial">
-      <div className="card">
-        <div className="trial-head">
-          <Link to="/" className="brand" aria-label="Yoon Fleet, accueil">
-            <Logo inverse={false} size={32} />
-            <span className="brand-word" style={{ color: 'var(--atlantique)', fontSize: 20 }}>yoon <span style={{ color: 'var(--ocre-text)' }}>fleet</span></span>
-          </Link>
-          {step && <span className="small muted">{step}</span>}
-        </div>
-        <h1 ref={h} tabIndex={-1} className="trial-title">{title}</h1>
-        {children}
-      </div>
-    </div>
+    <AuthShell
+      title={title}
+      step={step}
+      sentence={activite ? ACTIVITY_SENTENCE[activite] : undefined}
+      showNext
+      topRight={<>Déjà un compte ? <a href="/?connexion=1">Se connecter</a></>}
+    >
+      {children}
+    </AuthShell>
   );
 }
 
@@ -186,7 +179,7 @@ function StepActivity() {
 
   const cur = d.country ? CURRENCIES[currencyForCountry(d.country)] : null;
   return (
-    <Shell step="Étape 1 sur 2" title="Essai gratuit, votre activité">
+    <Shell step="Étape 1 sur 2" title="Essai gratuit, votre activité" activite={d.activite}>
       <p className="small muted" style={{ margin: 0 }}>{TRIAL_DAYS} jours gratuits, sans carte bancaire.</p>
       <form className="stack" onSubmit={next} noValidate>
         <fieldset className="act-pick" aria-describedby={errors.activite ? 'err-activite' : undefined}>
@@ -216,7 +209,7 @@ function StepActivity() {
         </label>
         <button className="btn btn-primary">Continuer</button>
       </form>
-      <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>Déjà un compte ? <a href="/?connexion=1">Se connecter</a></p>
+      <p className="small muted au-mobile-only" style={{ margin: 0, textAlign: 'center' }}>Déjà un compte ? <a href="/?connexion=1">Se connecter</a></p>
     </Shell>
   );
 }
@@ -309,8 +302,9 @@ function StepContact() {
   const clear = (k: keyof ContactErrors) => errors[k] && setErrors({ ...errors, [k]: undefined });
 
   return (
-    <Shell step="Étape 2 sur 2" title="Essai gratuit, vos coordonnées">
+    <Shell step="Étape 2 sur 2" title="Essai gratuit, vos coordonnées" activite={d.activite}>
       <form className="stack" onSubmit={submit} noValidate>
+        <div className="au-grid2">
         <label className="field">
           Nom de votre entreprise
           <input ref={refs.orgName} autoComplete="organization" value={d.orgName} {...aria('orgName')} onChange={(e) => { update({ orgName: e.target.value }); clear('orgName'); }} />
@@ -340,14 +334,18 @@ function StepContact() {
           </span>
           {fieldErr('password') ?? <span className="hint">8 caractères minimum</span>}
         </label>
+        </div>
         <label className="check">
           <input type="checkbox" checked={d.waOptin} onChange={(e) => update({ waOptin: e.target.checked })} />
           <span>J’accepte de recevoir les messages de Yoon Fleet sur WhatsApp pour m’aider à démarrer (facultatif). Je peux répondre STOP à tout moment.</span>
         </label>
         <ErrorBox error={formError} />
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Création en cours…' : 'Créer mon espace'}</button>
+        <div className="au-actions">
+          <button type="button" className="btn btn-ghost au-desk-only" onClick={() => nav(-1)}>Retour</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Création en cours…' : 'Créer mon espace'}</button>
+        </div>
       </form>
-      <button type="button" className="btn btn-ghost" onClick={() => nav(-1)}>Retour</button>
+      <button type="button" className="btn btn-ghost au-mobile-only" onClick={() => nav(-1)}>Retour</button>
     </Shell>
   );
 }
@@ -391,7 +389,7 @@ export function CheckEmail({ email, onEdit }: { email: string; onEdit: () => voi
   const gmail = /@(gmail|googlemail)\.com$/i.test(email);
   const help = SUPPORT_WA ? `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(`Bonjour, je viens de m'inscrire à Yoon Fleet avec ${email} et je n'ai pas reçu l'e-mail de confirmation.`)}` : null;
   return (
-    <Shell step={null} title="Ouvrez votre e-mail">
+    <Shell step={null} title="Ouvrez votre e-mail" activite={loadDraft().activite}>
       <div className="stack" role="status">
         <p style={{ margin: 0 }}>
           Nous avons envoyé un lien à <strong>{email}</strong>. Ouvrez-le, sur ce téléphone ou un autre appareil : votre espace s’ouvrira directement.
@@ -436,7 +434,7 @@ function ExpiredLink() {
     }
   }
   return (
-    <Shell step={null} title="Ce lien a expiré">
+    <Shell step={null} title="Ce lien a expiré" activite={loadDraft().activite}>
       {sent ? (
         <p role="status" style={{ margin: 0 }}>Un nouveau lien vient de partir à <strong>{email.trim()}</strong>. Ouvrez le plus récent.</p>
       ) : (
