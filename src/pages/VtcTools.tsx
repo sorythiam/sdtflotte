@@ -5,7 +5,8 @@ import { cur } from '../domain/currency';
 import { Link } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
-import { dateLong, dateShort, money } from '../domain/format';
+import { dateLong, dateShort, money, pluriel } from '../domain/format';
+import { bookingsOn, daysBetween, freedDays, periods, releaseMessage, releasePlan, type Period, type ReleasePlan } from '../domain/vtcRelease';
 import type { PaymentMethod, VtcAdjustmentKind, VtcPayment } from '../domain/types';
 import { cashToHandOver, cautionSettlement, DAY_OFF_REASONS, isDueDay, receiptText, reminderText, vtcBalance, vtcDay, type DayState } from '../domain/vtc';
 import { useData } from '../state/DataContext';
@@ -410,5 +411,156 @@ export function VtcCash() {
         </section>
       )}
     </>
+  );
+}
+
+const RELEASE_REASONS = ['Location', 'Excursion ou navette', 'Autre'];
+const RELEASE_NOTE = 'Véhicule libéré';
+
+/**
+ * Libérer le véhicule du… au… (lot C) : jours non dus pour le chauffeur, véhicule disponible pour une
+ * location ou une sortie. Un véhicule partagé (jour et nuit) est libéré sur tous ses contrats à la fois.
+ */
+export function ReleaseForm({ contractId, onClose }: { contractId: string; onClose: () => void }) {
+  const { data, store, refresh, toast, now, session } = useData();
+  const c = data.vtc_contracts.find((x) => x.id === contractId)!;
+  const v = data.vehicles.find((x) => x.id === c.vehicleId);
+  const today = iso(now);
+  const tomorrow = iso(new Date(now.getTime() + DAY));
+  const [from, setFrom] = useState(tomorrow);
+  const [to, setTo] = useState(tomorrow);
+  const [reason, setReason] = useState(RELEASE_REASONS[0]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<ReleasePlan[] | null>(null);
+  const plan = releasePlan(c.vehicleId, from, to, data.vtc_contracts, data.vtc_adjustments);
+  const nbDays = daysBetween(from, to).length;
+  const dueCount = plan.reduce((s, p) => s + p.dueDays.length, 0);
+  const total = plan.reduce((s, p) => s + p.amount, 0);
+  const owner = session!.org.name;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!from || !to || to < from) return setError('Indiquez une période valable.');
+    if (from < today) return setError('La libération commence aujourd’hui au plus tôt.');
+    if (nbDays > 62) return setError('Libérez au plus 62 jours d’un coup.');
+    if (!plan.length) return setError('Le contrat ne couvre pas ces dates.');
+    setBusy(true);
+    try {
+      for (const p of plan) {
+        for (const d of p.days) {
+          const existing = data.vtc_adjustments.find((a) => a.contractId === p.contract.id && a.kind === 'jour_offert' && a.day === d);
+          if (existing?.libere) continue;
+          if (existing) await store.update('vtc_adjustments', existing.id, { libere: true });
+          else await store.insert('vtc_adjustments', { contractId: p.contract.id, kind: 'jour_offert', day: d, amount: 0, note: `${RELEASE_NOTE} : ${reason.toLowerCase()}`, createdBy: session!.userEmail, createdAt: new Date().toISOString(), libere: true });
+        }
+      }
+      await refresh();
+      toast(`Véhicule libéré ${from === to ? `le ${dateShort(from)}` : `du ${dateShort(from)} au ${dateShort(to)}`}`);
+      setDone(plan);
+    } catch (err) {
+      setError((err as Error).message);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <Modal title="Véhicule libéré" onClose={onClose}>
+        <div className="stack">
+          <p style={{ margin: 0 }}>
+            {v ? `${v.brand} ${v.model} ${v.plate}` : 'Le véhicule'} est disponible {from === to ? `le ${dateShort(from)}` : `du ${dateShort(from)} au ${dateShort(to)}`} pour une location ou une excursion.
+          </p>
+          <p className="small muted" style={{ margin: 0 }}>Prévenez le chauffeur : le message est prêt.</p>
+          {done.map((p) => {
+            const dr = data.drivers.find((x) => x.id === p.contract.driverId);
+            if (!dr) return null;
+            return (
+              <a key={p.contract.id} className="btn" href={whatsappLink(dr.phone, releaseMessage(dr.name, v?.plate ?? '', from, to, p.amount, owner, money), session!.org.country)} target="_blank" rel="noreferrer">
+                Prévenir {dr.name} sur WhatsApp
+              </a>
+            );
+          })}
+          <div className="modal-foot">
+            <button type="button" className="btn btn-ghost" onClick={onClose}>Fermer</button>
+            <Link className="btn btn-primary" to="/reservations?nouvelle=1">Nouvelle réservation</Link>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal title="Libérer ce véhicule" onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <p className="small muted" style={{ margin: 0 }}>
+          Le véhicule est repris par jours entiers pour une location ou une excursion. Le chauffeur ne doit rien ces jours-là ; il est prévenu par WhatsApp.
+        </p>
+        <div className="grid-2">
+          <label className="field">Du<input type="date" required min={today} value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></label>
+          <label className="field">Au<input type="date" required min={from} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        </div>
+        <label className="field">Motif<select value={reason} onChange={(e) => setReason(e.target.value)}>{RELEASE_REASONS.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <p className="notice" style={{ margin: 0 }} role="status">
+          {pluriel(dueCount, 'jour sans versement', 'jours sans versement')}, soit {money(total)} non dus.
+          {plan.length > 1 && ` Les ${plan.length} contrats de ce véhicule (${plan.map((p) => p.contract.shift ?? p.contract.number).join(' et ')}) sont libérés ensemble.`}
+        </p>
+        <ErrorBox error={error} />
+        <div className="modal-foot">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+          <button className="btn btn-primary" disabled={busy}>Libérer</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/** Périodes libérées du véhicule, avec annulation (refusée si une location ou une sortie y est prévue). */
+export function ReleasedPeriods({ contractId }: { contractId: string }) {
+  const { data, store, refresh, toast, now, can } = useData();
+  const [error, setError] = useState<string | null>(null);
+  const c = data.vtc_contracts.find((x) => x.id === contractId)!;
+  const today = iso(now);
+  const list = periods(freedDays(c.id, data.vtc_adjustments)).filter((p) => p.to >= today);
+  if (!list.length) return null;
+
+  async function cancel(p: Period) {
+    setError(null);
+    const hits = bookingsOn(c.vehicleId, p.days, data.reservations, data.departures);
+    if (hits.length) return setError(`Impossible d’annuler : ${hits.join(', ')} prévue sur ces jours. Déplacez-la ou annulez-la d’abord.`);
+    if (!window.confirm('Annuler la libération ? Le véhicule revient au chauffeur et ces jours redeviennent dus.')) return;
+    try {
+      const crew = data.vtc_contracts.filter((x) => x.vehicleId === c.vehicleId);
+      const rows = data.vtc_adjustments.filter((a) => crew.some((x) => x.id === a.contractId) && a.kind === 'jour_offert' && a.libere && p.days.includes(a.day));
+      for (const a of rows) {
+        // Créé par la libération : supprimé. Jour déjà non dû avant (garage…) : il le reste.
+        if (a.note?.startsWith(RELEASE_NOTE)) await store.remove('vtc_adjustments', a.id);
+        else await store.update('vtc_adjustments', a.id, { libere: false });
+      }
+      toast('Libération annulée');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      await refresh();
+    }
+  }
+
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <strong className="small">Véhicule libéré</strong>
+      <ul className="alert-list">
+        {list.map((p) => (
+          <li key={p.from} className="alert-item" style={{ borderLeftColor: 'var(--ocre-line)' }}>
+            <strong>{p.from === p.to ? `Le ${dateShort(p.from)}` : `Du ${dateShort(p.from)} au ${dateShort(p.to)}`}</strong>
+            <span className="small muted">{pluriel(p.days.length, 'jour')} sans versement, véhicule disponible pour une location ou une excursion</span>
+            {can('direction', 'agent') && <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => void cancel(p)}>Annuler la libération</button>}
+          </li>
+        ))}
+      </ul>
+      <ErrorBox error={error} />
+    </div>
   );
 }

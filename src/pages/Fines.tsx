@@ -89,7 +89,7 @@ function FineDialog({ onClose }: { onClose: () => void }) {
   const iso = at ? fromLocalInput(at) : '';
   const holders = useMemo<Holder[]>(() => (vehicleId && iso ? whoHad(vehicleId, iso, {
     reservations: data.reservations, inspections: data.inspections, clients: data.clients, drivers: data.drivers,
-    vtc_contracts: data.vtc_contracts, trips: data.vehicle_trips, departures: data.departures,
+    vtc_contracts: data.vtc_contracts, vtc_adjustments: data.vtc_adjustments, trips: data.vehicle_trips, departures: data.departures,
   }, now) : []), [vehicleId, iso, data, now]);
   const chosen = pick >= 0 ? holders[pick] : undefined;
 

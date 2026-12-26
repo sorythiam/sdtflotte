@@ -47,7 +47,7 @@ export function VtcHome() {
   const paidMonth = data.vtc_payments.filter((p) => p.paidOn.startsWith(monthStart)).reduce((s, p) => s + p.amount, 0);
   const stopped = data.vehicles.filter((v) => {
     const st = vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks);
-    return st === 'maintenance' || st === 'hors_service' || (st === 'disponible' && !inVtc(v.id, data.vtc_contracts, today));
+    return st === 'maintenance' || st === 'hors_service' || (st === 'disponible' && !inVtc(v.id, data.vtc_contracts, today, data.vtc_adjustments));
   }).length;
 
   const alerts = useMemo(() => {

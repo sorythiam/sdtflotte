@@ -1,3 +1,5 @@
+import { blockedReason } from '../domain/vtcRelease';
+import type { VtcAdjustment } from '../domain/types';
 import { cur } from '../domain/currency';
 import { blocking, findConflicts, retardMessage, isActive, nextContractNumber, overlaps } from '../domain/rules';
 import { buildAdjustment, buildCancellationFeeInvoice, buildCreditNote, buildFeesInvoice, buildInvoice, type BillingSettings, type Invoice, type NewInvoice } from '../domain/billing';
@@ -45,6 +47,7 @@ export interface DataSnapshot {
   packages?: Package[];
   clients?: Client[];
   vtc_contracts?: VtcContract[];
+  vtc_adjustments?: VtcAdjustment[];
   seasons?: Season[];
   driver_absences?: DriverAbsence[];
   reservation_groups?: ReservationGroup[];
@@ -181,8 +184,8 @@ export async function createReservation(
   const vehicle = snap.vehicles.find((v) => v.id === input.vehicleId);
   const rate = snap.rates.find((r) => r.category === vehicle?.category);
   const formula = input.formula ?? 'jour';
-  const vtc = vtcOverlap(input.vehicleId, input.start, input.end, snap.vtc_contracts);
-  if (vtc) throw new Error(`Ce véhicule est confié à un chauffeur VTC (contrat ${vtc.number}).`);
+  const vtc = vtcOverlap(input.vehicleId, input.start, input.end, snap.vtc_contracts, snap.vtc_adjustments);
+  if (vtc) throw new Error(`Ce véhicule est ${blockedReason(input.vehicleId, input.start, input.end, snap.vtc_contracts, snap.vtc_adjustments)} (contrat ${vtc.number}).`);
   const pkg = formula === 'forfait' ? snap.packages?.find((k) => k.id === input.packageId) : undefined;
   if (formula !== 'forfait' && !rate) throw new Error(`Aucun tarif pour la catégorie ${vehicle?.category ?? '?'}. Ajoutez-le dans Tarifs.`);
   // Bus, minibus et forfaits : toujours avec chauffeur.
@@ -320,7 +323,7 @@ export async function createGroupBooking(
     const v = vehicles[i];
     const c = blocking(findConflicts(v.id, base.start, base.end, snap.reservations, snap.maintenances, undefined, [], now))[0];
     if (c) throw new Error(c.kind === 'retard' ? `${v.plate ?? 'Un véhicule'} : ${retardMessage(c)}.` : `${v.plate ?? 'Un véhicule'} n’est pas libre sur cette période (${c.label}).`);
-    if (vtcOverlap(v.id, base.start, base.end, snap.vtc_contracts)) throw new Error(`${v.plate ?? 'Un véhicule'} est confié à un chauffeur VTC.`);
+    if (vtcOverlap(v.id, base.start, base.end, snap.vtc_contracts, snap.vtc_adjustments)) throw new Error(`${v.plate ?? 'Un véhicule'} est ${blockedReason(v.id, base.start, base.end, snap.vtc_contracts, snap.vtc_adjustments)}.`);
     checkCrew(snap, v, { start: base.start, end: base.end, withDriver: driverFor(picked[i], v), passengers: pax[i], driverId: picked[i].driverId || null });
   }
   const group = existingGroupId ? null : picked.length > 1 ? await openGroup(store, snap, base.clientId, label, now) : null;

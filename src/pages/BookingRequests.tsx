@@ -143,7 +143,7 @@ function AcceptDialog({ req, onClose }: { req: BookingRequest; onClose: () => vo
   const free = useMemo(
     () =>
       data.vehicles
-        .filter((v) => !v.outOfService && (n > 1 || fitsPassengers(v, paxPer, req.withDriver || !!v.driverRequired)) && !vtcOverlap(v.id, req.start, req.end, data.vtc_contracts) && blocking(findConflicts(v.id, req.start, req.end, data.reservations, data.maintenances, undefined, data.blocks, now)).length === 0)
+        .filter((v) => !v.outOfService && (n > 1 || fitsPassengers(v, paxPer, req.withDriver || !!v.driverRequired)) && !vtcOverlap(v.id, req.start, req.end, data.vtc_contracts, data.vtc_adjustments) && blocking(findConflicts(v.id, req.start, req.end, data.reservations, data.maintenances, undefined, data.blocks, now)).length === 0)
         .sort((a, b) => Number(b.category === req.category) - Number(a.category === req.category) || a.plate.localeCompare(b.plate)),
     [data, req, n, paxPer, now],
   );

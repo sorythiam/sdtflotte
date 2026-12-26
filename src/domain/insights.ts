@@ -3,6 +3,7 @@
 // prêt à envoyer. Les alertes (échéances, retards, impayés) restent dans alerts.ts : ici, ce qui demande
 // du recul sur plusieurs semaines.
 
+import { countedTwice, excursionsOf, type ExcursionInput } from './excursionIncome';
 import { planDue } from './maintenancePlan';
 import { revenueInPeriod } from './reports';
 import { isActive } from './rules';
@@ -29,7 +30,7 @@ export interface Insight {
   amount?: number; // montant en jeu, pour trier
 }
 
-export interface InsightInput {
+export interface InsightInput extends ExcursionInput {
   orgName: string;
   vehicles: Vehicle[];
   clients: Client[];
@@ -60,9 +61,13 @@ function vehicleMargin(v: Vehicle, input: InsightInput, from: number, to: number
   const rental = input.reservations.filter((r) => r.vehicleId === v.id).reduce((s, r) => s + revenueInPeriod(r, p), 0);
   const contracts = new Set(input.vtc_contracts.filter((c) => c.vehicleId === v.id).map((c) => c.id));
   const vtc = input.vtc_payments.filter((x) => contracts.has(x.contractId) && Date.parse(x.paidOn) >= from && Date.parse(x.paidOn) < to).reduce((s, x) => s + x.amount, 0);
-  const costs = input.expenses.filter((e) => e.vehicleId === v.id && e.chargedTo !== 'chauffeur' && Date.parse(e.date) >= from && Date.parse(e.date) < to).reduce((s, e) => s + e.amount, 0)
-    + input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= from && Date.parse(m.start) < to).reduce((s, m) => s + m.cost, 0);
-  return { income: rental + vtc, costs, margin: rental + vtc - costs };
+  // Excursions : même règle que la rentabilité et le relevé du propriétaire (lot C).
+  const exc = excursionsOf(v.id, input, from, to, new Date(to));
+  const costs = input.expenses.filter((e) => e.vehicleId === v.id && e.chargedTo !== 'chauffeur' && Date.parse(e.date) >= from && Date.parse(e.date) < to && !countedTwice(e, exc)).reduce((s, e) => s + e.amount, 0)
+    + input.maintenances.filter((m) => m.vehicleId === v.id && Date.parse(m.start) >= from && Date.parse(m.start) < to).reduce((s, m) => s + m.cost, 0)
+    + exc.costs;
+  const income = rental + vtc + exc.revenue;
+  return { income, costs, margin: income - costs };
 }
 
 /** Kilomètres par jour, d'après les relevés de compteur des 90 derniers jours (pleins, retours de location). */

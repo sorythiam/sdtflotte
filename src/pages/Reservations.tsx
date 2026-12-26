@@ -208,7 +208,7 @@ function NewReservation({ onClose }: { onClose: () => void }) {
           const cs = validPeriod ? findConflicts(v.id, sIso, eIso, data.reservations, data.maintenances, undefined, data.blocks, now) : [];
           return {
           v,
-          busy: validPeriod ? blocking(cs).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts) : false,
+          busy: validPeriod ? blocking(cs).length > 0 || !!vtcOverlap(v.id, sIso, eIso, data.vtc_contracts, data.vtc_adjustments) : false,
           // Véhicule pas encore rendu d'une location précédente (bloquant ou simple avertissement).
           late: cs.find((c) => c.kind === 'retard') ?? null,
           // En groupe, les passagers se répartissent : on ne grise pas un véhicule trop petit pour tous.

@@ -17,6 +17,7 @@ function useStatementInput(): StatementInput {
   return {
     vehicles: data.vehicles, vtc_contracts: data.vtc_contracts, vtc_payments: data.vtc_payments, expenses: data.expenses,
     maintenances: data.maintenances, reservations: data.reservations, owner_payouts: data.owner_payouts,
+    departures: data.departures, departure_bookings: data.departure_bookings, departure_payments: data.departure_payments, invoices: data.invoices,
   };
 }
 
@@ -93,6 +94,7 @@ export function OwnerDetail() {
   }
   const editable = can('direction', 'comptable');
   const st = ownerStatement(o, input, from, to);
+  const withExc = st.lines.some((l) => l.excursions > 0);
   const bal = ownerBalance(o, input, ymd(now));
   const payouts = data.owner_payouts.filter((p) => p.ownerId === o.id).sort((a, b) => b.paidOn.localeCompare(a.paidOn));
   const free = data.vehicles.filter((v) => !v.ownerId);
@@ -153,13 +155,14 @@ export function OwnerDetail() {
         ) : (
           <div className="table-wrap">
             <table className="data">
-              <thead><tr><th>Véhicule</th><th className="num">Versements VTC</th><th className="num">Locations</th><th className="num">Charges</th><th className="num">Commission</th><th className="num">Net</th>{editable && <th />}</tr></thead>
+              <thead><tr><th>Véhicule</th><th className="num">Versements VTC</th><th className="num">Locations</th>{withExc && <th className="num">Excursions</th>}<th className="num">Charges</th><th className="num">Commission</th><th className="num">Net</th>{editable && <th />}</tr></thead>
               <tbody>
                 {st.lines.map((l) => (
                   <tr key={l.vehicleId}>
                     <td><Link to={`/vehicules/${l.vehicleId}`}><strong>{l.plate}</strong></Link><br /><span className="small muted">{l.label}</span></td>
                     <td className="num">{money(l.vtc)}</td>
                     <td className="num">{money(l.rental)}</td>
+                    {withExc && <td className="num">{money(l.excursions)}</td>}
                     <td className="num">{money(l.costs)}</td>
                     <td className="num">{money(l.commission)}</td>
                     <td className="num"><strong>{money(l.net)}</strong></td>
@@ -168,7 +171,7 @@ export function OwnerDetail() {
                 ))}
               </tbody>
               <tfoot>
-                <tr><th>Total</th><th className="num">{money(st.lines.reduce((s, l) => s + l.vtc, 0))}</th><th className="num">{money(st.lines.reduce((s, l) => s + l.rental, 0))}</th><th className="num">{money(st.costs)}</th><th className="num">{money(st.commission)}</th><th className="num">{money(st.net)}</th>{editable && <th />}</tr>
+                <tr><th>Total</th><th className="num">{money(st.lines.reduce((s, l) => s + l.vtc, 0))}</th><th className="num">{money(st.lines.reduce((s, l) => s + l.rental, 0))}</th>{withExc && <th className="num">{money(st.lines.reduce((s, l) => s + l.excursions, 0))}</th>}<th className="num">{money(st.costs)}</th><th className="num">{money(st.commission)}</th><th className="num">{money(st.net)}</th>{editable && <th />}</tr>
               </tfoot>
             </table>
           </div>

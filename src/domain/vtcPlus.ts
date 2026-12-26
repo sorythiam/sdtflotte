@@ -2,6 +2,7 @@
 // gestion pour le compte d'investisseurs et rapprochement des relevés Wave / Orange Money.
 // Yoon Fleet enregistre ; il n'encaisse ni ne reverse aucun argent.
 
+import { countedTwice, excursionsOf, type ExcursionInput } from './excursionIncome';
 import { revenueInPeriod } from './reports';
 import { parseDate, type Cell } from './importer';
 import { parseNumber } from './fuelImport';
@@ -105,7 +106,7 @@ export function transportPaperAlerts(vehicles: Vehicle[], now: Date, within = 30
 
 // ---------------------------------------------------------------- gestion pour le compte d'investisseurs
 
-export interface StatementInput {
+export interface StatementInput extends ExcursionInput {
   vehicles: Vehicle[];
   vtc_contracts: VtcContract[];
   vtc_payments: VtcPayment[];
@@ -121,6 +122,7 @@ export interface StatementLine {
   label: string;
   vtc: number; // versements des chauffeurs reçus sur la période
   rental: number; // locations courte durée
+  excursions: number; // excursions et navettes encaissées, coûts des sorties déduits dans `costs`
   costs: number; // dépenses et entretiens à la charge du propriétaire
   commission: number;
   net: number;
@@ -172,18 +174,22 @@ export function ownerStatement(owner: VehicleOwner, input: StatementInput, from:
     const contracts = new Set(input.vtc_contracts.filter((c) => c.vehicleId === v.id).map((c) => c.id));
     const vtc = input.vtc_payments.filter((x) => contracts.has(x.contractId) && inDay(x.paidOn, from, to)).reduce((s, x) => s + x.amount, 0);
     const rental = Math.round(input.reservations.filter((r) => r.vehicleId === v.id).reduce((s, r) => s + revenueInPeriod(r, p), 0));
+    // Même règle que la rentabilité : sorties faites, encaissé, et leurs coûts (lot C).
+    const exc = excursionsOf(v.id, input, Date.parse(p.from), Date.parse(p.to), new Date(Math.min(Date.now(), Date.parse(p.to))));
     const costs =
-      input.expenses.filter((e) => e.vehicleId === v.id && e.chargedTo !== 'chauffeur' && inDay(e.date, from, to)).reduce((s, e) => s + e.amount, 0)
-      + input.maintenances.filter((m) => m.vehicleId === v.id && inDay(m.start, from, to)).reduce((s, m) => s + (m.cost ?? 0), 0);
-    const income = vtc + rental;
+      input.expenses.filter((e) => e.vehicleId === v.id && e.chargedTo !== 'chauffeur' && inDay(e.date, from, to) && !countedTwice(e, exc)).reduce((s, e) => s + e.amount, 0)
+      + input.maintenances.filter((m) => m.vehicleId === v.id && inDay(m.start, from, to)).reduce((s, m) => s + (m.cost ?? 0), 0)
+      + exc.costs;
+    const excursions = exc.revenue;
+    const income = vtc + rental + excursions;
     const commission = owner.commissionKind === 'pourcentage'
       ? Math.round((income * owner.commissionRate) / 100)
       : Math.round(owner.commissionRate * months);
-    return { vehicleId: v.id, plate: v.plate, label: `${v.brand} ${v.model}`, vtc, rental, costs, commission, net: income - costs - commission };
+    return { vehicleId: v.id, plate: v.plate, label: `${v.brand} ${v.model}`, vtc, rental, excursions, costs, commission, net: income - costs - commission };
   });
-  const sum = (k: keyof Pick<StatementLine, 'vtc' | 'rental' | 'costs' | 'commission' | 'net'>) => lines.reduce((s, l) => s + l[k], 0);
+  const sum = (k: keyof Pick<StatementLine, 'vtc' | 'rental' | 'excursions' | 'costs' | 'commission' | 'net'>) => lines.reduce((s, l) => s + l[k], 0);
   const paid = input.owner_payouts.filter((x) => x.ownerId === owner.id && inDay(x.paidOn, from, to)).reduce((s, x) => s + x.amount, 0);
-  return { lines, income: sum('vtc') + sum('rental'), costs: sum('costs'), commission: sum('commission'), net: sum('net'), paid, months };
+  return { lines, income: sum('vtc') + sum('rental') + sum('excursions'), costs: sum('costs'), commission: sum('commission'), net: sum('net'), paid, months };
 }
 
 /** Solde à reverser depuis le premier mouvement : net cumulé moins tout ce qui a déjà été reversé. */
@@ -208,7 +214,7 @@ export function commissionText(o: Pick<VehicleOwner, 'commissionKind' | 'commiss
 
 /** Message WhatsApp qui accompagne le relevé envoyé au propriétaire. */
 export function statementText(owner: VehicleOwner, st: OwnerStatement, period: string, org: string, money: (n: number) => string): string {
-  const lines = st.lines.map((l) => `• ${l.plate} : recettes ${money(l.vtc + l.rental)}, charges ${money(l.costs)}, net ${money(l.net)}`);
+  const lines = st.lines.map((l) => `• ${l.plate} : recettes ${money(l.vtc + l.rental + l.excursions)}, charges ${money(l.costs)}, net ${money(l.net)}`);
   return [
     `Bonjour ${owner.name},`,
     `Voici le relevé de vos véhicules pour ${period} :`,

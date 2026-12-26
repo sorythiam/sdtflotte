@@ -34,7 +34,7 @@ export function Profitability() {
       <header className="page-head">
         <div>
           <h1>Rentabilité par véhicule</h1>
-          <p className="muted small">Ce que chaque véhicule rapporte (locations et versements VTC), ce qu’il coûte (entretiens et dépenses du propriétaire), et quoi en faire.</p>
+          <p className="muted small">Ce que chaque véhicule rapporte (locations, versements VTC et excursions), ce qu’il coûte (entretiens et dépenses du propriétaire), et quoi en faire.</p>
         </div>
         <div className="tabs" role="group" aria-label="Période">
           {SPANS.map(([m, l]) => <button key={m} type="button" aria-pressed={months === m} onClick={() => setMonths(m)}>{l}</button>)}
@@ -90,8 +90,8 @@ export function Profitability() {
                   {sorted.map((l) => (
                     <tr key={l.vehicleId}>
                       <td style={{ whiteSpace: 'nowrap' }}><Link to={`/vehicules/${l.vehicleId}`}><strong>{l.label}</strong></Link><br /><span className="muted small">{l.plate} · {l.category}{l.year ? ` · ${l.year}` : ''} · {num(l.mileage)} km</span></td>
-                      <td className="right num">{l.revenue ? money(l.revenue, '') : '—'}{l.vtcRevenue > 0 && <><br /><span className="xs muted">{l.rentalRevenue ? `dont VTC ${money(l.vtcRevenue, '')}` : 'versements VTC'}</span></>}</td>
-                      <td className="right num">{l.costs ? money(l.costs, '') : '—'}{l.maintenance > 0 && l.expenses > 0 && <><br /><span className="xs muted">dont entretien {money(l.maintenance, '')}</span></>}{l.maintenance > 0 && !l.expenses && <><br /><span className="xs muted">entretien</span></>}</td>
+                      <td className="right num">{l.revenue ? money(l.revenue, '') : '—'}{byMetier(l) && <><br /><span className="xs muted">{byMetier(l)}</span></>}</td>
+                      <td className="right num">{l.costs ? money(l.costs, '') : '—'}{l.excursionCosts > 0 && <><br /><span className="xs muted">dont sorties {money(l.excursionCosts, '')}</span></>}{l.maintenance > 0 && l.expenses > 0 && <><br /><span className="xs muted">dont entretien {money(l.maintenance, '')}</span></>}{l.maintenance > 0 && !l.expenses && <><br /><span className="xs muted">entretien</span></>}</td>
                       <td className="right num" style={{ fontWeight: 600, color: l.margin < 0 ? 'var(--danger)' : undefined }}>{money(l.margin, '')}</td>
                       <td className="right num" style={{ color: l.marginPerMonth < 0 ? 'var(--danger)' : undefined }}>{money(l.marginPerMonth, '')}</td>
                       <td className="right">
@@ -105,7 +105,7 @@ export function Profitability() {
               </table>
             </div>
             <span className="hint">
-              Occupation : jours loués ou confiés en VTC, sur les jours où le véhicule pouvait travailler (hors garage). Les dépenses à la charge d’un chauffeur VTC ne sont pas comptées.
+              Occupation : jours loués, confiés en VTC ou en excursion, sur les jours où le véhicule pouvait travailler (hors garage) ; un jour partagé ne compte qu’une fois. Excursions : encaissé sur les sorties faites avec le véhicule, moins leurs coûts ; le carburant et les péages saisis aussi dans Dépenses le jour d’une sortie ne sont comptés qu’une fois. Les dépenses à la charge d’un chauffeur VTC ne sont pas comptées.
             </span>
           </section>
 
@@ -147,4 +147,12 @@ function reason(l: ProfitLine): string {
     default:
       return '';
   }
+}
+
+/** « Location 300 000 · VTC 150 000 · Excursions 90 000 », dès que deux métiers ou plus rapportent. */
+export function byMetier(l: Pick<ProfitLine, 'rentalRevenue' | 'vtcRevenue' | 'excursionRevenue'>): string | null {
+  const parts = ([['Location', l.rentalRevenue], ['VTC', l.vtcRevenue], ['Excursions', l.excursionRevenue]] as [string, number][]).filter(([, n]) => n > 0);
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return parts[0][0] === 'Location' ? null : parts[0][0] === 'VTC' ? 'versements VTC' : 'excursions';
+  return parts.map(([k, n]) => `${k} ${money(n, '')}`).join(' · ');
 }

@@ -1,5 +1,7 @@
 // Sorties partagées : création, affectation du véhicule, inscriptions, encaissements et factures.
 
+import { blockedReason } from '../domain/vtcRelease';
+import type { VtcAdjustment } from '../domain/types';
 import { buildCreditNote, type BillingSettings, type Invoice } from '../domain/billing';
 import {
   buildBookingInvoice, buildHotelStatement, driverDepartureConflict, fillOf, invoicesOf, listPrice, nextDepartureNumber, samePhone, seatsOf,
@@ -24,6 +26,7 @@ export interface DepartureSnapshot {
   drivers?: Driver[];
   driver_absences?: DriverAbsence[];
   vtc_contracts?: VtcContract[];
+  vtc_adjustments?: VtcAdjustment[];
 }
 
 export type DepartureInput = Omit<Departure, 'id' | 'number' | 'createdAt'>;
@@ -34,8 +37,8 @@ function checkCrew(snap: DepartureSnapshot, d: Pick<Departure, 'vehicleId' | 'dr
   if (d.vehicleId) {
     const veh = snap.vehicles.find((v) => v.id === d.vehicleId);
     if (veh?.outOfService) throw new Error('Ce véhicule est hors service.');
-    const vtc = vtcOverlap(d.vehicleId, d.start, d.end, snap.vtc_contracts);
-    if (vtc) throw new Error(`Ce véhicule est confié à un chauffeur VTC (contrat ${vtc.number}).`);
+    const vtc = vtcOverlap(d.vehicleId, d.start, d.end, snap.vtc_contracts, snap.vtc_adjustments);
+    if (vtc) throw new Error(`Ce véhicule est ${blockedReason(d.vehicleId, d.start, d.end, snap.vtc_contracts, snap.vtc_adjustments)} (contrat ${vtc.number}).`);
     const c = blocking(findConflicts(d.vehicleId, d.start, d.end, snap.reservations, snap.maintenances, undefined, [], new Date()))[0];
     if (c) throw new Error(c.kind === 'retard' ? `${retardMessage(c)}.` : c.kind === 'maintenance' ? `Véhicule en entretien sur cette période (${c.label}).` : `Véhicule déjà loué sur cette période (contrat ${c.label}).`);
     const o = vehicleDepartureConflict(d.vehicleId, d.start, d.end, snap.departures, ignoreId);

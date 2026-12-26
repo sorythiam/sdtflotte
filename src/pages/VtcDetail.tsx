@@ -6,7 +6,7 @@ import { whatsappLink } from '../domain/booking';
 import { dateLong, dateShort, money } from '../domain/format';
 import type { ExpenseKind, VtcStatus } from '../domain/types';
 import { ADJUSTMENT_LABELS, cautionSettlement, DAYS_FR, isRestDay, regularityGrade, reminderText, VTC_CHARGES, vtcBalance } from '../domain/vtc';
-import { AdjustmentForm, CautionSettleButton, DayOffForm } from './VtcTools';
+import { AdjustmentForm, CautionSettleButton, DayOffForm, ReleasedPeriods, ReleaseForm } from './VtcTools';
 import { useData } from '../state/DataContext';
 import { dossierGaps, SHIFT_LABEL, SHIFT_SHORT, vehicleCrew } from '../domain/vtcPlus';
 import { methodLabel } from './ReservationDetail';
@@ -24,6 +24,7 @@ export function VtcDetail() {
   const [shown, setShown] = useState(15);
   const [dayOff, setDayOff] = useState<string | null>(null);
   const [adjusting, setAdjusting] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const c = data.vtc_contracts.find((x) => x.id === id);
   if (!c) {
     return (
@@ -40,6 +41,7 @@ export function VtcDetail() {
   const charges = data.expenses.filter((e) => e.vtcContractId === c.id).sort((x, y) => y.date.localeCompare(x.date));
   const adjustments = data.vtc_adjustments.filter((a) => a.contractId === c.id).sort((x, y) => y.day.localeCompare(x.day) || y.createdAt.localeCompare(x.createdAt));
   const offDays = new Set(adjustments.filter((a) => a.kind === 'jour_offert').map((a) => a.day));
+  const freed = new Set(adjustments.filter((a) => a.kind === 'jour_offert' && a.libere).map((a) => a.day));
   const settlement = cautionSettlement(b);
   const [grade, gcls] = regularityGrade(b.regularity);
   const editable = can('direction', 'agent');
@@ -52,7 +54,7 @@ export function VtcDetail() {
     const day = new Date(now.getTime() - (27 - k) * 86400000).toISOString().slice(0, 10);
     const got = pays.filter((p) => p.paidOn === day).reduce((s, p) => s + p.amount, 0);
     const before = day < c.startDate || (c.endDate && day > c.endDate);
-    const state = before ? 'hors' : offDays.has(day) ? 'nondu' : isRestDay(c, day) ? 'repos' : got >= c.dailyAmount ? 'ok' : got > 0 ? 'partiel' : day === now.toISOString().slice(0, 10) ? 'attendu' : 'manque';
+    const state = before ? 'hors' : freed.has(day) ? 'libere' : offDays.has(day) ? 'nondu' : isRestDay(c, day) ? 'repos' : got >= c.dailyAmount ? 'ok' : got > 0 ? 'partiel' : day === now.toISOString().slice(0, 10) ? 'attendu' : 'manque';
     return { day, got, state };
   });
 
@@ -152,7 +154,7 @@ export function VtcDetail() {
           {days.map((x) => (
             <div key={x.day} role="listitem" className={`vtc-day vtc-${x.state}`} style={editable && open && (x.state === 'manque' || x.state === 'attendu') ? { cursor: 'pointer' } : undefined}
               onClick={() => editable && open && (x.state === 'manque' || x.state === 'attendu') && setDayOff(x.day)}
-              title={`${dateShort(x.day)} : ${x.state === 'ok' ? `${money(x.got)} versés` : x.state === 'partiel' ? `${money(x.got)} sur ${money(c.dailyAmount)}` : x.state === 'repos' ? 'repos' : x.state === 'nondu' ? 'non dû' : x.state === 'hors' ? 'hors contrat' : x.state === 'attendu' ? 'attendu aujourd’hui' : 'rien reçu, appuyez pour le déclarer non dû'}`}>
+              title={`${dateShort(x.day)} : ${x.state === 'ok' ? `${money(x.got)} versés` : x.state === 'partiel' ? `${money(x.got)} sur ${money(c.dailyAmount)}` : x.state === 'repos' ? 'repos' : x.state === 'nondu' ? 'non dû' : x.state === 'libere' ? 'véhicule libéré, non dû' : x.state === 'hors' ? 'hors contrat' : x.state === 'attendu' ? 'attendu aujourd’hui' : 'rien reçu, appuyez pour le déclarer non dû'}`}>
               <span>{new Date(x.day + 'T12:00:00Z').getUTCDate()}</span>
             </div>
           ))}
@@ -160,9 +162,15 @@ export function VtcDetail() {
         <div className="row small muted" style={{ gap: 'var(--space-4)', flexWrap: 'wrap' }}>
           <span><span className="vtc-dot vtc-ok" /> versé</span><span><span className="vtc-dot vtc-partiel" /> partiel</span>
           <span><span className="vtc-dot vtc-manque" /> rien reçu</span><span><span className="vtc-dot vtc-repos" /> repos ({c.restDays.map((k) => DAYS_FR[k]).join(', ') || 'aucun'})</span>
-          <span><span className="vtc-dot vtc-nondu" /> non dû</span>
+          <span><span className="vtc-dot vtc-nondu" /> non dû</span><span><span className="vtc-dot vtc-libere" /> véhicule libéré</span>
         </div>
-        {editable && open && <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setDayOff(now.toISOString().slice(0, 10))}>Déclarer des jours non dus (garage, accident, fête…)</button>}
+        {editable && open && (
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-sm" onClick={() => setReleasing(true)}>Libérer ce véhicule du… au…</button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setDayOff(now.toISOString().slice(0, 10))}>Déclarer des jours non dus (garage, accident, fête…)</button>
+          </div>
+        )}
+        <ReleasedPeriods contractId={c.id} />
       </section>
 
       <div className="cols">
@@ -259,6 +267,7 @@ export function VtcDetail() {
       {paying && <VtcPaymentForm contractId={c.id} onClose={() => setPaying(false)} />}
       {editing && <VtcContractForm id={c.id} onClose={() => setEditing(false)} />}
       {charging && <VtcExpenseForm contractId={c.id} onClose={() => setCharging(false)} />}
+      {releasing && <ReleaseForm contractId={c.id} onClose={() => setReleasing(false)} />}
       {dayOff && <DayOffForm contractId={c.id} defaultDay={dayOff} onClose={() => setDayOff(null)} />}
       {adjusting && <AdjustmentForm contractId={c.id} onClose={() => setAdjusting(false)} />}
       {sharing && d && (

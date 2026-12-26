@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     let tips: { title: string; why: string; link?: string }[] = [];
     try {
       const d90 = new Date(now.getTime() - 120 * 86400000);
-      const [m90, e90, rates, vc, vp, va, drv, allRes, trips] = await Promise.all([
+      const [m90, e90, rates, vc, vp, va, drv, allRes, trips, dep90] = await Promise.all([
         sb.from('maintenances').select('*').eq('org_id', org.id).gte('start', d90.toISOString()),
         sb.from('expenses').select('id, vehicle_id, date, kind, amount, mileage, charged_to, liters, full_tank').eq('org_id', org.id).gte('date', d90.toISOString().slice(0, 10)),
         sb.from('rates').select('*').eq('org_id', org.id),
@@ -107,6 +107,8 @@ Deno.serve(async (req) => {
         sb.from('reservations').select('*').eq('org_id', org.id).neq('status', 'annulee').gte('end', new Date(now.getTime() - 365 * 86400000).toISOString()),
         // Carnet de bord (flotte interne) : kilomètres non justifiés et pleins sans sortie.
         sb.from('vehicle_trips').select('*').eq('org_id', org.id).gte('started_at', d90.toISOString()),
+        // Excursions faites : comptées dans la marge des véhicules, comme dans l'application (lot C).
+        sb.from('departures').select('*').eq('org_id', org.id).neq('status', 'annulee').gte('start', d90.toISOString()),
       ]);
       const bad = [m90, e90, rates, vc, vp, drv, allRes].find((r) => r.error);
       if (!bad) {
@@ -116,7 +118,9 @@ Deno.serve(async (req) => {
           payments: toApp(payments.data) as never, maintenances: toApp(m90.data) as never, expenses: toApp(e90.data) as never,
           rates: toApp(rates.data) as never, plans: toApp(plans.data) as never, vtc_contracts: toApp(vc.data) as never,
           vtc_payments: toApp(vp.data) as never, vtc_adjustments: (va.error ? [] : toApp(va.data)) as never, drivers: toApp(drv.data) as never,
-          trips: (trips.error ? [] : toApp(trips.data)) as never, interne: (org as { fleet_mode?: string }).fleet_mode === 'interne',
+          trips: (trips.error ? [] : toApp(trips.data)) as never,
+          ...(dep90.error || bookings.error || depPayments.error ? {} : { departures: toApp(dep90.data) as never, departure_bookings: toApp(bookings.data) as never, departure_payments: toApp(depPayments.data) as never, invoices: toApp(invoices.data) as never }),
+          interne: (org as { fleet_mode?: string }).fleet_mode === 'interne',
         }, now);
         tips = ins.slice(0, 3).map((i) => ({ title: i.title, why: i.why, link: i.link }));
       }

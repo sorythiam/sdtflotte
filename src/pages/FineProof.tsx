@@ -26,7 +26,7 @@ export function FineProof() {
   const driver = driverId ? data.drivers.find((d) => d.id === driverId) : undefined;
   const holder = whoHad(f.vehicleId, f.occurredAt, {
     reservations: data.reservations, inspections: data.inspections, clients: data.clients, drivers: data.drivers,
-    vtc_contracts: data.vtc_contracts, trips: data.vehicle_trips, departures: data.departures,
+    vtc_contracts: data.vtc_contracts, vtc_adjustments: data.vtc_adjustments, trips: data.vehicle_trips, departures: data.departures,
   }, now).find((h) => (f.reservationId && h.reservationId === f.reservationId) || (f.vtcContractId && h.vtcContractId === f.vtcContractId) || (f.tripId && h.tripId === f.tripId) || (f.departureId && h.departureId === f.departureId));
 
   return (

@@ -1,3 +1,4 @@
+import { vtcBlocking, vtcOnDay } from './vtcRelease';
 import { cur } from './currency';
 // Chauffeurs VTC : versement journalier, solde du chauffeur, location-vente, régularité.
 
@@ -204,14 +205,12 @@ export function reminderText(driverName: string, plate: string, b: VtcBalance, o
     `${b.daysBehind > 1 ? ` (${b.daysBehind} jours)` : ''}. Merci de régulariser aujourd’hui par Wave ou Orange Money et de nous envoyer la référence. Bonne route.`;
 }
 
-/** Le véhicule est-il confié en VTC à cette date ? (il n'est alors pas proposé à la location) */
-export function inVtc(vehicleId: string, contracts: VtcContract[], day: string): VtcContract | undefined {
-  return contracts.find((c) => c.vehicleId === vehicleId && c.status === 'actif' && c.startDate <= day && (!c.endDate || c.endDate >= day));
+/** Le véhicule est-il confié en VTC à cette date ? (il n'est alors pas proposé à la location) Les jours libérés ne comptent pas. */
+export function inVtc(vehicleId: string, contracts: VtcContract[], day: string, adjustments?: VtcAdjustment[]): VtcContract | undefined {
+  return vtcOnDay(vehicleId, contracts, day, adjustments);
 }
 
-/** Contrat VTC actif qui occupe ce véhicule sur la période (le véhicule n'est pas louable). */
-export function vtcOverlap(vehicleId: string, start: string, end: string, contracts: VtcContract[] | undefined): VtcContract | undefined {
-  const a = start.slice(0, 10);
-  const b = end.slice(0, 10);
-  return (contracts ?? []).find((c) => c.vehicleId === vehicleId && (c.status === 'actif' || c.status === 'suspendu') && c.startDate <= b && (!c.endDate || c.endDate >= a));
+/** Contrat VTC qui occupe ce véhicule sur la période (le véhicule n'est pas louable), jours libérés exceptés. */
+export function vtcOverlap(vehicleId: string, start: string, end: string, contracts: VtcContract[] | undefined, adjustments?: VtcAdjustment[]): VtcContract | undefined {
+  return vtcBlocking(vehicleId, start, end, contracts, adjustments);
 }

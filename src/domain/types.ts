@@ -449,6 +449,8 @@ export interface VtcAdjustment {
   note: string | null;
   createdBy: string | null;
   createdAt: string;
+  /** Jour non dû où le véhicule est repris (location, excursion) : il redevient disponible. */
+  libere?: boolean;
 }
 
 export interface VtcPayment {

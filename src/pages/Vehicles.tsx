@@ -56,7 +56,7 @@ export function Vehicles() {
                     <div className="m-only m-cards">
             {list.map((v) => {
               const a = alerts.filter((x) => x.vehicleId === v.id);
-              const vtcC = inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10));
+              const vtcC = inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10), data.vtc_adjustments);
               return (
                 <Link key={v.id} to={`/vehicules/${v.id}`} className="m-card m-link">
                   {vtcC ? <span className="badge">En VTC</span> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks)} />}
@@ -110,7 +110,7 @@ export function Vehicles() {
                           ))
                         )}
                       </td>
-                      <td>{inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10)) ? <Link className="badge" to={`/vtc/${inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10))!.id}`} onClick={(e) => e.stopPropagation()}>En VTC</Link> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks)} />}</td>
+                      <td>{inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10), data.vtc_adjustments) ? <Link className="badge" to={`/vtc/${inVtc(v.id, data.vtc_contracts, now.toISOString().slice(0, 10), data.vtc_adjustments)!.id}`} onClick={(e) => e.stopPropagation()}>En VTC</Link> : <VehicleBadge status={vehicleStatusAt(v, now, data.reservations, data.maintenances, data.blocks)} />}</td>
                     </tr>
                   );
                 })}

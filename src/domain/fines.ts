@@ -5,7 +5,8 @@
 import type { Departure } from './departures';
 import type { VehicleTrip } from './fleetInterne';
 import type { Inspection } from './inspection';
-import type { Client, Driver, Reservation, VtcContract } from './types';
+import type { Client, Driver, Reservation, VtcAdjustment, VtcContract } from './types';
+import { freedDays } from './vtcRelease';
 
 export type FineStatus = 'a_traiter' | 'designe' | 'refacturee' | 'payee' | 'contestee';
 export type FineHolderKind = 'client' | 'chauffeur_vtc' | 'chauffeur' | 'employe' | 'inconnu';
@@ -71,6 +72,8 @@ export interface HolderInput {
   vtc_contracts: VtcContract[];
   trips: VehicleTrip[];
   departures: Departure[];
+  /** Jours libérés du VTC (lot C) : le véhicule était alors loué ou en excursion, pas au chauffeur. */
+  vtc_adjustments?: Pick<VtcAdjustment, 'contractId' | 'kind' | 'day' | 'libere'>[];
 }
 
 const t = (iso: string) => Date.parse(iso);
@@ -124,7 +127,7 @@ export function whoHad(vehicleId: string, at: string, d: HolderInput, now: Date 
   // Contrats VTC actifs ce jour-là ; l'équipe départage jour et nuit.
   if (out.length === 0) {
     const day = at.slice(0, 10);
-    const active = d.vtc_contracts.filter((c) => c.vehicleId === vehicleId && c.startDate <= day && (!c.endDate || c.endDate >= day) && c.status !== 'transfere');
+    const active = d.vtc_contracts.filter((c) => c.vehicleId === vehicleId && c.startDate <= day && (!c.endDate || c.endDate >= day) && c.status !== 'transfere' && !freedDays(c.id, d.vtc_adjustments).has(day));
     const shift = shiftAt(at);
     const exact = active.filter((c) => c.shift === shift);
     const pool = exact.length ? exact : active;

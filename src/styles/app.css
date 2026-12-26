@@ -508,6 +508,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--atlantique); 
 .onb-steps li.done .onb-num { background: var(--success); color: #fff; }
 .onb-steps li.current .onb-num { background: var(--atlantique); color: #fff; }
 .vtc-nondu { background: var(--sable); color: var(--atlantique); text-decoration: line-through; }
+.vtc-libere { background: var(--ocre); color: var(--ink); text-decoration: line-through; }
 
 /* Espace client */
 .portal-steps { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: var(--space-3) 0 0; }
