@@ -1,3 +1,4 @@
+import { vtcBalance } from '../domain/vtc';
 import { Copilot } from './Copilot';
 import { Tour } from './Tour';
 import { FeedbackDialog } from './FeedbackDialog';
@@ -83,7 +84,13 @@ export function Layout() {
   const more = sections.filter((s) => !BOTTOM.includes(s.key));
   const moreActive = more.some((s) => s.key === current.key);
 
-  const badge = (kind?: 'alerts' | 'requests' | 'vrequests') => {
+  // Menu VTC : chauffeurs qui n'ont pas encore versé ce qui est attendu aujourd'hui.
+  const unpaid = principal === 'vtc'
+    ? data.vtc_contracts.filter((c) => c.status === 'actif' || c.status === 'suspendu').map((c) => vtcBalance(c, data.vtc_payments, data.expenses, now, data.vtc_adjustments)).filter((b) => b.todayDue > 0 && b.paidToday < b.todayDue).length
+    : 0;
+  const badge = (kind?: 'alerts' | 'requests' | 'vrequests' | 'unpaid') => {
+    if (kind === 'unpaid' && unpaid > 0)
+      return <span className="nav-count" aria-label={`${unpaid} chauffeur(s) n’ont pas encore versé aujourd’hui`}>{unpaid}</span>;
     if (kind === 'vrequests' && pendingVehicleRequests > 0)
       return <span className="nav-count" aria-label={`${pendingVehicleRequests} demande(s) de véhicule à traiter`}>{pendingVehicleRequests}</span>;
     if (kind === 'alerts' && alerts.length > 0)

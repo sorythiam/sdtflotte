@@ -6,7 +6,7 @@ import { dateLong, money, pluriel, time } from '../domain/format';
 import { METIER_LABEL, type Metier } from '../domain/metiers';
 import { vehicleStatusAt } from '../domain/rules';
 import { vtcModuleActive } from '../domain/saas';
-import { inVtc, reminderText, vtcBalance } from '../domain/vtc';
+import { inVtc, reminderText, vtcBalance, type VtcBalance } from '../domain/vtc';
 import { VtcPaymentForm } from '../pages/Vtc';
 import { useData } from '../state/DataContext';
 import { useMetier } from '../state/useMetier';
@@ -60,6 +60,15 @@ export function VtcHome() {
   const others = ([...(visible ?? [])].filter((m) => m !== 'vtc') as Metier[]).map((m) => otherLine(m, data, now));
   const owner = org.name;
   const activeDrivers = new Set(rows.map((r) => r.c.driverId)).size;
+  const table = [...notYet, ...rows.filter((r) => !notYet.includes(r)).sort((x, y) => y.b.balance - x.b.balance)];
+  const stateLine = working.length === 0
+    ? <p className="muted vh-state">Aucun versement attendu aujourd’hui.</p>
+    : notYet.length === 0
+      ? <p className="vh-state vh-ok">Tous les versements du jour sont reçus.</p>
+      : null;
+  const relance = (r: (typeof rows)[number]) => r.d && (
+    <a className="btn btn-sm" href={whatsappLink(r.d.phone, reminderText(r.d.name, r.v?.plate ?? '', r.b, owner), org.country)} target="_blank" rel="noreferrer">Relancer</a>
+  );
 
   const head = (
     <header className="page-head">
@@ -109,7 +118,9 @@ export function VtcHome() {
           <p>Ajoutez votre premier chauffeur pour suivre ses versements.</p>
           {can('direction', 'agent') && <Link className="btn btn-primary" to={data.drivers.length ? '/vtc/contrats?nouveau=1' : '/chauffeurs?nouveau=1'}>{data.drivers.length ? 'Confier un véhicule' : 'Ajouter un chauffeur'}</Link>}
         </section>
-      ) : (
+      ) : null}
+      {rows.length === 0 && <AlertsBlock alerts={alerts} incomplete={[]} />}
+      {rows.length > 0 && (
         <>
           {canPay && (
             <button type="button" className="btn btn-primary vh-pay" data-tour="enregistrer-versement" onClick={() => (notYet.length === 1 ? setPaying(notYet[0].c.id) : setPicking(true))}>
@@ -125,7 +136,7 @@ export function VtcHome() {
             </div>
             <div className="card kpi">
               <span className="kpi-label">On vous doit</span>
-              <span className="kpi-value"><KpiMoney v={owed} /></span>
+              <span className="kpi-value" style={{ color: owed ? 'var(--danger)' : undefined }}><KpiMoney v={owed} /></span>
               <span className="small muted">{owed ? pluriel(debtors.length, 'chauffeur', 'chauffeurs') : 'tout le monde est à jour'}</span>
             </div>
             <div className="card kpi d-only">
@@ -135,39 +146,70 @@ export function VtcHome() {
             <div className="card kpi d-only">
               <span className="kpi-label">Véhicules à l’arrêt</span>
               <span className="kpi-value">{stopped}</span>
+              <span className="small muted">sur {data.vehicles.length} véhicules</span>
             </div>
           </div>
 
-          <section className="card">
-            <h2>Pas encore versé</h2>
-            {working.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>Aucun versement attendu aujourd’hui.</p>
-            ) : notYet.length === 0 ? (
-              <p style={{ margin: 0, color: 'var(--success)', fontWeight: 600 }}>Tous les versements du jour sont reçus.</p>
-            ) : (
-              <ul className="vh-list">
-                {notYet.map(({ c, b, v, d }) => (
-                  <li key={c.id}>
-                    <Link to={`/vtc/${c.id}`} className="grow vh-who">
-                      <strong>{d?.name ?? '—'}</strong>
-                      <span className="small muted">{v ? `${v.model} ${v.plate}` : ''}</span>
-                    </Link>
-                    <span className="vh-owed num">{money(Math.max(b.balance, b.todayDue - b.paidToday))}</span>
-                    <div className="row vh-acts">
-                      {canPay && <button type="button" className="btn btn-sm btn-dark" onClick={() => setPaying(c.id)}>Versement</button>}
-                      {d && <a className="btn btn-sm" href={whatsappLink(d.phone, reminderText(d.name, v?.plate ?? '', b, owner), org.country)} target="_blank" rel="noreferrer">Relancer</a>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {paidCount > 0 && <p className="small muted vh-paid">{pluriel(paidCount, 'chauffeur a versé', 'chauffeurs ont versé')} aujourd’hui · <Link to="/vtc">Point du jour</Link></p>}
+          <div className="vh-grid">
+            <section className="card vh-main">
+              {/* Téléphone : ceux qui n'ont pas encore versé. Ordinateur : tous les chauffeurs (maquette). */}
+              <div className="m-only">
+                <h2>Pas encore versé</h2>
+                {stateLine ?? (
+                  <ul className="vh-list">
+                    {notYet.map((r) => (
+                      <li key={r.c.id}>
+                        <Link to={`/vtc/${r.c.id}`} className="grow vh-who">
+                          <strong>{r.d?.name ?? '—'}</strong>
+                          <span className="small muted">{r.v ? `${r.v.model} ${r.v.plate}` : ''}</span>
+                          <span className={`vh-owed${r.b.balance > 0 ? ' due' : ''}`}>{owedText(r.b)}</span>
+                        </Link>
+                        <div className="row vh-acts">
+                          {canPay && <button type="button" className="btn btn-sm btn-dark" onClick={() => setPaying(r.c.id)}>Versement</button>}
+                          {relance(r)}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {paidCount > 0 && (
+                  <Link to="/vtc" className="vh-paidrow">
+                    <span>{pluriel(paidCount, 'chauffeur a versé', 'chauffeurs ont versé')}</span>
+                    <span aria-hidden="true">›</span>
+                  </Link>
+                )}
+              </div>
+              <div className="d-only">
+                <h2>Mes chauffeurs</h2>
+                {stateLine}
+                <div className="table-wrap">
+                  <table className="data">
+                    <thead><tr><th>Chauffeur</th><th>Aujourd’hui</th><th className="right">Doit au total</th><th /></tr></thead>
+                    <tbody>
+                      {table.slice(0, 8).map((r) => (
+                        <tr key={r.c.id}>
+                          <td><Link to={`/vtc/${r.c.id}`}><strong>{r.d?.name ?? '—'}</strong></Link><br /><span className="small muted">{r.v ? `${r.v.model} ${r.v.plate}` : ''}</span></td>
+                          <td>{dayBadge(r.b)}</td>
+                          <td className="right num" style={{ fontWeight: 600 }}>{r.b.balance > 0 ? money(r.b.balance) : '0'}</td>
+                          <td className="right">
+                            <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
+                              {canPay && r.b.todayDue > r.b.paidToday && <button type="button" className="btn btn-sm btn-dark" onClick={() => setPaying(r.c.id)}>Versement</button>}
+                              {(r.b.balance > 0 || r.b.todayDue > r.b.paidToday) && relance(r)}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {table.length > 8 && <Link to="/vtc/contrats" className="vh-more">Voir les {table.length} chauffeurs</Link>}
+              </div>
+            </section>
+            <AlertsBlock alerts={alerts} incomplete={incomplete.map((r) => ({ id: r.d!.id, name: r.d!.name }))} />
+          </div>
         </>
       )}
 
-      <AlertsBlock alerts={alerts} incomplete={incomplete.map((r) => ({ id: r.d!.id, name: r.d!.name }))} />
 
       {others.length > 0 && (
         <section className="card vh-others">
@@ -193,7 +235,7 @@ function AlertsBlock({ alerts, incomplete }: { alerts: Alert[]; incomplete: { id
   if (!alerts.length && !incomplete.length) return null;
   return (
     <section className="card">
-      <h2>À surveiller</h2>
+      <h2>À traiter</h2>
       <ul className="vh-alerts">
         {alerts.slice(0, 6).map((a) => (
           <li key={a.id} className={`lvl-${a.level}`}><Link to={a.link}>{a.title}</Link>{a.detail && <span className="small muted"> · {a.detail}</span>}</li>
@@ -234,4 +276,17 @@ function otherLine(m: Metier, data: D, now: Date): { metier: Metier; to: string;
   }
   const next = data.departures.filter((d) => (d.status === 'ouverte' || d.status === 'confirmee') && Date.parse(d.start) >= t).length;
   return { metier: m, to: '/sorties', text: `${pluriel(next, 'sortie à venir', 'sorties à venir')}` };
+}
+
+/** Ce que doit le chauffeur, tel que le calcule vtcBalance (le même montant que sur son contrat). */
+function owedText(b: VtcBalance): string {
+  if (b.balance > 0) return `Doit ${money(b.balance)}${b.daysBehind > 0 ? ` (${pluriel(b.daysBehind, 'jour')})` : ''}`;
+  return `${money(b.todayDue - b.paidToday)} attendus aujourd’hui`;
+}
+
+function dayBadge(b: VtcBalance) {
+  if (b.todayDue === 0) return <span className="badge badge-muted">Repos</span>;
+  if (b.paidToday >= b.todayDue) return <span className="badge badge-success">Versé</span>;
+  if (b.daysBehind > 0) return <span className="badge badge-danger">Retard, {pluriel(b.daysBehind, 'jour')}</span>;
+  return <span className="badge badge-muted">Attendu</span>;
 }

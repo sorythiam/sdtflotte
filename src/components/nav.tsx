@@ -51,7 +51,7 @@ export interface Section {
   icon: ReactNode;
   tabs: Tab[]; // la première visible est la page d'arrivée
   also?: string[]; // autres adresses rattachées (fiches, sous-pages) ; finie par « / » : tout ce qui commence ainsi
-  badge?: 'alerts' | 'requests' | 'vrequests';
+  badge?: 'alerts' | 'requests' | 'vrequests' | 'unpaid';
 }
 
 /** Le menu : sept sections, leurs onglets et les profils qui les voient. */
@@ -116,7 +116,7 @@ export const SECTIONS: Section[] = [
  */
 export const VTC_SECTIONS: Section[] = [
   {
-    key: 'versements', label: 'Versements', icon: icons.finances,
+    key: 'versements', label: 'Versements', icon: icons.finances, badge: 'unpaid',
     tabs: [
       { to: '/vtc', label: 'Point du jour', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },
       { to: '/vtc/caisse', label: 'Caisse', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },

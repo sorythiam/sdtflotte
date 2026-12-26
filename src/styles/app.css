@@ -1258,7 +1258,7 @@ body:has(.modal-back) .copilot-fab { display: none; }
 .vh-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--sable-line); flex-wrap: wrap; }
 .vh-list li:first-child { border-top: 0; }
 .vh-who { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
-.vh-owed { font-weight: 700; }
+.vh-owed { font-weight: 600; }
 .vh-acts { gap: 6px; }
 @media (max-width: 480px) { .vh-acts { width: 100%; } .vh-acts > * { flex: 1; text-align: center; min-height: 44px; } }
 .vh-paid { margin: 4px 0 14px; }
@@ -1277,3 +1277,13 @@ body:has(.modal-back) .copilot-fab { display: none; }
 .act-card:not(.on) { background: var(--sable); }
 .act-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 480px) { .act-actions { width: 100%; } .act-actions .btn { flex: 1; min-height: 44px; } }
+.vh-grid { display: grid; gap: var(--space-4, 16px); align-items: start; }
+@media (min-width: 1100px) { .vh-grid { grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); } }
+.vh-grid > .card { margin: 0; }
+.vh-who .vh-owed { font-size: 14px; margin-top: 2px; }
+.vh-owed.due { color: var(--danger); }
+.vh-state { margin: 0 0 8px; }
+.vh-ok { color: var(--success); font-weight: 600; }
+.vh-paidrow { display: flex; justify-content: space-between; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--sable-line); border-radius: 12px; color: inherit; text-decoration: none; font-weight: 600; }
+.vh-more { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }
+.vh-main .d-only h2, .vh-main .m-only h2 { margin-top: 0; }

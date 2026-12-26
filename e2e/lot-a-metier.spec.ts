@@ -161,7 +161,7 @@ test('compte VTC payé sans le module VTC : données visibles en lecture, réact
   await expect(page.getByText('Le module VTC n’est plus actif.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Réactiver le module' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enregistrer un versement' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Pas encore versé' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mes chauffeurs' })).toBeVisible();
   check();
 });
 
