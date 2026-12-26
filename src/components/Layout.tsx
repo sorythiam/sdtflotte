@@ -7,7 +7,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
 import { leavePublicDemo, publicDemoRequested, useData } from '../state/DataContext';
-import { icons, SECTIONS, sectionOf, visibleTabs, type Section } from './nav';
+import { bottomKeys, icons, sectionOf, visibleTabs, type Section } from './nav';
+import { useMetier } from '../state/useMetier';
 import { requestQueues } from '../domain/fleetInterne';
 import { Logo, Wordmark } from './ui';
 import { LockScreen, SubscriptionBanner } from './SubscriptionBanner';
@@ -15,7 +16,6 @@ import { subscriptionStatus, vtcModuleActive } from '../domain/saas';
 
 const planLabel = { essentiel: 'Essentiel', pro: 'Pro', entreprise: 'Entreprise' };
 /** Sections de la barre du bas sur téléphone ; les autres vont dans « Plus ». */
-const BOTTOM: Section['key'][] = ['home', 'planning', 'reservations', 'missions', 'fleet'];
 
 export function Layout() {
   const { session, store, setSession, data, now, refresh, toast, offline, outboxCount, syncNow } = useData();
@@ -53,10 +53,12 @@ export function Layout() {
     if (n && on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2;
     checkSubnav();
   }, [pathname]);
+  const { sections: menuAll, principal, visible: metiers } = useMetier();
   const locked = store.mode === 'supabase' && subscriptionStatus(org, now).state === 'bloque' && !/^\/(abonnement|parametres)(\/|$)/.test(pathname);
 
-  const sections = SECTIONS.filter((s) => visibleTabs(s, role, mode).length > 0);
-  const current = sectionOf(pathname);
+  const sections = menuAll.filter((s) => visibleTabs(s, role, mode).length > 0);
+  const current = sectionOf(pathname, menuAll);
+  const BOTTOM = bottomKeys(principal);
   const tabs = visibleTabs(current, role, mode);
   // Un onglet porte déjà le nom de la page : le grand titre identique est masqué à l'écran
   // (gardé pour les lecteurs d'écran), le contenu remonte d'une ligne.
@@ -171,6 +173,11 @@ export function Layout() {
               {badge(s.badge)}
             </NavLink>
           ))}
+          {metiers && (role === 'admin' || role === 'direction') && (
+            <NavLink to="/parametres/activites" className="nav-add">
+              <span className="nav-label"><span aria-hidden="true" className="nav-add-plus">+</span>Ajouter une activité</span>
+            </NavLink>
+          )}
         </nav>
         <div className="side-foot">
           <span>{planLine}</span>
@@ -272,6 +279,9 @@ export function Layout() {
                   {badge(s.badge)}
                 </NavLink>
               ))}
+              {metiers && (role === 'admin' || role === 'direction') && (
+                <NavLink to="/parametres/activites"><span aria-hidden="true" className="nav-add-plus">+</span><span>Ajouter une activité</span></NavLink>
+              )}
             </nav>
           </div>
         </div>

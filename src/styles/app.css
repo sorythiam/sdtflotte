@@ -1240,3 +1240,40 @@ body:has(.modal-back) .copilot-fab { display: none; }
   .au-split .au-actions .btn-primary { min-width: 220px; }
 }
 .au-side-brand .brand-word { color: #fff; }
+
+/* « Ajouter une activité » en bas du menu (comptes par métier). */
+.nav .nav-add { margin-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 12px; opacity: 0.85; }
+.nav-add-plus { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 15px; line-height: 1; }
+
+/* Accueil VTC */
+.vh-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--sable); }
+.vh-expired { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border-left: 4px solid var(--warning, #d98e04); }
+.vh-empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.vh-empty p { margin: 0; font-size: 1.05rem; }
+.vh-pay { width: 100%; min-height: 52px; font-size: 1.05rem; margin-bottom: 14px; }
+@media (min-width: 761px) { .vh-pay { width: auto; align-self: flex-start; padding-inline: 32px; } }
+.vh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 761px) { .vh-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.vh-list, .vh-alerts, .vh-pick { list-style: none; margin: 0; padding: 0; }
+.vh-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--sable-line); flex-wrap: wrap; }
+.vh-list li:first-child { border-top: 0; }
+.vh-who { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
+.vh-owed { font-weight: 700; }
+.vh-acts { gap: 6px; }
+@media (max-width: 480px) { .vh-acts { width: 100%; } .vh-acts > * { flex: 1; text-align: center; min-height: 44px; } }
+.vh-paid { margin: 4px 0 14px; }
+.vh-alerts li { padding: 6px 0; }
+.vh-alerts li.lvl-urgent a { color: var(--danger, #b3261e); font-weight: 600; }
+.vh-others { display: flex; flex-direction: column; gap: 0; padding: 4px 16px; }
+.vh-other { display: flex; gap: 10px; align-items: baseline; padding: 12px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--sable-line); }
+.vh-other:first-child { border-top: 0; }
+.vh-pick li button { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; padding: 12px 8px; min-height: 52px; background: none; border: 0; border-top: 1px solid var(--sable-line); cursor: pointer; font: inherit; color: inherit; }
+.vh-pick li:first-child button { border-top: 0; }
+.vh-pick li button:hover { background: var(--sable); }
+
+/* Mes activités */
+.act-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.act-card { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px; border: 1px solid var(--sable-line); border-radius: 12px; background: #fff; }
+.act-card:not(.on) { background: var(--sable); }
+.act-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 480px) { .act-actions { width: 100%; } .act-actions .btn { flex: 1; min-height: 44px; } }

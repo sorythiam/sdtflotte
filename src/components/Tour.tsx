@@ -1,3 +1,4 @@
+import { useMetier } from '../state/useMetier';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useData } from '../state/DataContext';
@@ -14,13 +15,27 @@ export const TOUR_EVENT = 'yoonfleet-tour';
 export const startTour = () => window.dispatchEvent(new Event(TOUR_EVENT));
 const doneKey = (userId: string) => `yoonfleet-tour-done:${userId}`;
 
-export function tourSteps(opts: { interne: boolean; vtc: boolean; copilot: boolean; employee: boolean; manager: boolean }): TourStep[] {
+export function tourSteps(opts: { interne: boolean; vtc: boolean; copilot: boolean; employee: boolean; manager: boolean; metier?: string | null }): TourStep[] {
   if (opts.employee) {
     return [
       { title: 'Bienvenue sur Yoon Fleet', text: 'Ici, vous demandez un véhicule pour vos déplacements et suivez la réponse de votre responsable. Une minute pour faire le tour.' },
       { target: 'nav-missions', title: 'Mes demandes', text: 'Faites une demande : date, destination, motif. Vous êtes prévenu par e-mail dès qu’elle est validée et qu’un véhicule vous est affecté.' },
       { target: 'compte', title: 'Votre compte', text: 'Pour vous déconnecter, ou relancer cette visite plus tard.' },
     ];
+  }
+  if (opts.metier === 'vtc') {
+    const v: TourStep[] = [
+      { title: 'Bienvenue sur Yoon Fleet 👋', text: 'Vos chauffeurs, leurs versements et vos véhicules au même endroit. Une minute pour faire le tour.' },
+      { target: 'demarrer', title: 'Bien démarrer', text: 'Un véhicule, son chauffeur, son contrat : ensuite, chaque versement se note en trois appuis.' },
+      { target: 'enregistrer-versement', title: 'Enregistrer un versement', text: 'Choisissez le chauffeur, vérifiez le montant, validez. Le solde se met à jour aussitôt.' },
+      { target: 'nav-versements', title: 'Versements', text: 'Le point du jour et la caisse : qui a versé, qui doit encore, ce qui est remis par chaque encaisseur.' },
+      { target: 'nav-vtcdrivers', title: 'Chauffeurs', text: 'Contrats, dossiers des chauffeurs et propriétaires des véhicules.' },
+      { target: 'nav-fleet', title: 'Votre flotte', text: 'Véhicules, entretiens et dépenses. Les échéances (assurance, visite technique) sont suivies pour vous.' },
+      { target: 'alertes', title: 'Ce qui demande votre attention', text: 'Retards de versement, papiers qui expirent, entretiens à prévoir.' },
+    ];
+    if (opts.copilot) v.push({ target: 'copilote', title: 'Le copilote', text: 'Écrivez ou dictez : « Modou a versé 15 000 par Wave ». Il prépare la fiche, vous confirmez.' });
+    v.push({ target: 'compte', title: 'Besoin d’aide ?', text: 'Vos paramètres sont ici, ainsi que cette visite si vous voulez la revoir. Notre équipe répond aussi sur WhatsApp au 77 536 31 45.' });
+    return v;
   }
   const s: TourStep[] = [
     { title: 'Bienvenue sur Yoon Fleet 👋', text: opts.interne ? 'Votre parc, vos demandes de véhicules et vos coûts au même endroit. Une minute pour faire le tour.' : 'Vos véhicules, réservations, paiements et chauffeurs au même endroit. Une minute pour faire le tour.' },
@@ -58,6 +73,7 @@ export function Tour() {
   const go = useNavigate();
   const [steps, setSteps] = useState<TourStep[] | null>(null);
   const [i, setI] = useState(0);
+  const { principal } = useMetier();
   const [rect, setRect] = useState<DOMRect | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(220);
@@ -67,11 +83,11 @@ export function Tour() {
     if (!session) return [];
     const all = tourSteps({
       interne: session.org.fleetMode === 'interne', vtc: data.vtc_contracts.length > 0 || session.org.fleetMode !== 'interne',
-      copilot: aiReady, employee: session.role === 'employe', manager: can('admin', 'direction', 'agent'),
+      copilot: aiReady, employee: session.role === 'employe', manager: can('admin', 'direction', 'agent'), metier: principal,
     });
     // On garde l'accueil, et les étapes dont la cible est visible maintenant.
     return all.filter((st) => !st.target || visibleTarget(st.target));
-  }, [session, aiReady, data.vtc_contracts.length, can]);
+  }, [session, aiReady, data.vtc_contracts.length, can, principal]);
 
   const begin = useCallback(() => {
     if (pathname !== '/') go('/');

@@ -13,12 +13,13 @@ const wdFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric
 /** Chauffeurs de l'entreprise : coordonnées, permis, missions en cours et à venir. */
 export function Drivers() {
   const { data, now, can } = useData();
-  const [editing, setEditing] = useState<string | null>(null);
   const editable = can('direction', 'agent');
+  const [params, setParams] = useSearchParams();
+  // /chauffeurs?nouveau=1 ouvre directement le formulaire (accueil VTC, guide).
+  const [editing, setEditing] = useState<string | null>(() => (editable && params.get('nouveau') === '1' ? 'nouveau' : null));
   const go = useNavigate();
   const today = now.toISOString().slice(0, 10);
   const list = data.drivers.slice().sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
-  const [params, setParams] = useSearchParams();
   const view = params.get('vue') === 'planning' ? 'planning' : 'liste';
 
   return (

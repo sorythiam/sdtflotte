@@ -1,3 +1,4 @@
+import { useMetier } from './state/useMetier';
 import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { inject } from '@vercel/analytics';
@@ -119,6 +120,12 @@ const ComplaintPaper = lazy(() => pages.ComplaintPaper().then((m) => ({ default:
 const Layout = lazy(() => pages.Layout().then((m) => ({ default: m.Layout })));
 const Welcome = lazy(() => import('./pages/Welcome').then((m) => ({ default: m.Welcome })));
 const Dashboard = lazy(() => pages.Dashboard().then((m) => ({ default: m.Dashboard })));
+const VtcHome = lazy(() => import('./components/VtcHome').then((m) => ({ default: m.VtcHome })));
+/** Accueil : celui du métier principal (VTC : les versements du jour). */
+function Home() {
+  const { principal } = useMetier();
+  return principal === 'vtc' ? <VtcHome /> : <Dashboard />;
+}
 const StaffConsole = lazy(() => pages.StaffConsole().then((m) => ({ default: m.StaffConsole })));
 const Carbon = lazy(() => pages.Carbon().then((m) => ({ default: m.Carbon })));
 const ControlReportPage = lazy(() => pages.ControlReport().then((m) => ({ default: m.ControlReportPage })));
@@ -200,7 +207,7 @@ function App() {
     return <Suspense fallback={<Loading />}><Welcome onDone={() => setWelcomeDone((n) => n + 1)} /></Suspense>;
   }
   const interne = session.org.fleetMode === 'interne';
-  const home = interne ? <FleetHome /> : <Dashboard />;
+  const home = interne ? <FleetHome /> : <Home />;
   // L'employé (flotte interne) ne voit que ses demandes de véhicule.
   if (session.role === 'employe') {
     return (
@@ -246,6 +253,8 @@ function App() {
         <Route path="chauffeurs/:id" element={<DriverDetail />} />
         <Route path="conseils" element={<InsightsPage />} />
         <Route path="vtc" element={<VtcGate><Vtc /></VtcGate>} />
+        <Route path="vtc/contrats" element={<VtcGate><Vtc /></VtcGate>} />
+        <Route path="vtc/caisse" element={<VtcGate><Vtc /></VtcGate>} />
         <Route path="vtc/proprietaires" element={<VtcGate><Owners /></VtcGate>} />
         <Route path="vtc/proprietaires/:id" element={<VtcGate><OwnerDetail /></VtcGate>} />
         <Route path="vtc/:id" element={<VtcGate><VtcDetail /></VtcGate>} />

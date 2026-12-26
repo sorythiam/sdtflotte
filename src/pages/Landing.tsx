@@ -268,7 +268,7 @@ export function Landing() {
 
         <section id="fonctionnalites" className="lp-section" aria-labelledby="fonctionnalites-titre">
           <h2 id="fonctionnalites-titre">Toutes les fonctionnalités, dans une seule application</h2>
-          <p className="lp-sub">Sur téléphone, tablette et ordinateur. Chaque compte ne voit que les modules de son métier.</p>
+          <p className="lp-sub">Sur téléphone, tablette et ordinateur. Location, VTC, excursions ou flotte d’entreprise : une seule application.</p>
           <div className="lp-features">
             {FEATURES.map((g) => (
               <div key={g.id} id={g.id} className="lp-feature-group">

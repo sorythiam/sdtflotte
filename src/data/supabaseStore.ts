@@ -144,6 +144,7 @@ export class SupabaseStore implements Store {
       bookingEnabled: !!o.booking_enabled,
       fleetMode: o.fleet_mode === 'interne' ? 'interne' : 'location',
       activite: (o.activite as Organization['activite']) ?? null,
+      activites: Array.isArray(o.activites) ? (o.activites as string[]) : [],
     };
     const mm = m as { role: Role; daily_digest: boolean | null; unit_id?: string | null; display_name?: string | null };
     return { userId: user.id, userEmail: user.email ?? '', role: mm.role, org, dailyDigest: mm.daily_digest ?? defaultDailyDigest(mm.role), unitId: mm.unit_id ?? null, displayName: mm.display_name ?? null };
@@ -167,6 +168,11 @@ export class SupabaseStore implements Store {
     // Avec confirmation par e-mail : pas encore de session, l'entreprise sera créée à la première connexion.
     // Sans confirmation : session() crée l'entreprise à partir des métadonnées.
     return { confirmation: !data.session };
+  }
+
+  async setActivites(activites: string[], principal: string): Promise<void> {
+    const { error } = await this.sb.rpc('set_org_activites', { p_activites: activites, p_principal: principal });
+    if (error) throw friendly(error);
   }
 
   async currencyStatus(): Promise<CurrencyStatus> {

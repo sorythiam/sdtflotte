@@ -1,3 +1,4 @@
+import { useMetier } from '../state/useMetier';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../state/DataContext';
@@ -34,6 +35,7 @@ export function Onboarding() {
   const [team, setTeam] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   const manager = can('direction');
+  const { principal } = useMetier();
 
   useEffect(() => {
     if (!manager) return;
@@ -55,7 +57,34 @@ export function Onboarding() {
     setSt(next);
     writeState(org.id, next);
   };
-  const steps: Step[] = [
+  const vtcSteps: Step[] = [
+    {
+      key: 'entreprise', title: 'Votre entreprise', why: 'Raison sociale, adresse, téléphone et logo : ils figurent sur vos contrats VTC et vos reçus.',
+      done: !!(c.phone && c.address), actions: [{ label: 'Compléter', to: '/parametres/contrats', primary: true }],
+    },
+    {
+      key: 'vehicules', title: 'Vos véhicules', why: 'Importez vos véhicules d’un coup depuis Excel, ou ajoutez-les un par un.',
+      done: data.vehicles.length > 0,
+      actions: [{ label: 'Ajouter un véhicule', to: '/vehicules?v=nouveau', primary: true }, { label: 'Importer depuis Excel', to: '/vehicules?importer=1' }],
+    },
+    {
+      key: 'chauffeur', title: 'Votre premier chauffeur', why: 'Nom, téléphone et permis : de quoi le relancer sur WhatsApp et tenir son dossier.',
+      done: data.drivers.length > 0, actions: [{ label: 'Ajouter un chauffeur', to: '/chauffeurs?nouveau=1', primary: true }],
+    },
+    {
+      key: 'contrat', title: 'Son contrat VTC', why: 'Véhicule confié, versement par jour, jours de repos, caution : Yoon Fleet calcule ce qu’il doit chaque jour.',
+      done: data.vtc_contracts.length > 0, actions: [{ label: 'Créer le contrat', to: '/vtc/contrats?nouveau=1', primary: true }],
+    },
+    {
+      key: 'versement', title: 'Son premier versement', why: 'Enregistrez ce qu’il vous a versé (Wave, Orange Money, espèces) : le solde se met à jour.',
+      done: data.vtc_payments.length > 0, actions: [{ label: 'Enregistrer un versement', to: '/', primary: true }],
+    },
+    {
+      key: 'equipe', title: 'Votre équipe', why: 'Invitez la personne qui reçoit les versements, votre comptable ou votre mécanicien.',
+      done: !!team || st.visited.includes('equipe'), actions: [{ label: 'Inviter', to: '/equipe', primary: true }],
+    },
+  ];
+  const steps: Step[] = principal === 'vtc' ? vtcSteps : [
     {
       key: 'entreprise', title: 'Votre entreprise', why: 'Raison sociale, adresse, téléphone et logo : ils figurent sur vos contrats, devis et factures.',
       done: !!(c.phone && c.address), actions: [{ label: 'Compléter', to: '/parametres/contrats', primary: true }],

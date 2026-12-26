@@ -92,6 +92,8 @@ interface Ctx {
   toast: (msg: string) => void;
   /** Pas de réseau : données de la dernière synchronisation, en lecture. */
   offline: boolean;
+  /** Heure des dernières données reçues du serveur (ISO), connue aussi hors connexion. */
+  syncedAt: string | null;
   /** États des lieux enregistrés sur le téléphone, en attente d'envoi. */
   outboxCount: number;
   syncNow: () => Promise<void>;
@@ -106,7 +108,13 @@ export const DEMO_FLAG = 'yoonfleet-demo-public';
 export function publicDemoRequested(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    if (window.location.pathname === '/demo' || new URLSearchParams(window.location.search).has('demo')) sessionStorage.setItem(DEMO_FLAG, '1');
+    if (window.location.pathname === '/demo' || new URLSearchParams(window.location.search).has('demo')) {
+      sessionStorage.setItem(DEMO_FLAG, '1');
+      // « /demo?metier=vtc » : la démo montre le menu et l'accueil de ce métier, pour un prospect.
+      const metier = new URLSearchParams(window.location.search).get('metier');
+      if (metier === 'vtc' || metier === 'location' || metier === 'tourisme') sessionStorage.setItem('yoonfleet-demo-metier', metier);
+      else if (window.location.pathname === '/demo') sessionStorage.removeItem('yoonfleet-demo-metier');
+    }
     return sessionStorage.getItem(DEMO_FLAG) === '1';
   } catch {
     return false;
@@ -160,6 +168,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setCurrency(s?.org.currency);
     setSessionRaw(s);
   }, []);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
   const [outboxCount, setOutboxCount] = useState(0);
   const setSession = useCallback(
@@ -219,13 +228,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const fresh = { vehicles, clients, rates, reservations, payments, maintenances, expenses, invoices, inspections, incidents, drivers, packages, reservation_changes, maintenance_plans, vtc_contracts, vtc_payments, vtc_adjustments, reservation_portals, deposit_declarations, driver_absences, fuel_cards, reservation_groups, seasons, quotes, bookingRequests, departures, departure_bookings, departure_payments, org_units, vehicle_requests, vehicle_trips, vehicle_owners, owner_payouts, fines, blocks: [...departures, ...requestBlocks(vehicle_requests)] };
       setData(fresh);
       setOffline(navigator.onLine === false);
-      setNow(new Date());
-      if (session && store.mode === 'supabase') void idbSet('cache', dataKey(session), fresh).catch(() => undefined);
+      const at = new Date();
+      setNow(at);
+      setSyncedAt(at.toISOString());
+      if (session && store.mode === 'supabase') void idbSet('cache', dataKey(session), { ...fresh, syncedAt: at.toISOString() }).catch(() => undefined);
     } catch (e) {
       // Pas de réseau : on affiche la dernière copie gardée sur l'appareil.
       if (session && isNetworkError(e)) {
-        const cached = await idbGet<Data>('cache', dataKey(session)).catch(() => undefined);
+        const cached = await idbGet<Data & { syncedAt?: string }>('cache', dataKey(session)).catch(() => undefined);
         if (cached) {
+          setSyncedAt(cached.syncedAt ?? null);
           setData({ ...empty, ...cached, blocks: [...(cached.departures ?? []), ...requestBlocks(cached.vehicle_requests ?? [])] });
           setOffline(true);
           return;
@@ -330,7 +342,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   if (booting) return null;
 
   return (
-    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, staffEmail, setStaffEmail, can, toast, offline, outboxCount, syncNow, aiReady }}>
+    <DataCtx.Provider value={{ store, session, data, loading, now, refresh, setSession, staffEmail, setStaffEmail, can, toast, offline, syncedAt, outboxCount, syncNow, aiReady }}>
       {children}
       {toastMsg && (
         <div className="toast" role="status">

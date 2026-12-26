@@ -1,3 +1,4 @@
+import { useMetier } from '../state/useMetier';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { shrinkPhoto } from '../components/photos';
 import { MAX_PHOTOS } from '../domain/photos';
@@ -152,6 +153,7 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
   const [km, setKm] = useState(existing ? String(existing.mileage) : '');
   // Après l'ajout : proposer de compléter les échéances ou d'ajouter un autre véhicule.
   const [addedId, setAddedId] = useState<string | null>(null);
+  const { principal } = useMetier();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Photos : celles déjà enregistrées (adresse) et les nouvelles, réduites mais pas encore envoyées.
@@ -226,7 +228,14 @@ export function VehicleForm({ id, onClose }: { id: string; onClose: () => void }
         <p style={{ margin: 0 }}>Véhicule ajouté. Ajoutez l’assurance et la visite technique pour être alerté à temps.</p>
         <div className="modal-foot">
           <button type="button" className="btn" onClick={() => { setAddedId(null); setF(blank()); setKm(''); setPics([]); }}>Ajouter un autre</button>
-          <button type="button" className="btn btn-primary" onClick={() => nav(`/vehicules?v=${addedId}`, { replace: true })}>Compléter</button>
+          {principal === 'vtc' ? (
+            <>
+              <button type="button" className="btn" onClick={() => nav(`/vehicules?v=${addedId}`, { replace: true })}>Compléter</button>
+              <button type="button" className="btn btn-primary" onClick={() => nav(data.drivers.length ? '/vtc/contrats?nouveau=1' : '/chauffeurs?nouveau=1', { replace: true })}>{data.drivers.length ? 'Confier à un chauffeur' : 'Ajouter son chauffeur'}</button>
+            </>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={() => nav(`/vehicules?v=${addedId}`, { replace: true })}>Compléter</button>
+          )}
         </div>
       </Modal>
     );

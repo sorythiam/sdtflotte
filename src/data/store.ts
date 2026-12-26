@@ -53,6 +53,8 @@ export interface Store {
   signUp(email: string, password: string, orgName: string, country: string, contact?: SignupContact): Promise<{ confirmation: boolean }>;
   /** Renvoie l'e-mail de confirmation d'inscription. */
   resendConfirmation(email: string): Promise<void>;
+  /** « Mes activités » : métiers affichés dans le menu et métier principal (lot A). */
+  setActivites(activites: string[], principal: string): Promise<void>;
   /** État de la devise (lot 3). */
   currencyStatus(): Promise<CurrencyStatus>;
   /** Change la devise tant qu'aucun montant n'existe ; `confirm` remplace des tarifs déjà modifiés. Erreur « TARIFS_MODIFIES » sinon. */

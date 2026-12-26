@@ -1,3 +1,5 @@
+import { useMetier } from '../state/useMetier';
+import { Activites } from '../components/Activites';
 import { BillingSettingsForm } from '../components/BillingSettingsForm';
 import { BookingSettingsForm } from '../components/BookingSettingsForm';
 import { ContractSettingsForm } from '../components/ContractSettingsForm';
@@ -22,6 +24,7 @@ const RUBRIQUES: { key: string; label: string; to: string; location?: boolean }[
   { key: 'contrats', label: 'Contrats', to: '/parametres/contrats', location: true },
   { key: 'paiements', label: 'Paiements et factures', to: '/parametres/paiements', location: true },
   { key: 'reservation', label: 'Réservation en ligne', to: '/parametres/reservation', location: true },
+  { key: 'activites', label: 'Mes activités', to: '/parametres/activites', location: true },
   { key: 'notifications', label: 'Notifications', to: '/parametres/notifications' },
   { key: 'compte', label: 'Mon compte', to: '/parametres/compte' },
 ];
@@ -29,6 +32,7 @@ const RUBRIQUES: { key: string; label: string; to: string; location?: boolean }[
 export function Settings() {
   const { session, store, setSession, toast, data, now, can } = useData();
   const { rubrique = 'entreprise' } = useParams();
+  const { shows } = useMetier();
   const go = useNavigate();
   const dirty = useRef(false);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -89,7 +93,8 @@ export function Settings() {
   }
 
   const interne = org.fleetMode === 'interne';
-  const rubriques = RUBRIQUES.filter((r) => !(interne && r.location));
+  // Compte sans la location dans son menu : la réservation en ligne ne le concerne pas (l'adresse reste ouverte).
+  const rubriques = RUBRIQUES.filter((r) => !(interne && r.location) && !(r.key === 'reservation' && !shows('location') && rubrique !== 'reservation'));
   const current = rubriques.find((r) => r.key === rubrique) ?? rubriques[0];
 
   return (
@@ -126,6 +131,7 @@ export function Settings() {
               </div>
             </div>
           )}
+          {current.key === 'activites' && <Activites />}
           {current.key === 'entreprise' && (
             <>
           <section className="card" aria-labelledby="entreprise">

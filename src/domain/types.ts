@@ -27,6 +27,10 @@ export interface Organization {
   fleetMode?: import('./fleetInterne').FleetMode;
   /** Activité choisie à l'inscription (accueil personnalisé). */
   activite?: Activite | null;
+  /** Métiers affichés dans le menu (lot A) ; vide = menu complet, comme avant. */
+  activites?: string[];
+  /** Démo « /demo?metier=… » : le métier seul, sans ajouter ceux des données d'exemple. */
+  demoMetier?: boolean;
 }
 
 export type Activite = 'location' | 'vtc' | 'tourisme' | 'interne';

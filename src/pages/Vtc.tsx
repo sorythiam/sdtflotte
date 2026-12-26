@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMetier } from '../state/useMetier';
 import { ReceiptsModal, VtcCash, VtcToday } from './VtcTools';
 import { MoneyImportDialog } from '../components/MoneyImportDialog';
 import { Empty, ErrorBox, Modal, KpiMoney } from '../components/ui';
@@ -16,12 +17,16 @@ import { methodLabel } from './ReservationDetail';
 /** Chauffeurs VTC : l'écran du matin du propriétaire. */
 export function Vtc() {
   const { data, now, can, session } = useData();
-  const [creating, setCreating] = useState(false);
+  const [params] = useSearchParams();
+  const [creating, setCreating] = useState(() => params.get('nouveau') === '1' && can('direction', 'agent'));
   const [importing, setImporting] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [params, setParams] = useSearchParams();
-  const view = (params.get('vue') ?? 'jour') as 'jour' | 'contrats' | 'caisse';
+  const { pathname } = useLocation();
+  const { principal } = useMetier();
+  // Chaque vue a son adresse (/vtc, /vtc/contrats, /vtc/caisse) : le menu s'y repère.
+  const view: 'jour' | 'contrats' | 'caisse' = pathname.startsWith('/vtc/contrats') ? 'contrats' : pathname.startsWith('/vtc/caisse') ? 'caisse' : 'jour';
+  const oldVue = params.get('vue');
   const go = useNavigate();
   const editable = can('direction', 'agent');
   const rows = useMemo(
@@ -39,11 +44,15 @@ export function Vtc() {
   const late = active.filter((r) => r.b.daysBehind >= 2).length;
   const owner = session!.org.name;
 
+  // Anciens liens /vtc?vue=contrats et ?vue=caisse.
+  if (oldVue === 'contrats' || oldVue === 'caisse') return <Navigate to={`/vtc/${oldVue}`} replace />;
+  const title = principal === 'vtc' ? (view === 'contrats' ? 'Contrats' : view === 'caisse' ? 'Caisse' : 'Point du jour') : 'Chauffeurs VTC';
+
   return (
     <>
       <header className="page-head">
         <div>
-          <h1>Chauffeurs VTC</h1>
+          <h1>{title}</h1>
           <p className="muted small">Véhicules confiés à des chauffeurs contre un versement chaque jour travaillé, en location simple ou en location-vente.</p>
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -53,11 +62,14 @@ export function Vtc() {
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Vues">
-        {([['jour', 'Point du jour'], ['contrats', 'Contrats'], ['caisse', 'Caisse']] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setParams(k === 'jour' ? {} : { vue: k })}>{l}</button>
-        ))}
-      </div>
+      {/* Menu VTC : ces vues sont dans le menu (Versements, Chauffeurs) ; sinon, onglets dans la page. */}
+      {principal !== 'vtc' && (
+        <div className="tabs" role="tablist" aria-label="Vues">
+          {([['jour', 'Point du jour', '/vtc'], ['contrats', 'Contrats', '/vtc/contrats'], ['caisse', 'Caisse', '/vtc/caisse']] as const).map(([k, l, to]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => go(to)}>{l}</button>
+          ))}
+        </div>
+      )}
 
       {view === 'jour' && <VtcToday />}
       {view === 'caisse' && <VtcCash />}

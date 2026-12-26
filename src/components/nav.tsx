@@ -1,6 +1,7 @@
 import type { FleetMode } from '../domain/fleetInterne';
 import type { ReactNode } from 'react';
 import type { Role } from '../domain/types';
+import type { Metier } from '../domain/metiers';
 
 // Icônes au trait, dessinées pour Yoon Fleet (24 × 24, couleur du texte).
 const I = ({ d }: { d: ReactNode }) => (
@@ -31,6 +32,8 @@ export interface Tab {
   employee?: boolean; // visible aussi par l'employé (flotte interne)
   /** Autres adresses qui allument cet onglet (sous-rubriques). */
   match?: string[];
+  /** Métier auquel l'onglet appartient : masqué quand ce métier n'est pas affiché (lot A). */
+  metier?: Metier;
 }
 
 /** Sous-rubriques de Dépenses : mêmes droits qu'avant, quand elles étaient des onglets de Flotte. */
@@ -41,27 +44,27 @@ export const EXPENSE_SUBTABS: Tab[] = [
 ];
 
 export interface Section {
-  key: 'home' | 'planning' | 'reservations' | 'missions' | 'fleet' | 'vtc' | 'clients' | 'finances' | 'settings';
+  key: 'home' | 'planning' | 'reservations' | 'missions' | 'fleet' | 'vtc' | 'versements' | 'vtcdrivers' | 'clients' | 'finances' | 'settings';
   label: string;
   /** Intitulé court de la barre du bas (téléphone), si `label` est trop long. */
   short?: string;
   icon: ReactNode;
   tabs: Tab[]; // la première visible est la page d'arrivée
-  also?: string[]; // autres adresses rattachées (fiches, sous-pages)
+  also?: string[]; // autres adresses rattachées (fiches, sous-pages) ; finie par « / » : tout ce qui commence ainsi
   badge?: 'alerts' | 'requests' | 'vrequests';
 }
 
 /** Le menu : sept sections, leurs onglets et les profils qui les voient. */
 export const SECTIONS: Section[] = [
   { key: 'home', label: 'Accueil', icon: icons.home, tabs: [{ to: '/', label: 'Accueil', employee: true }], also: ['/alertes', '/conseils'], badge: 'alerts' },
-  { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes', modes: ['location'] }] },
+  { key: 'planning', label: 'Planning', icon: icons.planning, tabs: [{ to: '/planning', label: 'Véhicules' }, { to: '/planning/sorties', label: 'Excursions et navettes', modes: ['location'], metier: 'tourisme' }] },
   {
     key: 'reservations', label: 'Réservations', short: 'Locations', icon: icons.reservations, badge: 'requests',
     tabs: [
-      { to: '/reservations', label: 'Réservations et contrats', modes: ['location'] },
-      { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
-      { to: '/devis', label: 'Devis', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
-      { to: '/demandes', label: 'Demandes en ligne', roles: ['direction', 'agent'], badge: 'requests', modes: ['location'] },
+      { to: '/reservations', label: 'Réservations et contrats', modes: ['location'], metier: 'location' },
+      { to: '/sorties', label: 'Excursions et navettes', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'tourisme' },
+      { to: '/devis', label: 'Devis', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'location' },
+      { to: '/demandes', label: 'Demandes en ligne', roles: ['direction', 'agent'], badge: 'requests', modes: ['location'], metier: 'location' },
     ],
   },
   {
@@ -82,23 +85,23 @@ export const SECTIONS: Section[] = [
     ],
     also: ['/carburant', '/amendes'],
   },
-  { key: 'clients', label: 'Clients', icon: icons.clients, tabs: [{ to: '/clients', label: 'Clients', modes: ['location'] }] },
+  { key: 'clients', label: 'Clients', icon: icons.clients, tabs: [{ to: '/clients', label: 'Clients', modes: ['location'], metier: 'location' }] },
   {
     key: 'finances', label: 'Finances', icon: icons.finances,
     tabs: [
-      { to: '/factures', label: 'Factures', roles: ['direction', 'agent', 'comptable'], modes: ['location'] },
-      { to: '/rapports', label: 'Rapports', roles: ['direction', 'comptable'], modes: ['location'] },
+      { to: '/factures', label: 'Factures', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'location' },
+      { to: '/rapports', label: 'Rapports', roles: ['direction', 'comptable'], modes: ['location'], metier: 'location' },
       { to: '/rentabilite', label: 'Rentabilité', roles: ['direction', 'comptable'] },
       { to: '/controle', label: 'Contrôle', roles: ['direction', 'agent', 'comptable'] },
       { to: '/carbone', label: 'Bilan carbone', roles: ['direction', 'agent', 'comptable'] },
     ],
   },
-  { key: 'vtc', label: 'Chauffeurs VTC', icon: icons.vtc, tabs: [{ to: '/vtc', label: 'Chauffeurs VTC', roles: ['direction', 'agent', 'comptable'], modes: ['location'] }] },
+  { key: 'vtc', label: 'Chauffeurs VTC', icon: icons.vtc, tabs: [{ to: '/vtc', label: 'Chauffeurs VTC', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' }] },
   {
     key: 'settings', label: 'Paramètres', icon: icons.settings,
     tabs: [
       { to: '/parametres', label: 'Entreprise et compte' },
-      { to: '/tarifs', label: 'Tarifs', modes: ['location'] },
+      { to: '/tarifs', label: 'Tarifs', modes: ['location'], metier: 'location' },
       { to: '/abonnement', label: 'Abonnement', roles: ['direction'] },
       { to: '/equipe', label: 'Équipe', roles: ['direction'] },
       { to: '/services', label: 'Services et projets', roles: ['direction'], modes: ['interne'] },
@@ -106,6 +109,60 @@ export const SECTIONS: Section[] = [
     ],
   },
 ];
+
+/**
+ * Menu d'un compte dont le métier principal est le VTC (lot A) : Versements et Chauffeurs prennent
+ * la place de Réservations et Clients, le planning passe dans Flotte. Mêmes adresses, mêmes droits.
+ */
+export const VTC_SECTIONS: Section[] = [
+  {
+    key: 'versements', label: 'Versements', icon: icons.finances,
+    tabs: [
+      { to: '/vtc', label: 'Point du jour', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },
+      { to: '/vtc/caisse', label: 'Caisse', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },
+    ],
+  },
+  {
+    key: 'vtcdrivers', label: 'Chauffeurs', icon: icons.vtc,
+    tabs: [
+      { to: '/vtc/contrats', label: 'Contrats', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },
+      { to: '/chauffeurs', label: 'Chauffeurs' },
+      { to: '/vtc/proprietaires', label: 'Propriétaires', roles: ['direction', 'agent', 'comptable'], modes: ['location'], metier: 'vtc' },
+    ],
+    also: ['/vtc/'],
+  },
+];
+
+/**
+ * Sections du menu selon les métiers affichés (`visible`, voir activitesVisibles) et le métier principal.
+ * `visible` nul : le menu de toujours, inchangé (comptes sans métier choisi, flotte interne).
+ */
+export function menuSections(visible: Set<Metier> | null, principal: Metier | null): Section[] {
+  if (!visible) return SECTIONS;
+  const keep = (s: Section): Section => ({ ...s, tabs: s.tabs.filter((t) => !t.metier || visible.has(t.metier)) });
+  const by = (k: Section['key']) => SECTIONS.find((s) => s.key === k)!;
+  if (principal !== 'vtc') {
+    return SECTIONS.map(keep).filter((s) => s.tabs.length > 0);
+  }
+  const planning = by('planning');
+  const fleet: Section = {
+    ...by('fleet'),
+    tabs: [
+      ...by('fleet').tabs.filter((t) => t.to !== '/chauffeurs'),
+      { to: '/planning', label: 'Planning' },
+      ...planning.tabs.filter((t) => t.to !== '/planning'),
+    ],
+    also: [...(by('fleet').also ?? [])],
+  };
+  const list: Section[] = [by('home'), ...VTC_SECTIONS, fleet, by('reservations'), by('clients'), by('finances'), by('settings')];
+  return list.map(keep).filter((s) => s.tabs.length > 0);
+}
+
+/** Barre du bas (téléphone) selon le métier principal ; le reste va dans « Plus ». */
+export function bottomKeys(principal: Metier | null): Section['key'][] {
+  if (principal === 'vtc') return ['home', 'versements', 'vtcdrivers', 'fleet'];
+  return ['home', 'planning', 'reservations', 'missions', 'fleet'];
+}
 
 /** Onglets visibles pour un profil et un métier (loueur ou flotte interne). */
 export function visibleTabs(s: Section, role: Role, mode: FleetMode = 'location'): Tab[] {
@@ -117,7 +174,16 @@ export function visibleTabs(s: Section, role: Role, mode: FleetMode = 'location'
 }
 
 /** La section qui contient une adresse (une fiche /reservations/123 relève de Réservations). */
-export function sectionOf(pathname: string): Section {
-  const match = (p: string) => (p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(p + '/'));
-  return SECTIONS.find((s) => s.tabs.some((t) => match(t.to)) || s.also?.some(match)) ?? SECTIONS[0];
+export function sectionOf(pathname: string, sections: Section[] = SECTIONS): Section {
+  // L'adresse la plus précise l'emporte : /vtc/contrats relève de Chauffeurs, /vtc de Versements.
+  const score = (p: string) => (p === '/' ? (pathname === '/' ? 1 : 0) : p.endsWith('/') ? (pathname.startsWith(p) ? p.length : 0) : pathname === p || pathname.startsWith(p + '/') ? p.length : 0);
+  let best: Section | null = null;
+  let bestScore = 0;
+  for (const s of sections) {
+    for (const p of [...s.tabs.flatMap((t) => [t.to, ...(t.match ?? [])]), ...(s.also ?? [])]) {
+      const n = score(p);
+      if (n > bestScore) { best = s; bestScore = n; }
+    }
+  }
+  return best ?? sections[0];
 }

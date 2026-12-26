@@ -37,7 +37,7 @@ test('menu : Flotte en 4 onglets, Dépenses avec Carburant et Amendes, Tarifs et
   await expect(page.getByRole('navigation', { name: 'Rubriques Finances' }).getByRole('link', { name: 'Contrôle' })).toHaveClass(/active/);
   await page.goto('/parametres');
   const rub = page.getByRole('navigation', { name: 'Rubriques des paramètres' });
-  await expect(rub.getByRole('link')).toHaveText(['Entreprise', 'Contrats', 'Paiements et factures', 'Réservation en ligne', 'Notifications', 'Mon compte']);
+  await expect(rub.getByRole('link')).toHaveText(['Entreprise', 'Contrats', 'Paiements et factures', 'Réservation en ligne', 'Mes activités', 'Notifications', 'Mon compte']);
   await expect(page.getByRole('heading', { name: 'Entreprise', exact: true })).toBeVisible();
   await rub.getByRole('link', { name: 'Notifications' }).click();
   await expect(page).toHaveURL(/\/parametres\/notifications$/);

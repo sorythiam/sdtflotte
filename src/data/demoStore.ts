@@ -212,7 +212,14 @@ export class DemoStore implements Store {
     const s = this.state.session;
     // Démo : console@yoonfleet.com joue le compte de l'équipe Yoon Fleet, sans entreprise.
     if (s?.email === STAFF_ONLY) return null;
-    return s ? { userId: SELF, userEmail: s.email, role: s.role, org: this.state.org, dailyDigest: s.dailyDigest ?? defaultDailyDigest(s.role), unitId: s.unitId ?? (s.role === 'employe' ? 'u-terrain' : null), displayName: s.displayName ?? null } : null;
+    let org = this.state.org;
+    try {
+      const metier = sessionStorage.getItem('yoonfleet-demo-metier');
+      if (metier) org = org.activites?.length ? { ...org, demoMetier: true } : { ...org, activites: [metier], activite: metier as Organization['activite'], demoMetier: true };
+    } catch {
+      /* navigation privée */
+    }
+    return s ? { userId: SELF, userEmail: s.email, role: s.role, org, dailyDigest: s.dailyDigest ?? defaultDailyDigest(s.role), unitId: s.unitId ?? (s.role === 'employe' ? 'u-terrain' : null), displayName: s.displayName ?? null } : null;
   }
 
   /** En démo, le mot de passe sert à choisir le profil : admin (par défaut), direction, agent, comptable, mecanicien, employe. */
@@ -244,6 +251,13 @@ export class DemoStore implements Store {
   }
 
   async resendConfirmation(): Promise<void> {}
+
+  async setActivites(activites: string[], principal: string): Promise<void> {
+    if (activites.length === 0) throw new Error('Gardez au moins une activité.');
+    this.state.org.activites = activites;
+    this.state.org.activite = principal as Organization['activite'];
+    this.save();
+  }
 
   async currencyStatus(): Promise<CurrencyStatus> {
     const db = this.state.db as unknown as Record<string, unknown[] | undefined>;
