@@ -2,13 +2,11 @@ import { TRIAL_DAYS, TRIAL_VEHICLES } from '../domain/saas';
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../components/ui';
 import { utmFrom } from '../domain/platform';
-import { PLAN_INFO } from '../domain/pricing';
 import { COUNTRIES } from '../domain/countries';
 import { startAdTracking, trackTrialClick } from '../lib/tracking';
 
 const SUPPORT = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
 const EMAIL = 'contact@yoonfleet.com';
-const fmt = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
 
 type Pain = { pain: string; answer: string };
 
@@ -302,41 +300,6 @@ export function Landing() {
           </ol>
         </section>
 
-        <section id="tarifs" className="lp-section">
-          <h2>Un prix par véhicule</h2>
-          <p className="lp-sub">Prix hors taxes, en abonnement annuel. Paiement au mois possible par mobile money (+20 %). En Guinée et en Mauritanie, prix équivalents en GNF et en MRU.</p>
-          <div className="lp-plans">
-            {(['essentiel', 'pro', 'entreprise'] as const).map((k) => {
-              const p = PLAN_INFO[k];
-              return (
-                <article key={k} className={`lp-plan${k === 'pro' ? ' lp-plan-main' : ''}`}>
-                  {k === 'pro' && <span className="lp-badge">Recommandé</span>}
-                  <h3>{p.label}</h3>
-                  <p className="lp-price">
-                    {k === 'entreprise' && <span className="lp-from">À partir de </span>}
-                    <strong>{fmt(Math.round(p.perVehicleYear / 12))} FCFA</strong> par véhicule et par mois
-                  </p>
-                  <p className="lp-perday">
-                    Environ <strong>{fmt(Math.round((p.perVehicleYear * p.minVehicles) / 365 / 50) * 50)} FCFA par jour</strong> pour {p.minVehicles} véhicules
-                  </p>
-                  <p className="lp-small">
-                    soit {fmt(p.perVehicleYear)} FCFA par véhicule et par an · dès {p.minVehicles} véhicules
-                    {k === 'entreprise' && <><br />Sur devis au-delà de 100 véhicules</>}
-                  </p>
-                  <p>{p.summary}</p>
-                  <p className="lp-small">{p.users}</p>
-                </article>
-              );
-            })}
-          </div>
-          <p className="lp-offer">
-            <strong>Offre de lancement :</strong> mise en service et formation de votre équipe offertes aux 10 premières agences inscrites (valeur 100 000 FCFA HT). Option chauffeurs VTC : 25 000 FCFA HT par mois.
-          </p>
-          <div className="lp-cta lp-center">
-            <a href={trial} onClick={() => trackTrialClick('tarifs')} className="btn btn-primary">Commencer l’essai gratuit</a>
-          </div>
-        </section>
-
         <section id="pays" className="lp-section" aria-labelledby="pays-titre">
           <h2 id="pays-titre">Dans votre pays, dans votre devise</h2>
           <p className="lp-sub">Yoon Fleet s’utilise en ligne. À l’inscription, vous choisissez votre pays : l’application travaille ensuite dans votre devise, avec vos moyens de paiement mobile.</p>
@@ -403,7 +366,7 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
   );
 }
 
-/** Menu du haut : métiers, fonctionnalités, usages et pays en menus déroulants, tarifs, démo et contact en liens directs. */
+/** Menu du haut : métiers, fonctionnalités, usages et pays en menus déroulants, contact en lien direct (pas de prix avant l'essai). */
 function TopNav({ trial, login }: { trial: string; login: string }) {
   const [open, setOpen] = useState<string | null>(null);
   // Le survol ouvre le menu : un clic juste après (même geste) ne doit pas le refermer.
@@ -423,7 +386,6 @@ function TopNav({ trial, login }: { trial: string; login: string }) {
   }, [drawer]);
   const go = () => { setOpen(null); setDrawer(false); };
   const direct: MenuLink[] = [
-    { label: 'Tarifs', href: '#tarifs' },
     { label: 'Contact', href: '#contact' },
   ];
 
