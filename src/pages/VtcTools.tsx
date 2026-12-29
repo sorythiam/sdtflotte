@@ -1,8 +1,8 @@
 // Outils du quotidien du module VTC : point du jour, saisie groupée, reçus, relances,
 // jours non dus, avances et remises, caisse des encaisseurs, solde de la caution.
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { cur } from '../domain/currency';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Empty, ErrorBox, Modal } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { dateLong, dateShort, money, pluriel } from '../domain/format';
@@ -34,7 +34,12 @@ export function VtcToday() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipts, setReceipts] = useState<VtcPayment[] | null>(null);
-  const [remind, setRemind] = useState(false);
+  // « Relancer les retardataires » vient aussi du menu « Plus d'actions » de la page (?relancer=1).
+  const [params, setParams] = useSearchParams();
+  const [remind, setRemindRaw] = useState(() => params.get('relancer') === '1');
+  const asked = params.get('relancer') === '1';
+  useEffect(() => { if (asked) setRemindRaw(true); }, [asked]);
+  const setRemind = (v: boolean) => { setRemindRaw(v); if (!v && params.has('relancer')) setParams({}, { replace: true }); };
   const [offFor, setOffFor] = useState<string | null>(null);
   const canPay = can('direction', 'agent', 'comptable');
   const owner = session!.org.name;
@@ -96,7 +101,7 @@ export function VtcToday() {
           Jour
           <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value || today)} />
         </label>
-        {late.length > 0 && <button type="button" className="btn" onClick={() => setRemind(true)}>Relancer les {late.length} retardataire(s)</button>}
+        {late.length > 0 && <button type="button" className="btn d-only" onClick={() => setRemind(true)}>Relancer les {late.length} retardataire(s)</button>}
       </div>
 
       <div className="kpis">

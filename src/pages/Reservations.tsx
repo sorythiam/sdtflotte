@@ -108,11 +108,11 @@ export function Reservations() {
               <thead>
                 <tr>
                   <th>Contrat</th>
+                  <th>Statut</th>
                   <th>Client</th>
                   <th>Véhicule</th>
-                  <th>Période</th>
+                  <th className="res-col-period">Période</th>
                   <th className="right">Montant</th>
-                  <th>Statut</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,13 +125,17 @@ export function Reservations() {
                         <Link to={`/reservations/${r.id}`} onClick={(e) => e.stopPropagation()}><strong>{r.number}</strong></Link>
                         {r.groupId && grp.get(r.groupId) && <><br /><span className="badge" title="Dossier de groupe">{grp.get(r.groupId)!.number}</span></>}
                       </td>
+                      {/* Statut juste après le numéro : toujours visible en entier, même sur tablette. */}
+                      <td className="nowrap"><ReservationBadge status={r.status} late={lateDays(r, now)} /></td>
                       <td>{cli.get(r.clientId)?.name ?? '—'}</td>
                       <td>
                         {v ? `${v.brand} ${v.model}` : '—'}
                         <br />
                         <span className="muted">{v?.plate}</span>
+                        {/* Tablette : la période passe sous le véhicule, pour garder le statut et le montant visibles. */}
+                        <span className="res-period-inline small"><br />{dayHour(r.start)} → {dayHour(r.end)}</span>
                       </td>
-                      <td className="nowrap">
+                      <td className="nowrap res-col-period">
                         {dayHour(r.start)}
                         <br />
                         → {dayHour(r.end)}
@@ -140,9 +144,6 @@ export function Reservations() {
                         {money(r.total)}
                         <br />
                         {due ? <span className="small" style={{ color: 'var(--ink)', fontWeight: 700 }}>reste {money(due)}</span> : <span className="small muted">soldé</span>}
-                      </td>
-                      <td>
-                        <ReservationBadge status={r.status} late={lateDays(r, now)} />
                       </td>
                     </tr>
                   );

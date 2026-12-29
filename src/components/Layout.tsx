@@ -4,7 +4,7 @@ import { Tour } from './Tour';
 import { FeedbackDialog } from './FeedbackDialog';
 import { AccountMenu } from './AccountMenu';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { alertsFor, buildAlerts } from '../domain/alerts';
 import type { DemoStore } from '../data/demoStore';
 import { leavePublicDemo, publicDemoRequested, useData } from '../state/DataContext';
@@ -172,13 +172,13 @@ export function Layout() {
         </div>
         <nav className="nav" aria-label="Navigation principale">
           {sections.map((s) => (
-            <NavLink key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined} title={s.label}>
+            <Link key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined} title={s.label}>
               <span className="nav-label">
                 {s.icon}
                 {s.label}
               </span>
               {badge(s.badge)}
-            </NavLink>
+            </Link>
           ))}
           {metiers && (role === 'admin' || role === 'direction') && (
             <NavLink to="/parametres/activites" className="nav-add">
@@ -260,13 +260,13 @@ export function Layout() {
       {/* Téléphone : barre du bas */}
       <nav className="bottombar no-print" aria-label="Navigation principale">
         {bottom.map((s) => (
-          <NavLink key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined}>
+          <Link key={s.key} to={first(s)} data-tour={`nav-${s.key}`} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined}>
             <span className="bb-icon">
               {s.icon}
               {badge(s.badge)}
             </span>
             <span>{s.short ?? s.label}</span>
-          </NavLink>
+          </Link>
         ))}
         <button type="button" className={moreActive || sheet ? 'active' : undefined} aria-expanded={sheet} aria-controls="plus" onClick={() => setSheet((v) => !v)}>
           <span className="bb-icon">{icons.more}</span>
@@ -280,11 +280,11 @@ export function Layout() {
             <div className="sheet-grip" aria-hidden="true" />
             <nav className="sheet-nav" aria-label="Autres rubriques">
               {more.map((s) => (
-                <NavLink key={s.key} to={first(s)} className={isActive(s) ? 'active' : undefined}>
+                <Link key={s.key} to={first(s)} className={isActive(s) ? 'active' : undefined} aria-current={isActive(s) ? 'page' : undefined}>
                   {s.icon}
                   <span>{s.label}</span>
                   {badge(s.badge)}
-                </NavLink>
+                </Link>
               ))}
               {metiers && (role === 'admin' || role === 'direction') && (
                 <NavLink to="/parametres/activites"><span aria-hidden="true" className="nav-add-plus">+</span><span>Ajouter une activité</span></NavLink>

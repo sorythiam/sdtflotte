@@ -1142,7 +1142,7 @@ body:has(.modal-back) .copilot-fab { display: none; }
 
 /* Indicateurs : le montant ne sort jamais de sa carte ; la devise passe dessous, en plus petit. */
 .kpi { min-width: 0; }
-.kpi-value { overflow-wrap: anywhere; min-width: 0; }
+.kpi-value { white-space: nowrap; min-width: 0; }
 .kpi-cur { display: block; font-size: 0.5em; line-height: 1.3; font-weight: 600; color: var(--ink-muted); }
 @media (max-width: 760px) {
   .kpi-value { font-size: clamp(18px, 6vw, 24px); line-height: 1.2; }
@@ -1254,7 +1254,8 @@ body:has(.modal-back) .copilot-fab { display: none; }
 .vh-pay { width: 100%; min-height: 52px; font-size: 1.05rem; margin-bottom: 14px; }
 @media (min-width: 761px) { .vh-pay { width: auto; align-self: flex-start; padding-inline: 32px; } }
 .vh-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 761px) { .vh-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 2 × 2 jusqu'aux grands écrans : un montant ne se coupe jamais. */
+@media (min-width: 1200px) { .vh-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .vh-list, .vh-alerts, .vh-pick { list-style: none; margin: 0; padding: 0; }
 .vh-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--sable-line); flex-wrap: wrap; }
 .vh-list li:first-child { border-top: 0; }
@@ -1288,3 +1289,33 @@ body:has(.modal-back) .copilot-fab { display: none; }
 .vh-paidrow { display: flex; justify-content: space-between; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--sable-line); border-radius: 12px; color: inherit; text-decoration: none; font-weight: 600; }
 .vh-more { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }
 .vh-main .d-only h2, .vh-main .m-only h2 { margin-top: 0; }
+
+/* Indicateurs entre téléphone et grand écran : chiffres un peu plus petits pour tenir sur une ligne. */
+@media (min-width: 761px) and (max-width: 1199px) { .kpi-value { font-size: 28px; line-height: 34px; } }
+
+/* Téléphone : un tableau « m-stack » devient une pile de cartes, une ligne par information (data-label). */
+@media (max-width: 760px) {
+  .m-stack { overflow: visible; }
+  .m-stack table, .m-stack tbody, .m-stack tr, .m-stack td { display: block; width: 100%; box-sizing: border-box; }
+  .m-stack thead { display: none; }
+  .m-stack table { min-width: 0 !important; }
+  .m-stack tbody tr { display: flex; flex-direction: column; border: 1px solid var(--sable-line); border-radius: 12px; background: #fff; padding: 10px 12px; margin-bottom: 10px; }
+  .m-stack td.m-title { order: -1; }
+  .m-stack tbody tr td { border: 0; padding: 3px 0; text-align: left; white-space: normal !important; }
+  .m-stack td[data-label] { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .m-stack td[data-label]::before { content: attr(data-label); color: var(--ink-muted); font-size: 13px; font-weight: 600; flex: none; }
+  .m-stack td[data-label] > * { text-align: right; }
+  .m-stack td:empty, .m-stack td.m-hide-empty:not(:has(*)) { display: none; }
+  .m-stack td.m-title { font-size: 15px; padding-bottom: 6px; }
+  .m-stack td.m-act { display: flex; justify-content: flex-end; padding-top: 6px; }
+  .m-stack tfoot tr { background: var(--sable); }
+}
+@media (max-width: 760px) {
+  .m-stack.rates-table table td:first-child { position: static; box-shadow: none; background: transparent; }
+  .m-stack.rates-table input { width: 130px !important; }
+}
+.res-period-inline { display: none; }
+@media (max-width: 1100px) {
+  .res-col-period { display: none; }
+  .res-period-inline { display: inline; }
+}

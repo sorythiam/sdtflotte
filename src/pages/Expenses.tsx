@@ -113,7 +113,7 @@ export function Expenses() {
         {list.length === 0 ? (
           <Empty>Aucune dépense sur cette période.</Empty>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap m-stack">
             <table className="data">
               <thead>
                 <tr><th>Date</th><th>Véhicule</th><th>Type</th><th>Libellé</th><th className="right">Km</th><th className="right">Montant</th><th /></tr>
@@ -124,10 +124,10 @@ export function Expenses() {
                   const res = e.reservationId ? data.reservations.find((r) => r.id === e.reservationId) : undefined;
                   return (
                     <tr key={e.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}>{dateShort(e.date + 'T12:00:00')}</td>
-                      <td><strong>{vehicleName(e.vehicleId)}</strong><br /><span className="muted">{v?.plate}</span></td>
-                      <td>{expenseLabel[e.kind]}</td>
-                      <td>
+                      <td data-label="Date" style={{ whiteSpace: 'nowrap' }}><span>{dateShort(e.date + 'T12:00:00')}</span></td>
+                      <td className="m-title"><strong>{vehicleName(e.vehicleId)}</strong><br /><span className="muted">{v?.plate}</span></td>
+                      <td data-label="Type"><span>{expenseLabel[e.kind]}</span></td>
+                      <td className="m-hide-empty">
                         {e.label ?? ''}
                         {e.kind === 'carburant' && (e.liters != null || e.fuelCardId) && (
                           <><br /><span className="muted">{[e.liters != null ? `${num(Number(e.liters))} L` : null, e.fuelCardId ? (() => { const c = data.fuel_cards.find((x) => x.id === e.fuelCardId); return c ? cardName(c) : 'Carte carburant'; })() : null].filter(Boolean).join(' · ')}</span></>
@@ -135,9 +135,9 @@ export function Expenses() {
                         {res && <><br /><span className="muted">Contrat {res.number}</span></>}
                         {e.receiptPath && <><br /><span className="badge badge-muted">Justificatif</span></>}
                       </td>
-                      <td className="right num">{e.mileage != null ? num(e.mileage) : ''}</td>
-                      <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(e.amount)}</td>
-                      <td className="right">{canWrite && <button className="btn btn-sm btn-ghost" onClick={() => setEditing(e)}>Modifier</button>}</td>
+                      <td className="right num" {...(e.mileage != null ? { 'data-label': 'Km' } : {})}>{e.mileage != null ? <span>{num(e.mileage)}</span> : ''}</td>
+                      <td className="right num" data-label="Montant" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}><span>{money(e.amount)}</span></td>
+                      <td className="right m-act">{canWrite && <button className="btn btn-sm btn-ghost" onClick={() => setEditing(e)}>Modifier</button>}</td>
                     </tr>
                   );
                 })}
@@ -153,11 +153,11 @@ export function Expenses() {
           <div className="stack" style={{ gap: 8 }}>
             {sum.byKind.map((k) => (
               <div key={k.kind} className="row" style={{ flexWrap: 'nowrap', gap: 12 }}>
-                <span style={{ width: 150, flex: 'none' }}>{k.label}</span>
+                <span style={{ flex: '0 1 150px', minWidth: 0 }}>{k.label}</span>
                 <div style={{ flex: 1, height: 10, background: 'var(--sable)', borderRadius: 5 }} aria-hidden="true">
                   <div style={{ height: 10, borderRadius: 5, background: 'var(--atlantique)', width: `${(k.amount / sum.total) * 100}%` }} />
                 </div>
-                <span className="num" style={{ width: 130, textAlign: 'right', flex: 'none' }}>{money(k.amount)}</span>
+                <span className="num" style={{ minWidth: 90, textAlign: 'right', flex: 'none', whiteSpace: 'nowrap' }}>{money(k.amount)}</span>
               </div>
             ))}
           </div>

@@ -65,7 +65,7 @@ export function Rates() {
       </header>
       <ErrorBox error={error} />
       <section className="card">
-        <div className="table-wrap rates-table" tabIndex={0} aria-label="Grille de tarifs">
+        <div className="table-wrap rates-table m-stack" tabIndex={0} aria-label="Grille de tarifs">
           <table className="data">
             <thead>
               <tr>
@@ -76,9 +76,9 @@ export function Rates() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td><strong>{r.category}</strong></td>
+                  <td className="m-title"><strong>{r.category}</strong></td>
                   {cols.map(([k, l]) => (
-                    <td key={k} className="right">
+                    <td key={k} className="right" data-label={l}>
                       <input
                         type="number"
                         min={0}
@@ -146,17 +146,17 @@ function Packages() {
       <h2 id="forfaits">Forfaits : transferts et excursions</h2>
       <p className="small muted" style={{ margin: 0 }}>Prix fixe chauffeur compris, kilométrage non compté. Ex. : transfert aéroport AIBD, excursion au Lac Rose.</p>
       {list.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap m-stack">
           <table className="data">
             <thead><tr><th>Forfait</th><th>Catégorie</th><th className="right">Durée</th><th className="right">Prix</th><th>État</th></tr></thead>
             <tbody>
               {list.map((k) => (
                 <tr key={k.id} style={k.active ? undefined : { opacity: 0.55 }}>
-                  <td><strong>{k.label}</strong></td>
-                  <td>{k.category}</td>
-                  <td className="right">{k.hours} h</td>
-                  <td className="right num">{money(k.price)}</td>
-                  <td>{editable ? <button className="btn btn-sm btn-ghost" onClick={() => toggle(k.id, !k.active)}>{k.active ? 'Retirer' : 'Remettre'}</button> : k.active ? 'Proposé' : 'Retiré'}</td>
+                  <td className="m-title"><strong>{k.label}</strong></td>
+                  <td data-label="Catégorie"><span>{k.category}</span></td>
+                  <td className="right" data-label="Durée"><span>{k.hours} h</span></td>
+                  <td className="right num" data-label="Prix"><span>{money(k.price)}</span></td>
+                  <td className="m-act">{editable ? <button className="btn btn-sm btn-ghost" onClick={() => toggle(k.id, !k.active)}>{k.active ? 'Retirer' : 'Remettre'}</button> : k.active ? 'Proposé' : 'Retiré'}</td>
                 </tr>
               ))}
             </tbody>
@@ -226,16 +226,16 @@ function Seasons() {
         Aujourd’hui : <strong>{current ? seasonLabel(current) : 'tarif normal'}</strong>
       </p>
       {list.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap m-stack">
           <table className="data">
             <thead><tr><th>Saison</th><th>Période</th><th className="right">Variation</th><th>État</th></tr></thead>
             <tbody>
               {list.map((s) => (
                 <tr key={s.id} style={s.active ? undefined : { opacity: 0.55 }}>
-                  <td><strong>{s.label}</strong></td>
-                  <td>du {frShort(s.startDate, s.recurring)} au {frShort(s.endDate, s.recurring)}{s.recurring ? ', chaque année' : ''}</td>
-                  <td className="right num" style={{ color: s.percent > 0 ? 'var(--ocre-text)' : 'var(--success)', fontWeight: 600 }}>{s.percent > 0 ? '+' : '−'}{Math.abs(s.percent)} %</td>
-                  <td>{editable ? <button className="btn btn-sm btn-ghost" onClick={() => toggle(s.id, !s.active)}>{s.active ? 'Désactiver' : 'Réactiver'}</button> : s.active ? 'Active' : 'Inactive'}</td>
+                  <td className="m-title"><strong>{s.label}</strong></td>
+                  <td data-label="Période"><span>du {frShort(s.startDate, s.recurring)} au {frShort(s.endDate, s.recurring)}{s.recurring ? ', chaque année' : ''}</span></td>
+                  <td className="right num" data-label="Variation" style={{ color: s.percent > 0 ? 'var(--ocre-text)' : 'var(--success)', fontWeight: 600 }}><span>{s.percent > 0 ? '+' : '−'}{Math.abs(s.percent)} %</span></td>
+                  <td className="m-act">{editable ? <button className="btn btn-sm btn-ghost" onClick={() => toggle(s.id, !s.active)}>{s.active ? 'Désactiver' : 'Réactiver'}</button> : s.active ? 'Active' : 'Inactive'}</td>
                 </tr>
               ))}
             </tbody>

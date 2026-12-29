@@ -78,7 +78,7 @@ export function Profitability() {
                 </select>
               </label>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap m-stack">
               <table className="data">
                 <thead>
                   <tr>
@@ -89,16 +89,16 @@ export function Profitability() {
                 <tbody>
                   {sorted.map((l) => (
                     <tr key={l.vehicleId}>
-                      <td style={{ whiteSpace: 'nowrap' }}><Link to={`/vehicules/${l.vehicleId}`}><strong>{l.label}</strong></Link><br /><span className="muted small">{l.plate} · {l.category}{l.year ? ` · ${l.year}` : ''} · {num(l.mileage)} km</span></td>
-                      <td className="right num">{l.revenue ? money(l.revenue, '') : '—'}{byMetier(l) && <><br /><span className="xs muted">{byMetier(l)}</span></>}</td>
-                      <td className="right num">{l.costs ? money(l.costs, '') : '—'}{l.excursionCosts > 0 && <><br /><span className="xs muted">dont sorties {money(l.excursionCosts, '')}</span></>}{l.maintenance > 0 && l.expenses > 0 && <><br /><span className="xs muted">dont entretien {money(l.maintenance, '')}</span></>}{l.maintenance > 0 && !l.expenses && <><br /><span className="xs muted">entretien</span></>}</td>
-                      <td className="right num" style={{ fontWeight: 600, color: l.margin < 0 ? 'var(--danger)' : undefined }}>{money(l.margin, '')}</td>
-                      <td className="right num" style={{ color: l.marginPerMonth < 0 ? 'var(--danger)' : undefined }}>{money(l.marginPerMonth, '')}</td>
-                      <td className="right">
-                        <span className="num">{pct(l.occupancy)}</span>
-                        {l.downtimeDays >= 1 && <><br /><span className="xs muted">{num(Math.round(l.downtimeDays))} j au garage</span></>}
+                      <td className="m-title" style={{ whiteSpace: 'nowrap' }}><Link to={`/vehicules/${l.vehicleId}`}><strong>{l.label}</strong></Link><br /><span className="muted small">{l.plate} · {l.category}{l.year ? ` · ${l.year}` : ''} · {num(l.mileage)} km</span></td>
+                      <td className="right num" data-label="Revenus"><div>{l.revenue ? money(l.revenue, '') : '—'}{byMetier(l) && <><br /><span className="xs muted">{byMetier(l)}</span></>}</div></td>
+                      <td className="right num" data-label="Coûts"><div>{l.costs ? money(l.costs, '') : '—'}{l.excursionCosts > 0 && <><br /><span className="xs muted">dont sorties {money(l.excursionCosts, '')}</span></>}{l.maintenance > 0 && l.expenses > 0 && <><br /><span className="xs muted">dont entretien {money(l.maintenance, '')}</span></>}{l.maintenance > 0 && !l.expenses && <><br /><span className="xs muted">entretien</span></>}</div></td>
+                      <td className="right num" data-label="Marge" style={{ fontWeight: 600, color: l.margin < 0 ? 'var(--danger)' : undefined }}><span>{money(l.margin, '')}</span></td>
+                      <td className="right num" data-label="Par mois" style={{ color: l.marginPerMonth < 0 ? 'var(--danger)' : undefined }}><span>{money(l.marginPerMonth, '')}</span></td>
+                      <td className="right" data-label="Occupation">
+                        <div><span className="num">{pct(l.occupancy)}</span>
+                        {l.downtimeDays >= 1 && <><br /><span className="xs muted">{num(Math.round(l.downtimeDays))} j au garage</span></>}</div>
                       </td>
-                      <td><span className={`badge ${verdictLabel[l.verdict][1]}`} title={verdictLabel[l.verdict][2]}>{verdictLabel[l.verdict][0]}</span></td>
+                      <td data-label="Avis"><span className={`badge ${verdictLabel[l.verdict][1]}`} title={verdictLabel[l.verdict][2]}>{verdictLabel[l.verdict][0]}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -113,16 +113,16 @@ export function Profitability() {
             <section className="card" aria-labelledby="racheter">
               <h2 id="racheter">Quel modèle racheter ?</h2>
               <p className="small muted" style={{ margin: 0 }}>Marge moyenne par véhicule et par mois, du plus rentable au moins rentable.</p>
-              <div className="table-wrap">
+              <div className="table-wrap m-stack">
                 <table className="data">
                   <thead><tr><th>Modèle</th><th className="right">Véhicules</th><th className="right">Marge par mois</th><th className="right">Occupation</th></tr></thead>
                   <tbody>
                     {models.map((m, i) => (
                       <tr key={m.label}>
-                        <td>{i === 0 && m.marginPerMonth > 0 ? '★ ' : ''}<strong>{m.label}</strong></td>
-                        <td className="right num">{m.vehicles}</td>
-                        <td className="right num" style={{ fontWeight: 600, color: m.marginPerMonth < 0 ? 'var(--danger)' : undefined }}>{money(m.marginPerMonth)}</td>
-                        <td className="right num">{pct(m.occupancy)}</td>
+                        <td className="m-title">{i === 0 && m.marginPerMonth > 0 ? '★ ' : ''}<strong>{m.label}</strong></td>
+                        <td className="right num" data-label="Véhicules"><span>{m.vehicles}</span></td>
+                        <td className="right num" data-label="Marge par mois" style={{ fontWeight: 600, color: m.marginPerMonth < 0 ? 'var(--danger)' : undefined }}><span>{money(m.marginPerMonth)}</span></td>
+                        <td className="right num" data-label="Occupation"><span>{pct(m.occupancy)}</span></td>
                       </tr>
                     ))}
                   </tbody>

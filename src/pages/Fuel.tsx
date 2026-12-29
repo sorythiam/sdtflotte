@@ -132,7 +132,7 @@ export function Fuel() {
         {lines.length === 0 ? (
           <Empty>Aucun plein sur cette période.</Empty>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap m-stack">
             <table className="data">
               <thead>
                 <tr><th>Véhicule</th><th>Carburant</th><th className="right">Pleins</th><th className="right">Litres</th><th className="right">Montant</th><th className="right">Km mesurés</th><th className="right">L/100 km</th><th className="right">Coût / km</th><th className="right">Prix / L</th></tr>
@@ -144,15 +144,15 @@ export function Fuel() {
                   const grade = gradeOf(fuelOf(l.vehicleId));
                   return (
                     <tr key={l.vehicleId}>
-                      <td><Link to={`/vehicules/${l.vehicleId}`}><strong>{vName(l.vehicleId)}</strong></Link></td>
-                      <td>{grade ? gradeLabel[grade] : 'Électrique'}</td>
-                      <td className="right num">{l.fills}</td>
-                      <td className="right num">{l.liters ? num(Math.round(l.liters)) : '—'}</td>
-                      <td className="right num" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{money(l.amount)}</td>
-                      <td className="right num">{l.km ? num(l.km) : '—'}</td>
-                      <td className="right num">{l.per100 != null ? <span className={high ? 'badge badge-warning' : undefined}>{String(l.per100).replace('.', ',')}</span> : '—'}</td>
-                      <td className="right num">{l.costPerKm != null ? money(l.costPerKm) : '—'}</td>
-                      <td className="right num">{l.pricePerLiter != null ? money(l.pricePerLiter) : '—'}</td>
+                      <td className="m-title"><Link to={`/vehicules/${l.vehicleId}`}><strong>{vName(l.vehicleId)}</strong></Link></td>
+                      <td data-label="Carburant"><span>{grade ? gradeLabel[grade] : 'Électrique'}</span></td>
+                      <td className="right num" data-label="Pleins"><span>{l.fills}</span></td>
+                      <td className="right num" data-label="Litres"><span>{l.liters ? num(Math.round(l.liters)) : '—'}</span></td>
+                      <td className="right num" data-label="Montant" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}><span>{money(l.amount)}</span></td>
+                      <td className="right num" data-label="Km mesurés"><span>{l.km ? num(l.km) : '—'}</span></td>
+                      <td className="right num" data-label="L/100 km">{l.per100 != null ? <span className={high ? 'badge badge-warning' : undefined}>{String(l.per100).replace('.', ',')}</span> : <span>—</span>}</td>
+                      <td className="right num" data-label="Coût / km"><span>{l.costPerKm != null ? money(l.costPerKm) : '—'}</span></td>
+                      <td className="right num" data-label="Prix / L"><span>{l.pricePerLiter != null ? money(l.pricePerLiter) : '—'}</span></td>
                     </tr>
                   );
                 })}
@@ -173,7 +173,7 @@ export function Fuel() {
         {data.fuel_cards.length === 0 ? (
           <Empty>Aucune carte enregistrée. Ajoutez vos cartes TotalEnergies, Shell, Oryx… pour suivre la dépense de chacune et recevoir une alerte au-delà de son plafond.</Empty>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap m-stack">
             <table className="data">
               <thead>
                 <tr><th>Carte</th><th>Rattachée à</th><th className="right">Ce mois-ci</th><th className="right">Plafond mensuel</th><th /></tr>
@@ -185,11 +185,11 @@ export function Fuel() {
                   const driver = data.drivers.find((d) => d.id === c.driverId);
                   return (
                     <tr key={c.id} style={c.active ? undefined : { opacity: 0.55 }}>
-                      <td><strong>{c.provider} ···· {c.last4}</strong>{c.label && <><br /><span className="muted">{c.label}</span></>}{!c.active && <><br /><span className="badge badge-muted">Désactivée</span></>}</td>
-                      <td>{[vName(c.vehicleId), driver?.name].filter(Boolean).join(' · ') || <span className="muted">Non rattachée</span>}</td>
-                      <td className="right num" style={{ whiteSpace: 'nowrap' }}>{over ? <span className="badge badge-danger">{money(spent)}</span> : money(spent)}</td>
-                      <td className="right num">{c.monthlyLimit != null ? money(c.monthlyLimit) : '—'}</td>
-                      <td className="right">{canCards && <button className="btn btn-sm btn-ghost" onClick={() => setCard(c)}>Modifier</button>}</td>
+                      <td className="m-title"><strong>{c.provider} ···· {c.last4}</strong>{c.label && <><br /><span className="muted">{c.label}</span></>}{!c.active && <><br /><span className="badge badge-muted">Désactivée</span></>}</td>
+                      <td data-label="Rattachée à">{[vName(c.vehicleId), driver?.name].filter(Boolean).join(' · ') ? <span>{[vName(c.vehicleId), driver?.name].filter(Boolean).join(' · ')}</span> : <span className="muted">Non rattachée</span>}</td>
+                      <td className="right num" data-label="Ce mois-ci" style={{ whiteSpace: 'nowrap' }}>{over ? <span className="badge badge-danger">{money(spent)}</span> : <span>{money(spent)}</span>}</td>
+                      <td className="right num" data-label="Plafond mensuel"><span>{c.monthlyLimit != null ? money(c.monthlyLimit) : '—'}</span></td>
+                      <td className="right m-act">{canCards && <button className="btn btn-sm btn-ghost" onClick={() => setCard(c)}>Modifier</button>}</td>
                     </tr>
                   );
                 })}

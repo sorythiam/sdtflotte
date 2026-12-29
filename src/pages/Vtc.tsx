@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { useMetier } from '../state/useMetier';
 import { ReceiptsModal, VtcCash, VtcToday } from './VtcTools';
 import { MoneyImportDialog } from '../components/MoneyImportDialog';
-import { Empty, ErrorBox, Modal, KpiMoney } from '../components/ui';
+import { Empty, ErrorBox, HeadActions, Modal, KpiMoney } from '../components/ui';
 import { whatsappLink } from '../domain/booking';
 import { money } from '../domain/format';
 import { isActive, overlaps } from '../domain/rules';
@@ -55,11 +55,12 @@ export function Vtc() {
           <h1>{title}</h1>
           <p className="muted small">Véhicules confiés à des chauffeurs contre un versement chaque jour travaillé, en location simple ou en location-vente.</p>
         </div>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          <Link className="btn" to="/vtc/proprietaires">Propriétaires{data.vehicle_owners.length ? ` (${data.vehicle_owners.length})` : ''}</Link>
+        {/* Un seul bouton principal ; sur téléphone, le reste passe dans « Plus d'actions ». */}
+        <HeadActions primary={editable && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouveau contrat VTC</button>}>
+          {view === 'jour' && <Link className="btn m-only" to="/vtc?relancer=1">Relancer les retardataires</Link>}
           {can('direction', 'agent', 'comptable') && <button className="btn" onClick={() => setImporting(true)}>Importer un relevé Wave / OM</button>}
-          {editable && <button className="btn btn-primary" onClick={() => setCreating(true)}>Nouveau contrat VTC</button>}
-        </div>
+          <Link className="btn" to="/vtc/proprietaires">Propriétaires{data.vehicle_owners.length ? ` (${data.vehicle_owners.length})` : ''}</Link>
+        </HeadActions>
       </header>
 
       {/* Menu VTC : ces vues sont dans le menu (Versements, Chauffeurs) ; sinon, onglets dans la page. */}
