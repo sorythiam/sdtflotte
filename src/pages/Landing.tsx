@@ -5,7 +5,6 @@ import { utmFrom } from '../domain/platform';
 import { COUNTRIES } from '../domain/countries';
 import { startAdTracking, trackTrialClick } from '../lib/tracking';
 
-const SUPPORT = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, '') || null;
 const EMAIL = 'contact@yoonfleet.com';
 
 type Pain = { pain: string; answer: string };
@@ -177,9 +176,7 @@ export function Landing() {
 
   const trial = '/essai';
   const login = '/?connexion=1';
-  // Message WhatsApp prérempli selon la section d'où vient la personne.
-  const waFor = (activity: string) => (SUPPORT ? `https://wa.me/${SUPPORT}?text=${encodeURIComponent(`Bonjour, je voudrais en savoir plus sur Yoon Fleet pour ${activity}.`)}` : null);
-  const wa = waFor('mon agence de location');
+  // Sur le site public, on écrit par e-mail : le WhatsApp de l'équipe est réservé aux inscrits (dans l'application).
 
   return (
     <div className="lp">
@@ -202,7 +199,7 @@ export function Landing() {
                   <li key={s.activite}><a href={`/essai?activite=${s.activite}`} onClick={() => trackTrialClick(`activité ${s.activite}`)}>{s.label}<span aria-hidden="true">→</span></a></li>
                 ))}
               </ul>
-              {wa && <a href={wa} className="lp-start-wa" target="_blank" rel="noreferrer">Une question ? Écrivez-nous sur WhatsApp</a>}
+              <a href={`mailto:${EMAIL}`} className="lp-start-wa">Une question ? Écrivez-nous à {EMAIL}</a>
             </nav>
           </div>
           <figure className="lp-shots">
@@ -237,7 +234,6 @@ export function Landing() {
           pains={VTC_PAINS}
           cta="Essayer avec mes chauffeurs"
           trial="/essai?activite=vtc"
-          wa={waFor('mon activité VTC')}
         />
 
         <Band
@@ -249,7 +245,6 @@ export function Landing() {
           pains={COMPANY_PAINS}
           cta="Essayer pour mon entreprise"
           trial="/essai?activite=interne"
-          wa={waFor('mon entreprise')}
         />
 
         <Band
@@ -261,7 +256,6 @@ export function Landing() {
           pains={TOURISM_PAINS}
           cta="Essayer avec mes excursions"
           trial="/essai?activite=tourisme"
-          wa={waFor('mon agence de tourisme')}
         />
 
         <section id="fonctionnalites" className="lp-section" aria-labelledby="fonctionnalites-titre">
@@ -328,7 +322,6 @@ export function Landing() {
           <p className="lp-mail">Une question ? Écrivez-nous à <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
           <div className="lp-cta lp-center">
             <a href={trial} onClick={() => trackTrialClick('bas de page')} className="btn btn-primary">Créer mon espace</a>
-            {wa && <a href={wa} className="btn btn-on-dark" target="_blank" rel="noreferrer">WhatsApp</a>}
           </div>
         </section>
       </main>
@@ -342,7 +335,7 @@ export function Landing() {
 }
 
 /** Bande d'un métier à part (VTC, tourisme) sur la page d'accueil. */
-function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string; tone: 'dark' | 'ocre' | 'light'; tag: string; title: string; sub: string; pains: Pain[]; cta: string; trial: string; wa: string | null | undefined }) {
+function Band({ id, tone, tag, title, sub, pains, cta, trial }: { id: string; tone: 'dark' | 'ocre' | 'light'; tag: string; title: string; sub: string; pains: Pain[]; cta: string; trial: string }) {
   return (
     <section id={id} className={`lp-band lp-band-${tone}`} aria-labelledby={`${id}-titre`}>
       <div className="lp-band-in">
@@ -359,7 +352,6 @@ function Band({ id, tone, tag, title, sub, pains, cta, trial, wa }: { id: string
         </div>
         <div className="lp-cta">
           <a href={trial} onClick={() => trackTrialClick(id)} className="btn btn-primary">{cta}</a>
-          {wa && <a href={wa} className={`btn ${tone === 'dark' ? 'btn-on-dark' : tone === 'ocre' ? 'btn-on-ocre' : ''}`} target="_blank" rel="noreferrer">En parler sur WhatsApp</a>}
         </div>
       </div>
     </section>

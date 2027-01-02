@@ -5,6 +5,8 @@ test('Carburant : un plein supérieur au réservoir est signalé, rapport de con
   const check = failOnErrors(page);
   await login(page, 'direction');
   await page.goto('/carburant');
+  // Données d'exemple relatives à aujourd'hui : en début de mois, « Ce mois » est presque vide.
+  await page.getByRole('group', { name: 'Période' }).getByRole('button', { name: '3 derniers mois' }).click();
   const box = page.locator('section', { has: page.getByRole('heading', { name: /À vérifier/ }) });
   await expect(box).toContainText('Plein supérieur au réservoir');
   await expect(box).toContainText('DK-9012-AE');
@@ -126,6 +128,8 @@ test('Bilan carbone : émissions par véhicule, méthode et impression', async (
   await login(page, 'direction');
   await page.goto('/carbone');
   await expect(page.getByRole('heading', { name: 'Bilan carbone', exact: true })).toBeVisible();
+  // En janvier, l'année en cours n'a encore presque aucun plein : on prend l'année précédente.
+  if (new Date().getMonth() === 0) await page.getByLabel('Période').selectOption('annee_prec');
   const paper = page.locator('article.paper');
   await expect(paper).toContainText('Bilan carbone de la flotte');
   await expect(paper).toContainText('Combustion (scope 1)');

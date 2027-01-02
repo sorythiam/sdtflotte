@@ -71,6 +71,7 @@ test('téléphone : Dépenses, Carburant, Rentabilité en cartes ; Tarifs sans g
   await loginAs(page);
   for (const path of ['/depenses', '/carburant', '/rentabilite', '/tarifs']) {
     await page.goto(path);
+    if (path === '/depenses' || path === '/carburant') await page.getByRole('group', { name: 'Période' }).getByRole('button', { name: '3 derniers mois' }).click();
     await expect(page.locator('main .m-stack').first()).toBeVisible();
     await expect(page.locator('main .m-stack thead').first()).toBeHidden();
     for (const w of await page.locator('main .table-wrap:visible').all()) expect(await w.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);

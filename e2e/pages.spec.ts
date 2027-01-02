@@ -338,6 +338,8 @@ test('carburant : consommation anormale signalée, plein payé avec la carte du 
   await login(page, 'admin');
   await page.goto('/carburant');
   await expect(page.getByRole('heading', { name: 'Carburant', level: 1 })).toBeVisible();
+  // Données d'exemple relatives à aujourd'hui : en début de mois, « Ce mois » est presque vide.
+  await page.getByRole('group', { name: 'Période' }).getByRole('button', { name: '3 derniers mois' }).click();
   const toCheck = page.locator('section', { has: page.getByRole('heading', { name: 'À vérifier' }) });
   await expect(toCheck).toContainText('Consommation en hausse');
   await expect(toCheck).toContainText('DK-2210-AB');
