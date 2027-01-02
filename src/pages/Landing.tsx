@@ -327,7 +327,7 @@ export function Landing() {
       </main>
 
       <footer className="lp-foot">
-        <span>© {new Date().getFullYear()} Yoon Fleet · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
+        <span>© {new Date().getFullYear()} Yoon Fleet. Tous droits réservés. Textes, images, logo et application ne peuvent être reproduits sans autorisation écrite. · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
         <span>Cette page mesure l’efficacité de nos publicités (Meta, LinkedIn). Aucune donnée de vos clients n’est concernée.</span>
       </footer>
     </div>
