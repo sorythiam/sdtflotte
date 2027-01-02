@@ -322,11 +322,11 @@ var SOON_KM = 1e3;
 var SOON_DAYS = 15;
 function addMonths(iso, months) {
   const d = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
-  const day5 = d.getUTCDate();
+  const day4 = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + months);
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(day5, last));
+  d.setUTCDate(Math.min(day4, last));
   return d.toISOString().slice(0, 10);
 }
 function planDue(plan, vehicle, now) {
@@ -349,10 +349,10 @@ function planDue(plan, vehicle, now) {
 var DAY3 = 864e5;
 var isoDay = (d) => d.toISOString().slice(0, 10);
 var parse = (iso) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
-var isRestDay = (c, day5) => c.restDays.includes(new Date(parse(day5)).getUTCDay());
+var isRestDay = (c, day4) => c.restDays.includes(new Date(parse(day4)).getUTCDay());
 var mineOf = (rows, id) => (rows ?? []).filter((r) => r.contractId === id);
-function isDueDay(c, day5, offDays) {
-  return day5 >= c.startDate && (!c.endDate || day5 <= c.endDate) && !isRestDay(c, day5) && !offDays.has(day5);
+function isDueDay(c, day4, offDays) {
+  return day4 >= c.startDate && (!c.endDate || day4 <= c.endDate) && !isRestDay(c, day4) && !offDays.has(day4);
 }
 function vtcBalance(c, payments, expenses, now, adjustments = []) {
   const today = isoDay(now);
@@ -369,10 +369,10 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
   let paidCum = 0;
   const end = c.endDate && c.endDate < until ? c.endDate : until;
   for (let t = parse(c.startDate); t <= parse(end); t += DAY3) {
-    const day5 = isoDay(new Date(t));
+    const day4 = isoDay(new Date(t));
     const arrears = expectedDays * c.dailyAmount - paidCum;
-    while (k < mine.length && mine[k].paidOn <= day5) paidCum += mine[k++].amount;
-    if (!isDueDay(c, day5, offDays)) continue;
+    while (k < mine.length && mine[k].paidOn <= day4) paidCum += mine[k++].amount;
+    if (!isDueDay(c, day4, offDays)) continue;
     if (fee > 0 && arrears > grace * c.dailyAmount) penalties += fee;
     expectedDays++;
   }
@@ -424,12 +424,12 @@ function vtcBalance(c, payments, expenses, now, adjustments = []) {
     cautionLeft: Math.max(0, c.caution - retained)
   };
 }
-function vtcDay(c, payments, adjustments, day5) {
+function vtcDay(c, payments, adjustments, day4) {
   const offDays = new Set(mineOf(adjustments, c.id).filter((a) => a.kind === "jour_offert").map((a) => a.day));
-  const paid = mineOf(payments, c.id).filter((p) => p.paidOn === day5).reduce((s, p) => s + p.amount, 0);
-  if (day5 < c.startDate || c.endDate && day5 > c.endDate || c.status === "termine" || c.status === "transfere") return { due: 0, paid, state: "hors_contrat" };
-  if (offDays.has(day5)) return { due: 0, paid, state: "non_du" };
-  if (isRestDay(c, day5) || c.status !== "actif") return { due: 0, paid, state: "repos" };
+  const paid = mineOf(payments, c.id).filter((p) => p.paidOn === day4).reduce((s, p) => s + p.amount, 0);
+  if (day4 < c.startDate || c.endDate && day4 > c.endDate || c.status === "termine" || c.status === "transfere") return { due: 0, paid, state: "hors_contrat" };
+  if (offDays.has(day4)) return { due: 0, paid, state: "non_du" };
+  if (isRestDay(c, day4) || c.status !== "actif") return { due: 0, paid, state: "repos" };
   const due = c.dailyAmount;
   return { due, paid, state: paid >= due ? "paye" : paid > 0 ? "partiel" : "non_paye" };
 }
@@ -709,14 +709,14 @@ function buildAlerts(input, now, offsetMin = -now.getTimezoneOffset()) {
     }
   }
   for (const a of expiryAlerts(input.vehicles.filter((v) => !v.outOfService), now, 30)) {
-    const what2 = a.document === "assurance" ? "Assurance" : a.document === "vignette" ? "Vignette" : "Visite technique";
+    const what = a.document === "assurance" ? "Assurance" : a.document === "vignette" ? "Vignette" : "Visite technique";
     out.push({
       id: `doc:${a.vehicleId}:${a.document}`,
       kind: "document",
       level: a.daysLeft <= 7 ? "urgent" : "attention",
       link: "/vehicules",
       roles: FLEET,
-      title: a.daysLeft < 0 ? `${what2} expirée : ${vLabel(a.vehicleId)}` : `${what2} à renouveler : ${vLabel(a.vehicleId)}`,
+      title: a.daysLeft < 0 ? `${what} expirée : ${vLabel(a.vehicleId)}` : `${what} à renouveler : ${vLabel(a.vehicleId)}`,
       detail: a.daysLeft < 0 ? `Expirée depuis le ${dmy(a.date)}. Ne pas louer ce véhicule avant renouvellement.` : a.daysLeft === 0 ? `Expire aujourd’hui (${dmy(a.date)}).` : `Expire le ${dmy(a.date)}, dans ${a.daysLeft} jour${a.daysLeft > 1 ? "s" : ""}.`
     });
   }
@@ -1258,9 +1258,9 @@ function regularity(c, input, fromDay, toDay) {
   let due = 0;
   let paid = 0;
   for (let t = fromDay; t < toDay; t += DAY6) {
-    const day5 = ymd(t);
-    if (day5 < c.startDate || c.endDate && day5 > c.endDate) continue;
-    const d = vtcDay(c, input.vtc_payments, input.vtc_adjustments, day5);
+    const day4 = ymd(t);
+    if (day4 < c.startDate || c.endDate && day4 > c.endDate) continue;
+    const d = vtcDay(c, input.vtc_payments, input.vtc_adjustments, day4);
     due += d.due;
     paid += Math.min(d.paid, d.due || d.paid);
   }
@@ -1529,142 +1529,6 @@ function computeInsights(input, now) {
   return out.sort((a, b) => a.level === b.level ? (b.amount ?? 0) - (a.amount ?? 0) : a.level === "action" ? -1 : 1);
 }
 
-// src/domain/pricing.ts
-var METIERS_PAYES = ["vtc", "tourisme"];
-var OFFER = {
-  /** Véhicule, location comprise, compté une seule fois quel que soit son usage. */
-  vehicleMonthHt: 3500,
-  /** Forfait de chaque métier, tant que la flotte ne dépasse pas `largeFleetFrom - 1` véhicules. */
-  metierMonthHt: { vtc: 1e4, tourisme: 2e4 },
-  /** Forfait de chaque métier à partir du 21e véhicule facturé. */
-  metierMonthHtLarge: 3e4,
-  largeFleetFrom: 21,
-  /** Flotte d'entreprise, par véhicule (offre à part, non cumulable avec les métiers). */
-  entrepriseVehicleMonthHt: 4500,
-  /** Paiement pour 6 mois : prix de base majoré de ce pourcentage. */
-  semestrielMarkup: 0.1,
-  /** Minimum de véhicules facturés. */
-  minVehicles: 5,
-  /** Mise en service (installation et configuration) : incluse. */
-  setupFeeHt: 0,
-  /** Remise de volume : -20 % sur chaque véhicule au-delà du 100e ; au-delà de 100, sur devis. */
-  volumeThreshold: 100,
-  volumeDiscount: 0.2,
-  quoteLimit: 100,
-  /** Après l'essai, un nouveau métier s'essaie gratuitement ce nombre de jours, une seule fois. */
-  metierTrialDays: 7,
-  /** Pilote payant de la flotte d'entreprise (déduit du contrat en cas de signature). */
-  pilotVehicles: 10,
-  pilotMonths: 3
-};
-var BILLING_MONTHS = { annuel: 12, semestriel: 6, pilote: OFFER.pilotMonths, mensuel: 1 };
-var METIER_PAYE_LABEL = { vtc: "Chauffeurs VTC", tourisme: "Excursions et navettes" };
-function tariffActive(t, now) {
-  return !!t && (!t.until || Date.parse(t.until) > now.getTime());
-}
-function unitFor(baseMonthHt, billing) {
-  return billing === "semestriel" ? Math.round(baseMonthHt * (1 + OFFER.semestrielMarkup)) : baseMonthHt;
-}
-function offerQuote(input) {
-  const offre = input.offre ?? "metiers";
-  const billing = input.billing;
-  const months = BILLING_MONTHS[billing];
-  const n = Math.max(0, Math.floor(Number.isFinite(input.vehicles) ? input.vehicles : 0));
-  const billedVehicles = billing === "pilote" ? Math.max(n, OFFER.pilotVehicles) : Math.max(n, OFFER.minVehicles);
-  const t = tariffActive(input.tariff, input.now ?? /* @__PURE__ */ new Date()) ? input.tariff : null;
-  const lines = [];
-  const vBase = offre === "entreprise" ? OFFER.entrepriseVehicleMonthHt : t?.vehicleMonthHt ?? OFFER.vehicleMonthHt;
-  const vUnit = unitFor(vBase, billing);
-  const full = Math.min(billedVehicles, OFFER.volumeThreshold);
-  const extra = Math.max(0, billedVehicles - OFFER.volumeThreshold);
-  const vehicleMonth = full * vUnit + Math.round(extra * vUnit * (1 - OFFER.volumeDiscount));
-  lines.push({
-    kind: "vehicule",
-    label: offre === "entreprise" ? "Flotte d’entreprise, par véhicule" : "Véhicule, location comprise",
-    qty: billedVehicles,
-    unitMonthHt: vUnit,
-    months,
-    totalHt: vehicleMonth * months
-  });
-  const metiers = offre === "entreprise" ? [] : METIERS_PAYES.filter((m) => (input.metiers ?? []).includes(m));
-  for (const m of metiers) {
-    const included = !!t?.included?.includes(m);
-    const base = billedVehicles >= OFFER.largeFleetFrom ? OFFER.metierMonthHtLarge : t?.metierMonthHt?.[m] ?? OFFER.metierMonthHt[m];
-    const unit = included ? 0 : unitFor(base, billing);
-    lines.push({ kind: "metier", metier: m, label: `Métier ${METIER_PAYE_LABEL[m]}, au forfait`, qty: 1, unitMonthHt: unit, months, totalHt: unit * months, included });
-  }
-  lines.push({ kind: "mise_en_service", label: "Mise en service (installation et configuration)", qty: 1, unitMonthHt: 0, months, totalHt: OFFER.setupFeeHt });
-  const perMonthHt = vehicleMonth + lines.filter((l) => l.kind === "metier").reduce((s, l) => s + l.unitMonthHt, 0);
-  const totalHt = lines.reduce((s, l) => s + l.totalHt, 0);
-  return { offre, billing, months, vehicles: n, billedVehicles, metiers, lines, perMonthHt, totalHt, onQuote: billedVehicles > OFFER.quoteLimit };
-}
-
-// src/domain/saas.ts
-var RENEWAL_REMINDER_DAYS = [30, 15, 3];
-var BILLING_FROM = "Yoon Fleet <sales@yoonfleet.com>";
-var SAAS_VAT_RATE = 18;
-
-// src/domain/billingEmails.ts
-var esc3 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-var fcfa2 = (n) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/[\u202f\u00a0]/g, " ")} FCFA`;
-var day4 = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
-var ttc = (ht) => ht + Math.round(ht * SAAS_VAT_RATE / 100);
-function shell(p) {
-  return `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
-<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
-<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
-<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc3(p.orgName)} · ${esc3(p.tag)}</div></td></tr>
-<tr><td style="padding:28px 28px 8px">${p.paragraphs.map((x) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55">${x}</p>`).join("")}</td></tr>
-${p.box ? `<tr><td style="padding:8px 28px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.6">${p.box.join("<br>")}</div></td></tr>` : ""}
-${p.cta ? `<tr><td style="padding:20px 28px 8px"><a href="${esc3(p.cta[1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">${esc3(p.cta[0])}</a></td></tr>` : ""}
-<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">L’équipe Yoon Fleet</td></tr>
-<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">${esc3(p.footer)}</td></tr>
-</table></td></tr></table></body></html>`;
-}
-function prices(c) {
-  const year = offerQuote({ offre: c.offre ?? "metiers", vehicles: c.vehicles, metiers: c.metiers, billing: "annuel", tariff: c.tariff, now: c.now });
-  const half = offerQuote({ offre: c.offre ?? "metiers", vehicles: c.vehicles, metiers: c.metiers, billing: "semestriel", tariff: c.tariff, now: c.now });
-  return { year, half, lines: [
-    `12 mois, le meilleur prix : ${fcfa2(year.totalHt)} HT, soit ${fcfa2(ttc(year.totalHt))} TTC`,
-    ...c.offre === "entreprise" ? [] : [`6 mois : ${fcfa2(half.totalHt)} HT, soit ${fcfa2(ttc(half.totalHt))} TTC`],
-    "Installation et configuration incluses."
-  ] };
-}
-var what = (vehicles, metiers) => `${vehicles} véhicule${vehicles > 1 ? "s" : ""}, location comprise${metiers.length ? `, ${metiers.map((m) => METIER_PAYE_LABEL[m]).join(" et ")}` : ""}`;
-function trialEndEmail(p) {
-  const base = p.appUrl.replace(/\/$/, "");
-  const { lines } = prices({ vehicles: p.vehicles, metiers: p.metiers, now: p.now });
-  const when = p.daysLeft <= 0 ? "aujourd’hui" : `dans ${p.daysLeft} jour${p.daysLeft > 1 ? "s" : ""}`;
-  const subject = `Votre essai Yoon Fleet se termine ${when}`;
-  const intro = `Votre essai gratuit de ${p.orgName} se termine ${when}. Pour continuer sans interruption, choisissez 6 ou 12 mois et payez en ligne par Wave, Orange Money ou carte : l’accès reste ouvert aussitôt.`;
-  const config = `Pour ${what(p.vehicles, p.metiers)} (modifiable avant de payer) :`;
-  const keep = "Vos données sont conservées quoi qu’il arrive : sans abonnement, elles restent consultables et exportables, jamais supprimées.";
-  const url = `${base}/abonnement`;
-  const text = ["Bonjour,", "", intro, "", config, ...lines.map((l) => `- ${l}`), "", `Choisir ma durée et payer : ${url}`, "", keep, "", "L’équipe Yoon Fleet"].join("\n");
-  const html = shell({ orgName: p.orgName, tag: `essai gratuit, fin ${when}`, paragraphs: ["Bonjour,", esc3(intro), esc3(config)], box: lines.map(esc3), cta: ["Choisir ma durée et payer", url], footer: `${keep} Identifiant : ${p.email}.` });
-  return { subject, text, html };
-}
-function renewalReminderEmail(p) {
-  const base = p.appUrl.replace(/\/$/, "");
-  const { lines } = prices({ offre: p.offre, vehicles: p.vehicles, metiers: p.metiers, tariff: p.tariff, now: p.now });
-  const subject = `Votre abonnement Yoon Fleet se termine le ${day4(p.periodEnd)}`;
-  const intro = `Votre abonnement de ${p.orgName} se termine le ${day4(p.periodEnd)}, dans ${p.daysLeft} jours. Renouvelez en ligne : la nouvelle période commence à l’échéance, vous ne perdez aucun jour.`;
-  const config = `Votre configuration actuelle : ${p.offre === "entreprise" ? `flotte d’entreprise, ${p.vehicles} véhicules` : what(p.vehicles, p.metiers)}. Vous pouvez changer le nombre de véhicules et les métiers avant de payer.`;
-  const keep = "Sans renouvellement, vos données restent consultables et exportables : elles ne sont jamais supprimées.";
-  const url = `${base}/abonnement?renouveler=1`;
-  const text = ["Bonjour,", "", intro, "", config, ...lines.map((l) => `- ${l}`), "", `Renouveler : ${url}`, "", keep, "", "L’équipe Yoon Fleet"].join("\n");
-  const html = shell({ orgName: p.orgName, tag: `échéance le ${day4(p.periodEnd)}`, paragraphs: ["Bonjour,", esc3(intro), esc3(config)], box: lines.map(esc3), cta: ["Renouveler mon abonnement", url], footer: keep });
-  return { subject, text, html };
-}
-function reminderDue(periodEnd, now, sent, steps = [30, 15, 3]) {
-  const daysLeft = Math.ceil((Date.parse(periodEnd) - now.getTime()) / 864e5);
-  if (daysLeft <= 0) return null;
-  const due = [...steps].sort((a, b) => a - b).find((s) => daysLeft <= s);
-  return due !== void 0 && !sent.includes(due) ? due : null;
-}
-
 // supabase/functions/daily-digest/source.ts
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toApp = (rows) => (rows ?? []).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [camel(k), v])));
@@ -1680,12 +1544,12 @@ Deno.serve(async (req) => {
   const from = Deno.env.get("ALERTS_FROM") ?? "Yoon Fleet <onboarding@resend.dev>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://www.yoonfleet.com";
   const now = /* @__PURE__ */ new Date();
-  let q = sb.from("organizations").select("id, name, country, currency, created_at, trial_ends_at, paid_until, billing_cycle, offre, metiers_payes, activites, vehicle_quota, contact_name, fleet_mode");
+  let q = sb.from("organizations").select("id, name, country, created_at, trial_ends_at, contact_name, fleet_mode");
   if (body.orgId) q = q.eq("id", body.orgId);
   const { data: orgs, error } = await q;
   if (error) return json({ error: error.message }, 500);
   const report = [];
-  for (const org of body.only === "nudges" || body.only === "billing" ? [] : orgs ?? []) {
+  for (const org of body.only === "nudges" ? [] : orgs ?? []) {
     const { data: members } = await sb.from("memberships").select("user_id, email, role, daily_digest").eq("org_id", org.id);
     const recipients = (members ?? []).filter((m) => m.email && (m.daily_digest ?? defaultDailyDigest(m.role)));
     if (recipients.length === 0) continue;
@@ -1731,8 +1595,8 @@ Deno.serve(async (req) => {
       now,
       offset
     );
-    const day5 = new Date(localDay(now, offset).start + offset * 6e4).toISOString().slice(0, 10);
-    const dateLabel = day5.split("-").reverse().join("/");
+    const day4 = new Date(localDay(now, offset).start + offset * 6e4).toISOString().slice(0, 10);
+    const dateLabel = day4.split("-").reverse().join("/");
     let tips = [];
     try {
       const d90 = new Date(now.getTime() - 120 * 864e5);
@@ -1785,7 +1649,7 @@ Deno.serve(async (req) => {
         report.push({ org: org.name, to: m.email, subject: mail.subject, simulated: true });
         continue;
       }
-      const { data: claimed } = await sb.from("digest_log").upsert({ org_id: org.id, user_id: m.user_id, sent_on: day5, alerts: alertsFor(all, m.role).length }, { onConflict: "org_id,user_id,sent_on", ignoreDuplicates: true }).select("user_id");
+      const { data: claimed } = await sb.from("digest_log").upsert({ org_id: org.id, user_id: m.user_id, sent_on: day4, alerts: alertsFor(all, m.role).length }, { onConflict: "org_id,user_id,sent_on", ignoreDuplicates: true }).select("user_id");
       if (!claimed?.length) {
         report.push({ org: org.name, to: m.email, skipped: "déjà envoyé aujourd’hui" });
         continue;
@@ -1797,11 +1661,11 @@ Deno.serve(async (req) => {
       });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) {
-        await sb.from("digest_log").delete().match({ org_id: org.id, user_id: m.user_id, sent_on: day5 });
+        await sb.from("digest_log").delete().match({ org_id: org.id, user_id: m.user_id, sent_on: day4 });
         report.push({ org: org.name, to: m.email, error: out.message ?? `HTTP ${res.status}` });
         continue;
       }
-      await sb.from("digest_log").update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day5 });
+      await sb.from("digest_log").update({ provider_id: out.id ?? null }).match({ org_id: org.id, user_id: m.user_id, sent_on: day4 });
       report.push({ org: org.name, to: m.email, subject: mail.subject, sent: true });
     }
   }
@@ -1823,7 +1687,7 @@ Deno.serve(async (req) => {
     await sb.from("nudge_log").update({ provider_id: out.id ?? null }).match({ user_id: m.user_id, step });
     return { org: org.name, to: m.email, ...kind, subject: mail.subject, sent: true };
   }
-  for (const org of body.only === "digest" || body.only === "billing" ? [] : orgs ?? []) {
+  for (const org of body.only === "digest" ? [] : orgs ?? []) {
     const [{ data: members, error: mErr }, { data: logs, error: lErr }] = await Promise.all([
       sb.from("memberships").select("user_id, email, role, created_at, first_name").eq("org_id", org.id),
       sb.from("nudge_log").select("user_id, step, sent_at").eq("org_id", org.id)
@@ -1851,54 +1715,6 @@ Deno.serve(async (req) => {
       const mail = nudgeEmail({ step, orgName: org.name, email: m.email, firstName: m.first_name, appUrl });
       report.push(await send(org, m, step, mail));
     }
-  }
-  const billingFrom = Deno.env.get("BILLING_FROM") ?? BILLING_FROM;
-  for (const org of body.only === "digest" || body.only === "nudges" ? [] : orgs ?? []) {
-    const trial = !org.paid_until && org.trial_ends_at ? org.trial_ends_at : null;
-    const end = org.paid_until ?? trial;
-    if (!end) continue;
-    const { data: tarifRow } = await sb.from("org_tarifs").select("tarif").eq("org_id", org.id).maybeSingle();
-    const tariff = tarifRow?.tarif ?? null;
-    if (tariff?.noReminders) continue;
-    const { data: logs } = await sb.from("billing_reminders").select("days").eq("org_id", org.id).eq("period_end", end);
-    const sent = (logs ?? []).map((l) => l.days);
-    const step = trial ? reminderDue(end, now, sent, [3]) : reminderDue(end, now, sent, RENEWAL_REMINDER_DAYS);
-    if (!step) continue;
-    const { data: admins } = await sb.from("memberships").select("email").eq("org_id", org.id).eq("role", "admin");
-    const to = (admins ?? []).map((m) => m.email).filter(Boolean);
-    if (!to.length) continue;
-    const daysLeft = Math.ceil((Date.parse(end) - now.getTime()) / 864e5);
-    const pick = (list) => METIERS_PAYES.filter((m) => Array.isArray(list) && list.includes(m));
-    const { count: vehicleCount } = await sb.from("vehicles").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("out_of_service", false);
-    const mail = trial ? trialEndEmail({ orgName: org.name, email: to[0], daysLeft, vehicles: Math.max(vehicleCount ?? 0, 1), metiers: pick(org.activites), appUrl, now }) : renewalReminderEmail({
-      orgName: org.name,
-      daysLeft,
-      periodEnd: end,
-      offre: org.offre ?? null,
-      vehicles: org.vehicle_quota,
-      metiers: pick(org.metiers_payes),
-      tariff,
-      billing: org.billing_cycle,
-      appUrl,
-      now
-    });
-    const kind = trial ? { trialEnd: step } : { renewal: step };
-    if (dryRun) {
-      report.push({ org: org.name, to, ...kind, subject: mail.subject, simulated: true });
-      continue;
-    }
-    const { data: claimed } = await sb.from("billing_reminders").upsert({ org_id: org.id, period_end: end, days: step }, { onConflict: "org_id,period_end,days", ignoreDuplicates: true }).select("days");
-    if (!claimed?.length) continue;
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: billingFrom, to, reply_to: "sales@yoonfleet.com", subject: mail.subject, html: mail.html, text: mail.text })
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      await sb.from("billing_reminders").delete().match({ org_id: org.id, period_end: end, days: step });
-      report.push({ org: org.name, to, ...kind, error: out.message ?? `HTTP ${res.status}` });
-    } else report.push({ org: org.name, to, ...kind, subject: mail.subject, sent: true });
   }
   return json({ dryRun, at: now.toISOString(), results: report });
 });
