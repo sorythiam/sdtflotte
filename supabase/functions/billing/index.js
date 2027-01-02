@@ -2,109 +2,212 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // src/domain/pricing.ts
-var PLAN_INFO = {
-  essentiel: {
-    label: "Essentiel",
-    perVehicleYear: 24e3,
-    minVehicles: 5,
-    users: "3 utilisateurs",
-    summary: "Flotte, clients, r\xE9servations, contrats, planning, paiements"
-  },
-  pro: {
-    label: "Pro",
-    perVehicleYear: 36e3,
-    minVehicles: 10,
-    users: "Utilisateurs illimit\xE9s",
-    summary: "Essentiel + maintenance, frais au retour"
-  },
-  entreprise: {
-    label: "Entreprise",
-    perVehicleYear: 48e3,
-    minVehicles: 30,
-    users: "Utilisateurs illimit\xE9s",
-    summary: "Pro + support prioritaire"
-  }
+var METIERS_PAYES = ["vtc", "tourisme"];
+var OFFER = {
+  /** Véhicule, location comprise, compté une seule fois quel que soit son usage. */
+  vehicleMonthHt: 3500,
+  /** Forfait de chaque métier, tant que la flotte ne dépasse pas `largeFleetFrom - 1` véhicules. */
+  metierMonthHt: { vtc: 1e4, tourisme: 2e4 },
+  /** Forfait de chaque métier à partir du 21e véhicule facturé. */
+  metierMonthHtLarge: 3e4,
+  largeFleetFrom: 21,
+  /** Flotte d'entreprise, par véhicule (offre à part, non cumulable avec les métiers). */
+  entrepriseVehicleMonthHt: 4500,
+  /** Paiement pour 6 mois : prix de base majoré de ce pourcentage. */
+  semestrielMarkup: 0.1,
+  /** Minimum de véhicules facturés. */
+  minVehicles: 5,
+  /** Mise en service (installation et configuration) : incluse. */
+  setupFeeHt: 0,
+  /** Remise de volume : -20 % sur chaque véhicule au-delà du 100e ; au-delà de 100, sur devis. */
+  volumeThreshold: 100,
+  volumeDiscount: 0.2,
+  quoteLimit: 100,
+  /** Après l'essai, un nouveau métier s'essaie gratuitement ce nombre de jours, une seule fois. */
+  metierTrialDays: 7,
+  /** Pilote payant de la flotte d'entreprise (déduit du contrat en cas de signature). */
+  pilotVehicles: 10,
+  pilotMonths: 3
 };
-var MONTHLY_SURCHARGE = 0.2;
-var VOLUME_THRESHOLD = 100;
-var VOLUME_DISCOUNT = 0.2;
-var QUOTE_LIMIT = 100;
-function priceFor(plan, vehicles, billing = "annuel") {
-  const info = PLAN_INFO[plan];
-  const n = Math.max(0, Math.floor(vehicles));
-  const billedVehicles = Math.max(n, info.minVehicles);
-  const full = Math.min(billedVehicles, VOLUME_THRESHOLD);
-  const extra = Math.max(0, billedVehicles - VOLUME_THRESHOLD);
-  const yearly = Math.round(full * info.perVehicleYear + extra * info.perVehicleYear * (1 - VOLUME_DISCOUNT));
-  const perMonth = billing === "mensuel" ? Math.round(yearly * (1 + MONTHLY_SURCHARGE) / 12) : Math.round(yearly / 12);
-  return { plan, vehicles: n, billedVehicles, yearly, perMonth, billing, onQuote: billedVehicles > QUOTE_LIMIT };
+var BILLING_MONTHS = { annuel: 12, semestriel: 6, pilote: OFFER.pilotMonths, mensuel: 1 };
+var BILLING_LABEL = { annuel: "12 mois", semestriel: "6 mois", pilote: "pilote de 3 mois", mensuel: "1 mois" };
+var BILLING_WORDS = { annuel: "douze mois", semestriel: "six mois", pilote: "trois mois", mensuel: "un mois" };
+var METIER_PAYE_LABEL = { vtc: "Chauffeurs VTC", tourisme: "Excursions et navettes" };
+function tariffActive(t, now) {
+  return !!t && (!t.until || Date.parse(t.until) > now.getTime());
 }
+function unitFor(baseMonthHt, billing) {
+  return billing === "semestriel" ? Math.round(baseMonthHt * (1 + OFFER.semestrielMarkup)) : baseMonthHt;
+}
+function offerQuote(input) {
+  const offre = input.offre ?? "metiers";
+  const billing = input.billing;
+  const months = BILLING_MONTHS[billing];
+  const n = Math.max(0, Math.floor(Number.isFinite(input.vehicles) ? input.vehicles : 0));
+  const billedVehicles = billing === "pilote" ? Math.max(n, OFFER.pilotVehicles) : Math.max(n, OFFER.minVehicles);
+  const t = tariffActive(input.tariff, input.now ?? /* @__PURE__ */ new Date()) ? input.tariff : null;
+  const lines = [];
+  const vBase = offre === "entreprise" ? OFFER.entrepriseVehicleMonthHt : t?.vehicleMonthHt ?? OFFER.vehicleMonthHt;
+  const vUnit = unitFor(vBase, billing);
+  const full = Math.min(billedVehicles, OFFER.volumeThreshold);
+  const extra = Math.max(0, billedVehicles - OFFER.volumeThreshold);
+  const vehicleMonth = full * vUnit + Math.round(extra * vUnit * (1 - OFFER.volumeDiscount));
+  lines.push({
+    kind: "vehicule",
+    label: offre === "entreprise" ? "Flotte d\u2019entreprise, par v\xE9hicule" : "V\xE9hicule, location comprise",
+    qty: billedVehicles,
+    unitMonthHt: vUnit,
+    months,
+    totalHt: vehicleMonth * months
+  });
+  const metiers = offre === "entreprise" ? [] : METIERS_PAYES.filter((m) => (input.metiers ?? []).includes(m));
+  for (const m of metiers) {
+    const included = !!t?.included?.includes(m);
+    const base = billedVehicles >= OFFER.largeFleetFrom ? OFFER.metierMonthHtLarge : t?.metierMonthHt?.[m] ?? OFFER.metierMonthHt[m];
+    const unit = included ? 0 : unitFor(base, billing);
+    lines.push({ kind: "metier", metier: m, label: `M\xE9tier ${METIER_PAYE_LABEL[m]}, au forfait`, qty: 1, unitMonthHt: unit, months, totalHt: unit * months, included });
+  }
+  lines.push({ kind: "mise_en_service", label: "Mise en service (installation et configuration)", qty: 1, unitMonthHt: 0, months, totalHt: OFFER.setupFeeHt });
+  const perMonthHt = vehicleMonth + lines.filter((l) => l.kind === "metier").reduce((s, l) => s + l.unitMonthHt, 0);
+  const totalHt = lines.reduce((s, l) => s + l.totalHt, 0);
+  return { offre, billing, months, vehicles: n, billedVehicles, metiers, lines, perMonthHt, totalHt, onQuote: billedVehicles > OFFER.quoteLimit };
+}
+var LEGACY_PLAN_LABEL = { essentiel: "Essentiel", pro: "Pro", entreprise: "Entreprise" };
 
 // src/domain/saas.ts
+var BILLING_FROM = "Yoon Fleet <sales@yoonfleet.com>";
 var SAAS_VAT_RATE = 18;
 var MIN_PAYMENT = 200;
-var VTC_MODULE = { label: "Module Chauffeurs VTC", monthlyHt: 25e3, yearlyHt: 25e3 * 12 };
-function vtcQuote(billing, vtcUntil, now, vatRate = 0) {
-  const baseHt = billing === "annuel" ? VTC_MODULE.yearlyHt : VTC_MODULE.monthlyHt;
-  const start = vtcUntil && Date.parse(vtcUntil) > now.getTime() ? new Date(vtcUntil).toISOString() : now.toISOString();
-  const vat = Math.round(baseHt * vatRate / 100);
-  return {
-    plan: "essentiel",
-    billing,
-    vehicles: 1,
-    baseHt,
-    creditHt: 0,
-    amountHt: baseHt,
-    vatRate,
-    vat,
-    amountTtc: baseHt + vat,
-    periodStart: start,
-    periodEnd: addPeriod(start, billing),
-    error: null
-  };
-}
-function addPeriod(fromIso, billing) {
+function addMonths(fromIso, months) {
   const d = new Date(fromIso);
-  const day = d.getUTCDate();
-  if (billing === "annuel") d.setUTCFullYear(d.getUTCFullYear() + 1);
-  else d.setUTCMonth(d.getUTCMonth() + 1);
-  if (d.getUTCDate() !== day) d.setUTCDate(0);
+  const day2 = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day2, last));
   return d.toISOString();
 }
-function checkoutQuote(input, current, now, vatRate = 0) {
-  const q = priceFor(input.plan, input.vehicles, input.billing);
-  const baseHt = input.billing === "annuel" ? q.yearly : q.perMonth;
-  let creditHt = 0;
-  const last = current.last;
-  if (current.paidUntil && last?.periodStart && last.periodEnd && Date.parse(current.paidUntil) > now.getTime()) {
-    const span = Date.parse(last.periodEnd) - Date.parse(last.periodStart);
-    const left = Math.min(span, Date.parse(current.paidUntil) - now.getTime());
-    const paidValue = last.amountHt + last.creditHt;
-    if (span > 0 && left > 0) creditHt = Math.round(paidValue * left / span / 100) * 100;
-  }
-  creditHt = Math.min(creditHt, baseHt);
-  const amountHt = baseHt - creditHt;
-  const vat = Math.round(amountHt * vatRate / 100);
-  const start = now.toISOString();
+function addPeriod(fromIso, billing) {
+  return addMonths(fromIso, BILLING_MONTHS[billing]);
+}
+var planForOffre = (o) => o === "entreprise" ? "entreprise" : "pro";
+var vatOf = (ht, rate) => Math.round(ht * rate / 100);
+function checkoutQuote(input, current, now, vatRate = 0, opts = {}) {
+  const offre = input.offre ?? "metiers";
+  const q = offerQuote({ offre, vehicles: input.vehicles, metiers: input.metiers, billing: input.billing, tariff: current.tariff, now });
+  const start = current.paidUntil && Date.parse(current.paidUntil) > now.getTime() ? new Date(current.paidUntil).toISOString() : now.toISOString();
   let error = null;
-  if (q.onQuote) error = "Au-del\xE0 de 100 v\xE9hicules, l\u2019abonnement se fait sur devis : \xE9crivez-nous et un conseiller vous fait une offre.";
+  if (input.billing === "mensuel") error = "Le paiement au mois n\u2019existe plus : choisissez 6 ou 12 mois.";
+  else if (!opts.staff && input.billing === "pilote") error = "Le pilote se met en place avec l\u2019\xE9quipe Yoon Fleet.";
+  else if (offre === "entreprise" && input.billing === "semestriel") error = "La flotte d\u2019entreprise se souscrit pour 12 mois.";
+  else if (offre === "entreprise" && !opts.staff) error = "La flotte d\u2019entreprise se souscrit sur devis : demandez-le, l\u2019\xE9quipe vous envoie le lien de paiement.";
   else if (!(input.vehicles >= 1)) error = "Indiquez votre nombre de v\xE9hicules.";
-  else if (amountHt + vat < MIN_PAYMENT)
-    error = "Votre abonnement en cours couvre d\xE9j\xE0 cette formule. Choisissez plus de v\xE9hicules ou une formule sup\xE9rieure, ou renouvelez \xE0 l\u2019\xE9ch\xE9ance.";
+  else if (q.onQuote) error = "Au-del\xE0 de 100 v\xE9hicules, l\u2019abonnement se fait sur devis : \xE9crivez-nous et un conseiller vous fait une offre.";
+  const vat = vatOf(q.totalHt, vatRate);
   return {
-    plan: input.plan,
+    item: "abonnement",
+    offre,
+    plan: planForOffre(offre),
     billing: input.billing,
     vehicles: q.billedVehicles,
+    metiers: q.metiers,
+    lines: q.lines,
+    perMonthHt: q.perMonthHt,
+    baseHt: q.totalHt,
+    creditHt: 0,
+    amountHt: q.totalHt,
+    vatRate,
+    vat,
+    amountTtc: q.totalHt + vat,
+    periodStart: start,
+    periodEnd: addPeriod(start, input.billing),
+    error
+  };
+}
+function changeQuote(input, current, now, vatRate = 0) {
+  const billing = current.billing && current.billing !== "mensuel" ? current.billing : "annuel";
+  const offre = current.offre ?? "metiers";
+  const end = current.paidUntil ?? now.toISOString();
+  const span = Date.parse(end) - Date.parse(addMonths(end, -BILLING_MONTHS[billing]));
+  const left = Math.max(0, Date.parse(end) - now.getTime());
+  const ratio = span > 0 ? Math.min(1, left / span) : 0;
+  const next = offerQuote({ offre, vehicles: input.vehicles, metiers: input.metiers, billing, tariff: current.tariff, now });
+  const prev = offerQuote({ offre, vehicles: current.vehicles, metiers: current.metiers, billing, tariff: current.tariff, now });
+  const round100 = (x) => Math.round(x / 100) * 100;
+  const baseHt = round100(next.totalHt * ratio);
+  const creditHt = Math.min(baseHt, round100(prev.totalHt * ratio));
+  const amountHt = baseHt - creditHt;
+  const lines = next.lines.map((l) => ({ ...l, totalHt: round100(l.totalHt * ratio) }));
+  let error = null;
+  if (!current.paidUntil || left <= 0) error = "Aucune p\xE9riode pay\xE9e en cours : choisissez une dur\xE9e de 6 ou 12 mois.";
+  else if (!current.offre) error = "Votre abonnement actuel suit l\u2019ancienne grille : les changements se font \xE0 son renouvellement.";
+  else if (next.onQuote) error = "Au-del\xE0 de 100 v\xE9hicules, l\u2019abonnement se fait sur devis : \xE9crivez-nous.";
+  else if (input.vehicles < current.vehicles || current.metiers.some((m) => !input.metiers.includes(m)))
+    error = "Une baisse du nombre de v\xE9hicules ou l\u2019arr\xEAt d\u2019un m\xE9tier est pris en compte au renouvellement, sans remboursement.";
+  else if (amountHt + vatOf(amountHt, vatRate) < MIN_PAYMENT) error = "Rien \xE0 payer : ajoutez des v\xE9hicules ou un m\xE9tier.";
+  const vat = vatOf(amountHt, vatRate);
+  return {
+    item: "ajout",
+    offre,
+    plan: planForOffre(offre),
+    billing,
+    vehicles: next.billedVehicles,
+    metiers: next.metiers,
+    lines,
+    perMonthHt: next.perMonthHt,
     baseHt,
     creditHt,
     amountHt,
     vatRate,
     vat,
     amountTtc: amountHt + vat,
-    periodStart: start,
-    periodEnd: addPeriod(start, input.billing),
+    periodStart: now.toISOString(),
+    periodEnd: end,
     error
   };
+}
+function paymentLabel(p) {
+  if (p.item === "vtc") return "Module Chauffeurs VTC (ancienne offre)";
+  const what = p.offre === "entreprise" ? "Flotte d\u2019entreprise" : p.offre ? "Yoon Fleet" : `Yoon Fleet, ancienne formule ${LEGACY_PLAN_LABEL[p.plan]}`;
+  const mets = (p.metiers ?? []).map((m) => METIER_PAYE_LABEL[m]).join(", ");
+  return `${p.item === "ajout" ? "Ajout en cours de p\xE9riode \xB7 " : ""}${what} \xB7 ${p.vehicles} v\xE9hicules${mets ? ` \xB7 ${mets}` : ""} \xB7 ${BILLING_LABEL[p.billing]}`;
+}
+
+// src/domain/billingEmails.ts
+var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/[\u202f\u00a0]/g, " ")} FCFA`;
+var day = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
+function shell(p) {
+  return `<!doctype html><html lang="fr"><body style="margin:0;background:#F0E9DB;font-family:Arial,Helvetica,sans-serif;color:#1F1A14">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FBF8F1;border-radius:14px;overflow:hidden">
+<tr><td style="padding:24px 28px;background:#1F1A14;border-bottom:4px dashed #F7C21B">
+<div style="font-size:22px;font-weight:bold;color:#F0E9DB">yoon <span style="color:#F7C21B">fleet</span></div>
+<div style="font-size:13px;color:#D9CDB7;margin-top:4px">${esc(p.orgName)} \xB7 ${esc(p.tag)}</div></td></tr>
+<tr><td style="padding:28px 28px 8px">${p.paragraphs.map((x) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55">${x}</p>`).join("")}</td></tr>
+${p.box ? `<tr><td style="padding:8px 28px"><div style="background:#FFF6D6;border:1px solid #B58A00;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.6">${p.box.join("<br>")}</div></td></tr>` : ""}
+${p.cta ? `<tr><td style="padding:20px 28px 8px"><a href="${esc(p.cta[1])}" style="display:inline-block;background:#F7C21B;color:#1F1A14;text-decoration:none;padding:14px 24px;border-radius:10px;font-weight:bold;font-size:16px">${esc(p.cta[0])}</a></td></tr>` : ""}
+<tr><td style="padding:16px 28px 24px;font-size:14px;line-height:1.5">L\u2019\xE9quipe Yoon Fleet</td></tr>
+<tr><td style="padding:14px 28px;background:#F0E9DB;font-size:12px;color:#5C5244">${esc(p.footer)}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+function paymentConfirmationEmail(p) {
+  const base = p.appUrl.replace(/\/$/, "");
+  const pay = p.payment;
+  const period = pay.periodStart && pay.periodEnd ? `du ${day(pay.periodStart)} au ${day(pay.periodEnd)}` : "";
+  const subject = `Paiement re\xE7u : Yoon Fleet ${pay.item === "ajout" ? "jusqu\u2019au" : "actif jusqu\u2019au"} ${pay.periodEnd ? day(pay.periodEnd) : ""}`.trim();
+  const intro = pay.item === "ajout" ? `Merci, votre ajout est pay\xE9. Il est actif tout de suite, jusqu\u2019\xE0 la fin de votre p\xE9riode en cours, ${pay.periodEnd ? `le ${day(pay.periodEnd)}` : ""}.` : `Merci, votre paiement est bien re\xE7u. Votre abonnement de ${BILLING_WORDS[pay.billing]} est actif ${period}.`;
+  const box = [
+    paymentLabel(pay),
+    ...(pay.lines ?? []).filter((l) => l.kind !== "mise_en_service").map((l) => `${l.label} : ${l.included ? "inclus" : fcfa(l.totalHt) + " HT"}`),
+    "Mise en service : incluse",
+    `Total pay\xE9 : ${fcfa(pay.amountTtc)}${pay.vatRate ? ` TTC (TVA ${pay.vatRate} %)` : ""}`,
+    pay.invoiceNumber ? `Facture ${pay.invoiceNumber}` : ""
+  ].filter(Boolean);
+  const url = `${base}/abonnement/facture/${pay.id}`;
+  const text = ["Bonjour,", "", intro, "", ...box.map((l) => `- ${l}`), "", `Votre facture : ${url}`, "", "L\u2019\xE9quipe Yoon Fleet"].join("\n");
+  const html = shell({ orgName: p.orgName, tag: "paiement re\xE7u", paragraphs: ["Bonjour,", esc(intro)], box: box.map(esc), cta: ["Voir la facture", url], footer: "Vous recevez ce message car vous administrez ce compte Yoon Fleet." });
+  return { subject, text, html };
 }
 
 // supabase/functions/billing/source.ts
@@ -154,6 +257,10 @@ var toApp = (r) => ({
   plan: r.plan,
   vehicles: r.vehicles,
   billing: r.billing,
+  item: r.item,
+  offre: r.offre ?? null,
+  metiers: r.metiers ?? [],
+  lines: r.lines ?? null,
   baseHt: r.base_ht,
   creditHt: r.credit_ht,
   amountHt: r.amount_ht,
@@ -173,37 +280,56 @@ var publicRow = (r) => {
   const { provider_ref: _ref, raw: _raw, org_id: _org, ...rest } = r;
   return rest;
 };
-async function lastPaid(orgId) {
-  const { data } = await admin.from("subscription_payments").select("*").eq("org_id", orgId).eq("status", "payee").eq("item", "abonnement").order("paid_at", { ascending: false }).limit(1).maybeSingle();
-  return data ? toApp(data) : null;
+var asMetiers = (v) => Array.isArray(v) ? METIERS_PAYES.filter((m) => v.includes(m)) : [];
+var asBilling = (v, staff) => v === "annuel" || v === "semestriel" ? v : staff && v === "pilote" ? "pilote" : null;
+async function tariffOf(orgId) {
+  const { data } = await admin.from("org_tarifs").select("tarif").eq("org_id", orgId).maybeSingle();
+  return data?.tarif ?? null;
 }
-async function checkout(req, body) {
-  const who = await caller(req);
-  if (who.role !== "admin") throw new HttpError(403, "Seul l\u2019administrateur du compte peut payer l\u2019abonnement.");
-  if (!providerReady()) throw new HttpError(503, "Le paiement en ligne n\u2019est pas encore activ\xE9. Envoyez une demande d\u2019activation, nous vous recontactons.");
-  const item = body.item === "vtc" ? "vtc" : "abonnement";
-  const billing = body.billing === "mensuel" ? "mensuel" : "annuel";
-  const { data: org } = await admin.from("organizations").select("id, name, country, currency, plan, paid_until, vtc_until, contract").eq("id", who.orgId).single();
-  if (org && org.currency && !["XOF", "XAF"].includes(org.currency)) {
-    throw new HttpError(400, "Dans votre pays, l\u2019abonnement se r\xE8gle avec votre conseiller Yoon Fleet. Envoyez une demande d\u2019activation.");
+async function quoteFor(org, body, staff) {
+  const billing = asBilling(body.billing, staff);
+  const vehicles = Math.floor(Number(body.vehicles));
+  const metiers = asMetiers(body.metiers);
+  const offre = body.offre === "entreprise" ? "entreprise" : "metiers";
+  const tariff = await tariffOf(org.id);
+  const now = /* @__PURE__ */ new Date();
+  if (body.kind === "ajout") {
+    return changeQuote({ vehicles, metiers }, {
+      paidUntil: org.paid_until,
+      billing: org.billing_cycle,
+      offre: org.offre,
+      vehicles: org.vehicle_quota,
+      metiers: asMetiers(org.metiers_payes),
+      tariff
+    }, now, VAT_RATE);
   }
-  let plan = body.plan;
-  let q;
-  if (item === "vtc") {
-    plan = org?.plan ?? "essentiel";
-    q = vtcQuote(billing, org?.vtc_until ?? null, /* @__PURE__ */ new Date(), VAT_RATE);
-  } else {
-    if (!PLAN_INFO[plan]) throw new HttpError(400, "Formule inconnue.");
-    const vehicles = Math.floor(Number(body.vehicles));
-    q = checkoutQuote({ plan, vehicles, billing }, { paidUntil: org?.paid_until ?? null, last: await lastPaid(who.orgId) }, /* @__PURE__ */ new Date(), VAT_RATE);
-    if (q.error) throw new HttpError(400, q.error);
+  if (!billing) throw new HttpError(400, "Choisissez une dur\xE9e de 6 ou 12 mois.");
+  const q = checkoutQuote({ offre, vehicles, metiers, billing }, { paidUntil: org.paid_until, tariff }, now, VAT_RATE, { staff });
+  if (staff && body.deductPilot === true && offre === "entreprise" && billing === "annuel") {
+    const { data: pilots } = await admin.from("subscription_payments").select("amount_ht, paid_at").eq("org_id", org.id).eq("status", "payee").eq("billing", "pilote").order("paid_at", { ascending: false }).limit(1);
+    const pilot = pilots?.[0];
+    if (pilot) {
+      const { count } = await admin.from("subscription_payments").select("id", { count: "exact", head: true }).eq("org_id", org.id).eq("status", "payee").eq("offre", "entreprise").eq("billing", "annuel").gt("paid_at", pilot.paid_at);
+      if (!count) {
+        const creditHt = Math.min(q.baseHt, pilot.amount_ht);
+        const amountHt = q.baseHt - creditHt;
+        const vat = Math.round(amountHt * q.vatRate / 100);
+        return { ...q, creditHt, amountHt, vat, amountTtc: amountHt + vat };
+      }
+    }
   }
+  return q;
+}
+async function createPayment(org, q, createdBy, payerEmail) {
   const { data: pay, error } = await admin.from("subscription_payments").insert({
-    org_id: who.orgId,
-    item,
-    plan,
+    org_id: org.id,
+    item: q.item,
+    plan: q.plan,
+    offre: q.offre,
+    metiers: q.metiers,
+    lines: q.lines,
     vehicles: q.vehicles,
-    billing,
+    billing: q.billing,
     base_ht: q.baseHt,
     credit_ht: q.creditHt,
     amount_ht: q.amountHt,
@@ -212,18 +338,71 @@ async function checkout(req, body) {
     amount_ttc: q.amountTtc,
     provider: PROVIDER,
     status: "en_attente",
-    created_by: who.email
+    created_by: createdBy
   }).select("*").single();
   if (error || !pay) throw new HttpError(500, "Impossible de pr\xE9parer le paiement.");
-  const label = item === "vtc" ? `Yoon Fleet ${VTC_MODULE.label}, ${billing === "annuel" ? "1 an" : "1 mois"}` : `Yoon Fleet ${PLAN_INFO[plan].label}, ${q.vehicles} v\xE9hicules, ${billing === "annuel" ? "1 an" : "1 mois"}`;
+  const what = q.offre === "entreprise" ? "Flotte d\u2019entreprise" : "Yoon Fleet";
+  const label = q.item === "ajout" ? `${what}, ajout jusqu\u2019au ${q.periodEnd.slice(0, 10)}, ${q.vehicles} v\xE9hicules` : `${what}, ${q.vehicles} v\xE9hicules, ${BILLING_LABEL[q.billing]}`;
   const back = `${APP_URL}/abonnement/retour?paiement=${pay.id}`;
   try {
-    const { ref, url } = PROVIDER === "bictorys" ? await bictorysCreate(pay.id, q.amountTtc, back, { name: org?.contract?.legalName || org?.name || "", email: who.email, phone: org?.contract?.phone ?? "", country: org?.country ?? "SN" }) : await paydunyaCreate(pay.id, q.amountTtc, back, `${label} \u2014 ${org?.name ?? ""}`, label, who.orgId);
+    const { ref, url } = PROVIDER === "bictorys" ? await bictorysCreate(pay.id, q.amountTtc, back, { name: org.contract?.legalName || org.name || "", email: payerEmail, phone: org.contract?.phone ?? "", country: org.country ?? "SN" }) : await paydunyaCreate(pay.id, q.amountTtc, back, `${label} \u2014 ${org.name ?? ""}`, label, org.id);
     await admin.from("subscription_payments").update({ provider_ref: ref }).eq("id", pay.id);
     return { paymentId: pay.id, url };
   } catch (e) {
     await admin.from("subscription_payments").update({ status: "echouee", raw: { error: String(e) } }).eq("id", pay.id);
     throw new HttpError(502, "Le service de paiement a refus\xE9 la demande. R\xE9essayez dans un instant.");
+  }
+}
+var ORG_COLS = "id, name, country, currency, plan, paid_until, billing_cycle, offre, metiers_payes, vehicle_quota, contract";
+async function checkout(req, body) {
+  const who = await caller(req);
+  if (who.role !== "admin") throw new HttpError(403, "Seul l\u2019administrateur du compte peut payer l\u2019abonnement.");
+  if (!providerReady()) throw new HttpError(503, "Le paiement en ligne n\u2019est pas encore activ\xE9. Envoyez une demande d\u2019activation, nous vous recontactons.");
+  if (body.item === "vtc") throw new HttpError(400, "Le module VTC est maintenant un m\xE9tier de l\u2019abonnement : ajoutez-le depuis la page Abonnement.");
+  const { data: org } = await admin.from("organizations").select(ORG_COLS).eq("id", who.orgId).single();
+  if (!org) throw new HttpError(404, "Entreprise introuvable.");
+  if (org.currency && !["XOF", "XAF"].includes(org.currency)) {
+    throw new HttpError(400, "Dans votre pays, l\u2019abonnement se r\xE8gle avec votre conseiller Yoon Fleet. Envoyez une demande d\u2019activation.");
+  }
+  const q = await quoteFor(org, body, false);
+  if (q.error) throw new HttpError(400, q.error);
+  return createPayment(org, q, who.email, who.email);
+}
+async function staffLink(req, body) {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: u } = await admin.auth.getUser(jwt);
+  if (!u.user) throw new HttpError(401, "Session expir\xE9e, reconnectez-vous.");
+  const { data: staff } = await admin.from("platform_staff").select("user_id").eq("user_id", u.user.id).maybeSingle();
+  if (!staff) throw new HttpError(403, "R\xE9serv\xE9 \xE0 l\u2019\xE9quipe Yoon Fleet.");
+  if (!providerReady()) throw new HttpError(503, "Le paiement en ligne n\u2019est pas configur\xE9.");
+  const { data: org } = await admin.from("organizations").select(ORG_COLS).eq("id", String(body.orgId ?? "")).maybeSingle();
+  if (!org) throw new HttpError(404, "Entreprise introuvable.");
+  if (org.currency && !["XOF", "XAF"].includes(org.currency)) throw new HttpError(400, "Paiement en ligne en FCFA seulement : activez le compte \xE0 r\xE9ception du paiement.");
+  const q = await quoteFor(org, { ...body, kind: "periode" }, true);
+  if (q.error) throw new HttpError(400, q.error);
+  const { data: adminMember } = await admin.from("memberships").select("email").eq("org_id", org.id).eq("role", "admin").limit(1).maybeSingle();
+  const out = await createPayment(org, q, u.user.email ?? "equipe", adminMember?.email ?? "");
+  await admin.from("platform_journal").insert({ by_email: u.user.email, org_id: org.id, action: "lien_paiement", details: { paymentId: out.paymentId, offre: q.offre, vehicules: q.vehicles, metiers: q.metiers, duree: q.billing, ttc: q.amountTtc } });
+  return { ...out, amountTtc: q.amountTtc, amountHt: q.amountHt };
+}
+async function sendConfirmation(p) {
+  const key = env("RESEND_API_KEY");
+  if (!key) return;
+  try {
+    const [{ data: org }, { data: admins }] = await Promise.all([
+      admin.from("organizations").select("name").eq("id", p.org_id).single(),
+      admin.from("memberships").select("email").eq("org_id", p.org_id).eq("role", "admin")
+    ]);
+    const to = (admins ?? []).map((m) => m.email).filter(Boolean);
+    if (!to.length) return;
+    const mail = paymentConfirmationEmail({ orgName: org?.name ?? "", payment: toApp(p), appUrl: APP_URL });
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env("BILLING_FROM") || BILLING_FROM, to, reply_to: "sales@yoonfleet.com", subject: mail.subject, html: mail.html, text: mail.text })
+    });
+  } catch (e) {
+    console.error("confirmation non envoy\xE9e", e);
   }
 }
 async function paydunyaCreate(payId, amount, back, description, label, orgId) {
@@ -256,23 +435,25 @@ async function paydunyaCheck(token) {
 var BX_COUNTRIES = ["SN", "CI", "BF", "ML", "TG", "BJ"];
 var PHONE_RULES = {
   // Longueur du numéro national après l'indicatif (plans publiés à l'UIT). Côte d'Ivoire et Bénin : le 0 initial se garde.
-  SN: { cc: '221', nsn: 9 }, CI: { cc: '225', nsn: 10 }, BF: { cc: '226', nsn: 8 },
-  ML: { cc: '223', nsn: 8 }, TG: { cc: '228', nsn: 8 }, BJ: { cc: '229', nsn: 10 },
+  SN: { cc: "221", nsn: 9 },
+  CI: { cc: "225", nsn: 10 },
+  BF: { cc: "226", nsn: 8 },
+  ML: { cc: "223", nsn: 8 },
+  TG: { cc: "228", nsn: 8 },
+  BJ: { cc: "229", nsn: 10 }
 };
-// Numéro au format +indicatif, selon le pays de l'entreprise. Jamais l'indicatif d'un autre pays :
-// pays sans règle ou numéro incohérent → rien, la page de paiement demandera le numéro.
 var e164 = (phone, country) => {
   const raw = phone.trim();
-  const d = raw.replace(/\D/g, '');
-  if (!d) return undefined;
-  if (raw.startsWith('+')) return `+${d}`;
-  if (d.startsWith('00')) return `+${d.slice(2)}`;
+  const d = raw.replace(/\D/g, "");
+  if (!d) return void 0;
+  if (raw.startsWith("+")) return `+${d}`;
+  if (d.startsWith("00")) return `+${d.slice(2)}`;
   const r = PHONE_RULES[country];
-  if (!r) return undefined;
+  if (!r) return void 0;
   if (d.length === r.nsn) return `+${r.cc}${d}`;
-  if (country === 'BJ' && d.length === 8) return `+22901${d}`;
+  if (country === "BJ" && d.length === 8) return `+22901${d}`;
   if (d.startsWith(r.cc) && d.length === r.cc.length + r.nsn) return `+${d}`;
-  return undefined;
+  return void 0;
 };
 async function bictorysCreate(payId, amount, back, c) {
   const country = BX_COUNTRIES.includes(c.country) ? c.country : "SN";
@@ -353,6 +534,7 @@ async function settle(payId, hint) {
     }
     const { data: done, error } = await admin.rpc("activate_subscription", { p_id: pay.id, p_raw: o.raw });
     if (error) throw new HttpError(500, "Paiement re\xE7u, mais l\u2019activation a \xE9chou\xE9. Contactez Yoon Fleet.");
+    if (done && done.offre) await sendConfirmation(done);
     return done;
   }
   if (o.state === "cancelled" || o.state === "failed") {
@@ -435,6 +617,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     if (body.action === "checkout") return json(await checkout(req, body), 200, origin);
     if (body.action === "confirm") return json(await confirm(req, body), 200, origin);
+    if (body.action === "staff_link") return json(await staffLink(req, body), 200, origin);
     return json({ error: "Action inconnue" }, 400, origin);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;

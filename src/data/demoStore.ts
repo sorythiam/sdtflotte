@@ -6,14 +6,15 @@ import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import { currencyForCountry, toCurrencyCode } from '../domain/currency';
 import { categoryPhotos } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
-import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName, Tables } from '../domain/types';
-import { addPeriod, checkoutQuote, SAAS_VAT_RATE, TRIAL_DAYS, vtcQuote, type BillingItem, type SubscriptionPayment } from '../domain/saas';
+import type { AuditEntry, Invitation, Member, Organization, Role, SubscriptionRequest, TableName, Tables } from '../domain/types';
+import { addPeriod, canTryMetier, changeQuote, checkoutQuote, SAAS_VAT_RATE, TRIAL_DAYS, type SubscriptionPayment } from '../domain/saas';
+import { OFFER, type CustomTariff, type MetierPaye } from '../domain/pricing';
 import { seed, seedExpenses, seedDrivers, seedIncidents, seedInvoices, seedPackages, seedPlans, seedPortals, seedSeasons, seedVtc, seedAbsences, seedFuelCards } from './seed';
 import { depositTarget, validateDeclaration, validatePortalForm, type DepositMethod, type PortalClient, type PortalInfo } from '../domain/portal';
 import { billingSettings as orgBilling, paidOn } from '../domain/billing';
 import { normalizeFlight } from '../domain/flight';
 import { invoicePrefix, nextInvoiceNumber, type Invoice } from '../domain/billing';
-import type { CurrencyStatus, NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store } from './store';
+import type { CheckoutInput, CurrencyStatus, NewRow, OrgPatch, Row, SessionInfo, SignupContact, StaffLinkInput, Store, SubscriptionActivation } from './store';
 import type { FollowStatus, SignupRow } from '../domain/platform';
 import {
   availableByCategory, SLUG_RE, validateBookingRequest,
@@ -34,6 +35,8 @@ interface DemoState {
   invitations?: Invitation[];
   subscriptionRequests?: SubscriptionRequest[];
   subscriptionPayments?: SubscriptionPayment[];
+  /** Tarifs par client posés dans la console (démo). */
+  tarifs?: Record<string, CustomTariff>;
   bookingRequests?: BookingRequest[];
   audit?: AuditEntry[];
   signups?: SignupRow[];
@@ -328,12 +331,13 @@ export class DemoStore implements Store {
     return structuredClone(this.state.feedback);
   }
 
-  async activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void> {
+  async activateSubscription(orgId: string, a: SubscriptionActivation): Promise<void> {
     if (!(await this.isPlatformStaff())) throw new Error('Réservé à l’équipe Yoon Fleet.');
     if (!(a.until > new Date().toISOString().slice(0, 10))) throw new Error('La date de fin doit être dans le futur.');
+    if (a.offre === 'entreprise' && a.cycle === 'semestriel') throw new Error('La flotte d’entreprise se souscrit pour 12 mois.');
     this.state.signups ??= seedSignups();
     this.state.signups = this.state.signups.map((r) => (r.orgId === orgId
-      ? { ...r, plan: a.plan, paidUntil: `${a.until}T23:59:00.000Z`, status: 'onboarde', note: a.note?.trim() || r.note, followupAt: new Date().toISOString() }
+      ? { ...r, plan: a.offre === 'entreprise' ? 'entreprise' : 'pro', paidUntil: `${a.until}T23:59:00.000Z`, status: 'onboarde', note: a.note?.trim() || r.note, followupAt: new Date().toISOString() }
       : r));
     this.save();
   }
@@ -797,19 +801,19 @@ export class DemoStore implements Store {
   }
 
   // ---------------------------------------------------------------- abonnement (simulé)
-  private lastPaid(): SubscriptionPayment | null {
-    return (this.state.subscriptionPayments ?? []).find((p) => p.status === 'payee' && (p.item ?? 'abonnement') === 'abonnement') ?? null;
-  }
-
-  async startCheckout(input: { plan: Plan; vehicles: number; billing: 'annuel' | 'mensuel'; item?: BillingItem }): Promise<{ paymentId: string; url: string }> {
+  async startCheckout(input: CheckoutInput): Promise<{ paymentId: string; url: string }> {
     if (this.state.session?.role !== 'admin') throw new Error('Seul l’administrateur peut payer l’abonnement.');
-    const item = input.item ?? 'abonnement';
-    const q = item === 'vtc'
-      ? vtcQuote(input.billing, this.state.org.vtcUntil, new Date(), SAAS_VAT_RATE)
-      : checkoutQuote(input, { paidUntil: this.state.org.paidUntil ?? null, last: this.lastPaid() }, new Date(), SAAS_VAT_RATE);
+    const org = this.state.org;
+    const now = new Date();
+    const q = input.kind === 'ajout'
+      ? changeQuote({ vehicles: input.vehicles, metiers: input.metiers }, {
+          paidUntil: org.paidUntil ?? null, billing: org.billingCycle, offre: org.offre, vehicles: org.vehicleQuota,
+          metiers: (org.metiersPayes ?? []) as MetierPaye[], tariff: org.tarif,
+        }, now, SAAS_VAT_RATE)
+      : checkoutQuote({ offre: input.offre, vehicles: input.vehicles, metiers: input.metiers, billing: input.billing ?? 'annuel' }, { paidUntil: org.paidUntil ?? null, tariff: org.tarif }, now, SAAS_VAT_RATE);
     if (q.error) throw new Error(q.error);
     const p: SubscriptionPayment = {
-      id: uid(), item, plan: item === 'vtc' ? this.state.org.plan : q.plan, vehicles: q.vehicles, billing: q.billing, baseHt: q.baseHt, creditHt: q.creditHt, amountHt: q.amountHt,
+      id: uid(), item: q.item, plan: q.plan, offre: q.offre, metiers: q.metiers, lines: q.lines, vehicles: q.vehicles, billing: q.billing, baseHt: q.baseHt, creditHt: q.creditHt, amountHt: q.amountHt,
       vatRate: q.vatRate, vat: q.vat, amountTtc: q.amountTtc, provider: 'simulation', status: 'en_attente', periodStart: null, periodEnd: null,
       invoiceNumber: null, paidAt: null, createdBy: this.state.session?.email ?? null, createdAt: new Date().toISOString(),
     };
@@ -830,13 +834,49 @@ export class DemoStore implements Store {
     const now = new Date();
     const year = now.getFullYear();
     const n = list.filter((x) => x.invoiceNumber?.startsWith(`YF-${year}-`)).length + 1;
-    const vtcUntil = this.state.org.vtcUntil;
-    const start = p.item === 'vtc' && vtcUntil && Date.parse(vtcUntil) > now.getTime() ? vtcUntil : now.toISOString();
-    const end = addPeriod(start, p.billing);
+    const org = this.state.org;
+    const covered = org.paidUntil && Date.parse(org.paidUntil) > now.getTime() ? org.paidUntil : null;
+    // Même règle que activate_subscription (migration 050).
+    const start = p.item === 'ajout' ? now.toISOString() : covered ?? now.toISOString();
+    const end = p.item === 'ajout' ? org.paidUntil! : addPeriod(start, p.billing);
     Object.assign(p, { status: 'payee', paidAt: now.toISOString(), periodStart: start, periodEnd: end, invoiceNumber: `YF-${year}-${String(n).padStart(4, '0')}` });
-    if (p.item === 'vtc') this.state.org.vtcUntil = end;
-    else Object.assign(this.state.org, { plan: p.plan, vehicleQuota: p.vehicles, paidUntil: end, billingCycle: p.billing, trialEndsAt: null });
+    const mets = p.metiers ?? [];
+    const later = (cur: string | null | undefined) => (cur && Date.parse(cur) > Date.parse(end) ? cur : end);
+    Object.assign(org, {
+      plan: p.plan, vehicleQuota: p.vehicles, offre: p.offre, metiersPayes: mets, paidUntil: end, billingCycle: p.item === 'ajout' ? org.billingCycle : p.billing, trialEndsAt: null,
+      vtcUntil: mets.includes('vtc') ? later(org.vtcUntil) : org.vtcUntil ?? null,
+      tourismeUntil: mets.includes('tourisme') ? later(org.tourismeUntil) : org.tourismeUntil ?? null,
+    });
     this.save();
+  }
+
+  async startMetierTrial(m: MetierPaye): Promise<string> {
+    if (this.state.session?.role !== 'admin') throw new Error('Réservé à l’administrateur du compte.');
+    const org = this.state.org;
+    if (!canTryMetier(org, m, new Date())) throw new Error('Ce métier ne peut pas s’essayer.');
+    const end = new Date(Date.now() + OFFER.metierTrialDays * 86400000).toISOString();
+    org.metierTrials = { ...(org.metierTrials ?? {}), [m]: end };
+    this.save();
+    return end;
+  }
+
+  async staffPaymentLink(input: StaffLinkInput): Promise<{ paymentId: string; url: string; amountTtc: number; amountHt: number }> {
+    if (!(await this.isPlatformStaff())) throw new Error('Réservé à l’équipe Yoon Fleet.');
+    const q = checkoutQuote({ offre: input.offre, vehicles: input.vehicles, metiers: input.metiers, billing: input.billing }, { paidUntil: null, tariff: this.state.tarifs?.[input.orgId] ?? null }, new Date(), SAAS_VAT_RATE, { staff: true });
+    if (q.error) throw new Error(q.error);
+    return { paymentId: uid(), url: `https://pay.test.bictorys.com/demo/${uid()}`, amountTtc: q.amountTtc, amountHt: q.amountHt };
+  }
+
+  async setOrgTarif(orgId: string, tarif: CustomTariff | null): Promise<void> {
+    if (!(await this.isPlatformStaff())) throw new Error('Réservé au compte équipe contact@yoonfleet.com.');
+    this.state.tarifs = { ...(this.state.tarifs ?? {}) };
+    if (tarif) this.state.tarifs[orgId] = tarif;
+    else delete this.state.tarifs[orgId];
+    this.save();
+  }
+
+  async getOrgTarif(orgId: string): Promise<CustomTariff | null> {
+    return this.state.tarifs?.[orgId] ?? null;
   }
 
   async confirmPayment(paymentId: string): Promise<SubscriptionPayment> {

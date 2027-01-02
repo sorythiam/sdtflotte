@@ -7,9 +7,10 @@ import { currencyForCountry, setCurrency, toCurrencyCode } from '../domain/curre
 import { storagePath } from '../domain/photos';
 import { defaultDailyDigest } from '../domain/alerts';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName } from '../domain/types';
-import type { BillingItem, SubscriptionPayment } from '../domain/saas';
-import type { NewRow, OrgPatch, Row, SessionInfo, SignupContact, Store, CurrencyStatus } from './store';
+import type { AuditEntry, Invitation, Member, Organization, Role, SubscriptionRequest, TableName } from '../domain/types';
+import type { SubscriptionPayment } from '../domain/saas';
+import type { CustomTariff, MetierPaye } from '../domain/pricing';
+import type { CheckoutInput, NewRow, OrgPatch, Row, SessionInfo, SignupContact, StaffLinkInput, Store, SubscriptionActivation, CurrencyStatus } from './store';
 import type { FollowStatus, SignupRow } from '../domain/platform';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { DepositMethod, PortalClient, PortalInfo } from '../domain/portal';
@@ -138,6 +139,11 @@ export class SupabaseStore implements Store {
       paidUntil: (o.paid_until as string) ?? null,
       billingCycle: (o.billing_cycle as Organization['billingCycle']) ?? null,
       vtcUntil: (o.vtc_until as string) ?? null,
+      tourismeUntil: (o.tourisme_until as string) ?? null,
+      offre: (o.offre as Organization['offre']) ?? null,
+      metiersPayes: Array.isArray(o.metiers_payes) ? (o.metiers_payes as string[]) : [],
+      metierTrials: (o.metier_trials as Organization['metierTrials']) ?? null,
+      tarif: await this.sb.rpc('my_tarif').then((r) => (r.error ? null : ((r.data as Organization['tarif']) ?? null)), () => null),
       contract: (o.contract as Organization['contract']) ?? null,
       billing: (o.billing as Organization['billing']) ?? null,
       bookingSlug: (o.booking_slug as string) ?? null,
@@ -528,9 +534,32 @@ export class SupabaseStore implements Store {
     return ((data ?? []) as Record<string, unknown>[]).map((r) => rowToApp<FeedbackRow>(r));
   }
 
-  async activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void> {
-    const { error } = await this.sb.rpc('platform_activate', { p_org: orgId, p_plan: a.plan, p_vehicles: a.vehicles, p_cycle: a.cycle, p_until: a.until, p_note: a.note });
+  async activateSubscription(orgId: string, a: SubscriptionActivation): Promise<void> {
+    const { error } = await this.sb.rpc('platform_activate_offre', {
+      p_org: orgId, p_offre: a.offre, p_vehicles: a.vehicles, p_metiers: a.metiers, p_cycle: a.cycle, p_until: a.until, p_note: a.note,
+    });
     if (error) throw friendly(error);
+  }
+
+  async staffPaymentLink(input: StaffLinkInput): Promise<{ paymentId: string; url: string; amountTtc: number; amountHt: number }> {
+    return this.billing({ action: 'staff_link', ...input });
+  }
+
+  async setOrgTarif(orgId: string, tarif: CustomTariff | null): Promise<void> {
+    const { error } = await this.sb.rpc('platform_set_tarif', { p_org: orgId, p_tarif: tarif ?? {} });
+    if (error) throw friendly(error);
+  }
+
+  async getOrgTarif(orgId: string): Promise<CustomTariff | null> {
+    const { data, error } = await this.sb.from('org_tarifs').select('tarif').eq('org_id', orgId).maybeSingle();
+    if (error) throw friendly(error);
+    return (data?.tarif as CustomTariff) ?? null;
+  }
+
+  async startMetierTrial(m: MetierPaye): Promise<string> {
+    const { data, error } = await this.sb.rpc('start_metier_trial', { p_metier: m });
+    if (error) throw friendly(error);
+    return data as string;
   }
 
   async listAudit(limit = 200): Promise<AuditEntry[]> {
@@ -615,7 +644,10 @@ export class SupabaseStore implements Store {
     if (!this.orgId) throw new Error('Session expirée, reconnectez-vous.');
     const { data, error } = await this.sb
       .from('subscription_requests')
-      .insert({ org_id: this.orgId, plan: req.plan, vehicles: req.vehicles, billing: req.billing, amount: req.amount, contact_phone: req.contactPhone })
+      .insert({
+        org_id: this.orgId, plan: req.plan, vehicles: req.vehicles, billing: req.billing, amount: req.amount, contact_phone: req.contactPhone,
+        offre: req.offre ?? 'metiers', metiers: req.metiers ?? [], kind: req.kind ?? 'activation',
+      })
       .select('*')
       .single();
     if (error) throw friendly(error);
@@ -640,7 +672,7 @@ export class SupabaseStore implements Store {
     return data as T;
   }
 
-  async startCheckout(input: { plan: Plan; vehicles: number; billing: 'annuel' | 'mensuel'; item?: BillingItem }): Promise<{ paymentId: string; url: string }> {
+  async startCheckout(input: CheckoutInput): Promise<{ paymentId: string; url: string }> {
     return this.billing({ action: 'checkout', ...input, origin: window.location.origin });
   }
 

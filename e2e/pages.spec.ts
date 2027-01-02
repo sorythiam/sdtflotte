@@ -251,7 +251,7 @@ test('un loueur guinéen : devise déduite du pays, abonnement en GNF, réglé a
   await page.getByRole('button', { name: 'Plus tard, voir mon espace' }).click();
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.goto('/abonnement');
-  await expect(page.getByText(/360.000.GNF HT \/ véhicule \/ an/)).toBeVisible();
+  await expect(page.getByText(/55.000.GNF HT par véhicule et par mois/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Envoyer une demande d’activation' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Payer/ })).toHaveCount(0);
   await expect(page.getByText(/FCFA/)).toHaveCount(0);
@@ -274,8 +274,12 @@ test('console : l’équipe active un abonnement payé au conseiller', async ({ 
   await page.getByRole('menuitem', { name: 'Console Yoon Fleet' }).click();
   const row = page.locator('table.data tbody tr', { hasText: 'Conakry Auto Services' });
   await expect(row).toContainText('GN · GNF');
-  await row.getByRole('button', { name: 'Activer' }).click();
+  await row.getByRole('button', { name: 'Abonnement' }).click();
   const m = page.locator('.modal');
+  // Jamais de durée d'un mois ; tarif par client réservé au compte contact@yoonfleet.com.
+  await expect(m.getByLabel('Durée').locator('option')).toHaveText(['12 mois', '6 mois']);
+  await expect(m.getByRole('button', { name: 'Tarif du client' })).toHaveCount(0);
+  await m.getByRole('button', { name: 'Paiement reçu' }).click();
   await m.getByLabel('Paiement reçu').fill('1 800 000 GNF par Orange Money, réf. OM123');
   await m.getByRole('button', { name: 'Activer' }).click();
   await expect(page.getByText('Abonnement activé')).toBeVisible();

@@ -1,8 +1,9 @@
-// Abonnement Yoon Fleet en libre-service : état du compte, montant à payer (avec avoir
-// au prorata du temps restant) et période couverte. Le même code tourne dans le navigateur
-// (affichage) et dans la fonction serveur qui crée le paiement (montant qui fait foi).
+// Abonnement Yoon Fleet en libre-service : état du compte, métiers actifs, montant à payer
+// et période couverte. Le même code tourne dans le navigateur (affichage) et dans la
+// fonction serveur qui crée le paiement (montant qui fait foi).
 
-import { PLAN_INFO, priceFor, type Billing } from './pricing';
+import { BILLING_LABEL, BILLING_MONTHS, LEGACY_PLAN_LABEL, METIER_PAYE_LABEL, OFFER, offerQuote, tariffActive, type Billing, type CustomTariff, type MetierPaye, type Offre, type OfferLine, type PayBilling } from './pricing';
+import { CURRENCIES, saasPrice, type CurrencyCode } from './currency';
 import type { Organization, Plan } from './types';
 
 const DAY = 86400000;
@@ -12,8 +13,14 @@ export const GRACE_DAYS = 7;
 /** Essai gratuit : durée et nombre de véhicules (la base applique les mêmes valeurs, migration 035). */
 export const TRIAL_DAYS = 20;
 export const TRIAL_VEHICLES = 5;
-/** Rappel de renouvellement : annuel 30 jours avant, mensuel 5 jours avant. */
-export const NOTICE_DAYS: Record<Billing, number> = { annuel: 30, mensuel: 5 };
+/** Bandeau de renouvellement dans l'application, quelle que soit la durée payée. */
+export const RENEWAL_BANNER_DAYS = 15;
+/** Rappels de renouvellement par e-mail, en jours avant l'échéance. */
+export const RENEWAL_REMINDER_DAYS = [30, 15, 3];
+/** Adresse d'envoi des rappels de renouvellement et des confirmations de paiement. */
+export const BILLING_FROM = 'Yoon Fleet <sales@yoonfleet.com>';
+/** Compte équipe seul autorisé à poser un tarif par client. */
+export const TEAM_EMAIL = 'contact@yoonfleet.com';
 /** TVA sur l'abonnement : taux normal du pays de la société éditrice. */
 export const SAAS_VAT_RATE = 18;
 /** Montant minimum d'un paiement en ligne (FCFA). */
@@ -28,48 +35,69 @@ export interface SubStatus {
   graceEnds: string | null;
 }
 
-// ---------------------------------------------------------------- modules en option
+type OrgBilling = Pick<Organization, 'trialEndsAt' | 'paidUntil' | 'billingCycle'> &
+  Partial<Pick<Organization, 'vtcUntil' | 'tourismeUntil' | 'offre' | 'metierTrials'>>;
 
-export type BillingItem = 'abonnement' | 'vtc';
+// ---------------------------------------------------------------- métiers
 
-/** Module Chauffeurs VTC : prix fixe, quel que soit le nombre de véhicules. */
-export const VTC_MODULE = { label: 'Module Chauffeurs VTC', monthlyHt: 25000, yearlyHt: 25000 * 12 };
-
-/** Le module VTC est-il utilisable ? Inclus pendant l'essai gratuit et pendant un accès offert. */
-export function vtcModuleActive(org: Pick<Organization, 'trialEndsAt' | 'paidUntil' | 'billingCycle' | 'vtcUntil'>, now: Date, demo = false): boolean {
+/**
+ * Un métier payant est-il utilisable ? Oui pendant l'essai et un accès offert, s'il est payé
+ * (même échéance que l'abonnement) ou pendant son essai de 7 jours. Un abonnement d'avant
+ * janvier 2027 garde ses anciennes règles jusqu'à son échéance : excursions comprises, VTC en option.
+ */
+export function metierActive(org: OrgBilling, m: MetierPaye, now: Date, demo = false): boolean {
   if (demo) return true;
-  if (org.vtcUntil && Date.parse(org.vtcUntil) > now.getTime()) return true;
+  const until = m === 'vtc' ? org.vtcUntil : org.tourismeUntil;
+  if (until && Date.parse(until) > now.getTime()) return true;
+  const trial = org.metierTrials?.[m];
+  if (trial && Date.parse(trial) > now.getTime()) return true;
   const s = subscriptionStatus(org, now);
-  return s.state === 'essai' || s.state === 'offert' || (s.state !== 'bloque' && !!org.paidUntil && !org.billingCycle);
+  if (s.state === 'essai' || s.state === 'offert') return true;
+  if (s.state === 'bloque' || !org.paidUntil) return false;
+  if (!org.offre) return m === 'tourisme' || !org.billingCycle; // ancienne grille
+  return false;
 }
 
-/** Achat ou renouvellement du module : la nouvelle période s'ajoute à celle en cours, sans prorata. */
-export function vtcQuote(billing: Billing, vtcUntil: string | null | undefined, now: Date, vatRate = 0): CheckoutQuote {
-  const baseHt = billing === 'annuel' ? VTC_MODULE.yearlyHt : VTC_MODULE.monthlyHt;
-  const start = vtcUntil && Date.parse(vtcUntil) > now.getTime() ? new Date(vtcUntil).toISOString() : now.toISOString();
-  const vat = Math.round((baseHt * vatRate) / 100);
-  return {
-    plan: 'essentiel', billing, vehicles: 1, baseHt, creditHt: 0, amountHt: baseHt, vatRate, vat, amountTtc: baseHt + vat,
-    periodStart: start, periodEnd: addPeriod(start, billing), error: null,
-  };
+/** Module Chauffeurs VTC utilisable (raccourci historique). */
+export function vtcModuleActive(org: OrgBilling, now: Date, demo = false): boolean {
+  return metierActive(org, 'vtc', now, demo);
 }
 
+/** Un nouveau métier peut-il s'essayer 7 jours ? Seulement sur un compte payant, une seule fois, s'il n'est pas déjà actif. */
+export function canTryMetier(org: OrgBilling, m: MetierPaye, now: Date): boolean {
+  const s = subscriptionStatus(org, now);
+  if (!org.paidUntil || !['actif', 'a_renouveler', 'grace'].includes(s.state)) return false;
+  if (org.metierTrials?.[m]) return false;
+  return !metierActive(org, m, now);
+}
+
+/** Métiers payés à reprendre au renouvellement : ceux de l'abonnement, plus ceux qui sont actifs. */
+export function metiersPayes(org: OrgBilling & Partial<Pick<Organization, 'metiersPayes'>>): MetierPaye[] {
+  return (org.metiersPayes ?? []).filter((m): m is MetierPaye => m === 'vtc' || m === 'tourisme');
+}
+
+// ---------------------------------------------------------------- paiements
+
+export type BillingItem = 'abonnement' | 'ajout' | 'vtc';
 export type SubPaymentStatus = 'en_attente' | 'payee' | 'echouee' | 'annulee';
 
 /** Paiement d'abonnement par le loueur à Yoon Fleet. */
 export interface SubscriptionPayment {
   id: string;
-  item?: BillingItem; // abonnement (défaut) ou module VTC
+  item?: BillingItem; // abonnement (défaut), ajout en cours de période, ou ancien module VTC
   plan: Plan;
-  vehicles: number; // véhicules facturés (minimum de la formule compris)
+  offre?: Offre | null; // null : paiement d'avant janvier 2027
+  metiers?: MetierPaye[];
+  lines?: OfferLine[] | null; // détail facturé : véhicules, métiers, prix unitaires
+  vehicles: number; // véhicules facturés (minimum compris)
   billing: Billing;
   baseHt: number; // prix de la période, avant avoir
-  creditHt: number; // avoir sur la période en cours
+  creditHt: number; // avoir (ajout en cours de période : configuration actuelle au prorata)
   amountHt: number;
   vatRate: number;
   vat: number;
   amountTtc: number;
-  provider: string; // paydunya, simulation
+  provider: string; // bictorys, paydunya, simulation, manuel
   status: SubPaymentStatus;
   periodStart: string | null; // fixée au paiement
   periodEnd: string | null;
@@ -89,25 +117,36 @@ export function subscriptionStatus(org: Pick<Organization, 'trialEndsAt' | 'paid
   let state: SubState;
   if (ms >= 0) {
     if (!org.paidUntil) state = 'essai';
-    else state = daysLeft <= NOTICE_DAYS[org.billingCycle ?? 'annuel'] ? 'a_renouveler' : 'actif';
+    else state = daysLeft <= (org.billingCycle === 'mensuel' ? 5 : RENEWAL_BANNER_DAYS) ? 'a_renouveler' : 'actif';
   } else state = now.getTime() < Date.parse(graceEnds) ? 'grace' : 'bloque';
   return { state, until: end, daysLeft, graceEnds };
 }
 
-/** Ajoute une période (1 an ou 1 mois) à une date, en restant sur le même jour du mois quand il existe. */
-export function addPeriod(fromIso: string, billing: Billing): string {
+/** Ajoute des mois à une date en restant sur le même jour du mois ; sinon le dernier jour du mois. */
+export function addMonths(fromIso: string, months: number): string {
   const d = new Date(fromIso);
   const day = d.getUTCDate();
-  if (billing === 'annuel') d.setUTCFullYear(d.getUTCFullYear() + 1);
-  else d.setUTCMonth(d.getUTCMonth() + 1);
-  if (d.getUTCDate() !== day) d.setUTCDate(0); // 31 janvier + 1 mois = 28 ou 29 février
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
   return d.toISOString();
 }
 
+/** Ajoute une période payée (12, 6, 3 ou 1 mois) à une date. */
+export function addPeriod(fromIso: string, billing: Billing): string {
+  return addMonths(fromIso, BILLING_MONTHS[billing]);
+}
+
 export interface CheckoutQuote {
-  plan: Plan;
+  item: 'abonnement' | 'ajout';
+  offre: Offre;
+  plan: Plan; // valeur technique enregistrée (droits, quotas) ; jamais affichée
   billing: Billing;
   vehicles: number; // facturés
+  metiers: MetierPaye[];
+  lines: OfferLine[];
+  perMonthHt: number;
   baseHt: number;
   creditHt: number;
   amountHt: number;
@@ -119,52 +158,104 @@ export interface CheckoutQuote {
   error: string | null; // raison pour laquelle on ne peut pas payer
 }
 
+/** Formule technique enregistrée pour une offre (utilisateurs illimités). */
+export const planForOffre = (o: Offre): Plan => (o === 'entreprise' ? 'entreprise' : 'pro');
+
+const vatOf = (ht: number, rate: number) => Math.round((ht * rate) / 100);
+
+export interface PeriodInput {
+  offre?: Offre;
+  vehicles: number;
+  metiers: MetierPaye[];
+  billing: Billing;
+}
+
 /**
- * Montant à payer pour une formule. La nouvelle période commence le jour du paiement ;
- * le temps déjà payé et non consommé est déduit (avoir au prorata). Ainsi un renouvellement
- * anticipé, un passage à Pro ou l'ajout de véhicules ne font jamais payer deux fois.
+ * Paiement d'une période de 6 ou 12 mois (premier paiement ou renouvellement). Elle commence
+ * à l'échéance en cours si le compte est encore couvert, sinon le jour du paiement :
+ * on ne paie jamais deux fois le même temps.
  */
 export function checkoutQuote(
-  input: { plan: Plan; vehicles: number; billing: Billing },
-  current: { paidUntil: string | null; last: Pick<SubscriptionPayment, 'amountHt' | 'creditHt' | 'periodStart' | 'periodEnd'> | null },
+  input: PeriodInput,
+  current: { paidUntil: string | null; tariff?: CustomTariff | null },
+  now: Date,
+  vatRate = 0,
+  opts: { staff?: boolean } = {},
+): CheckoutQuote {
+  const offre = input.offre ?? 'metiers';
+  const q = offerQuote({ offre, vehicles: input.vehicles, metiers: input.metiers, billing: input.billing, tariff: current.tariff, now });
+  const start = current.paidUntil && Date.parse(current.paidUntil) > now.getTime() ? new Date(current.paidUntil).toISOString() : now.toISOString();
+  let error: string | null = null;
+  if (input.billing === 'mensuel') error = 'Le paiement au mois n’existe plus : choisissez 6 ou 12 mois.';
+  else if (!opts.staff && input.billing === 'pilote') error = 'Le pilote se met en place avec l’équipe Yoon Fleet.';
+  else if (offre === 'entreprise' && input.billing === 'semestriel') error = 'La flotte d’entreprise se souscrit pour 12 mois.';
+  else if (offre === 'entreprise' && !opts.staff) error = 'La flotte d’entreprise se souscrit sur devis : demandez-le, l’équipe vous envoie le lien de paiement.';
+  else if (!(input.vehicles >= 1)) error = 'Indiquez votre nombre de véhicules.';
+  else if (q.onQuote) error = 'Au-delà de 100 véhicules, l’abonnement se fait sur devis : écrivez-nous et un conseiller vous fait une offre.';
+  const vat = vatOf(q.totalHt, vatRate);
+  return {
+    item: 'abonnement', offre, plan: planForOffre(offre), billing: input.billing, vehicles: q.billedVehicles, metiers: q.metiers, lines: q.lines,
+    perMonthHt: q.perMonthHt, baseHt: q.totalHt, creditHt: 0, amountHt: q.totalHt, vatRate, vat, amountTtc: q.totalHt + vat,
+    periodStart: start, periodEnd: addPeriod(start, input.billing), error,
+  };
+}
+
+/**
+ * Véhicules ou métier ajoutés en cours de période : la nouvelle configuration au prorata des
+ * jours restants, moins la configuration actuelle au prorata (avoir). L'échéance ne bouge pas.
+ * Une baisse attend le renouvellement, sans remboursement.
+ */
+export function changeQuote(
+  input: { vehicles: number; metiers: MetierPaye[] },
+  current: { paidUntil: string | null; billing: Billing | null | undefined; offre: Offre | null | undefined; vehicles: number; metiers: MetierPaye[]; tariff?: CustomTariff | null },
   now: Date,
   vatRate = 0,
 ): CheckoutQuote {
-  const q = priceFor(input.plan, input.vehicles, input.billing);
-  const baseHt = input.billing === 'annuel' ? q.yearly : q.perMonth;
-  let creditHt = 0;
-  const last = current.last;
-  if (current.paidUntil && last?.periodStart && last.periodEnd && Date.parse(current.paidUntil) > now.getTime()) {
-    const span = Date.parse(last.periodEnd) - Date.parse(last.periodStart);
-    const left = Math.min(span, Date.parse(current.paidUntil) - now.getTime());
-    // Valeur payée de la période en cours (avoir compris), au prorata du temps restant.
-    const paidValue = last.amountHt + last.creditHt;
-    if (span > 0 && left > 0) creditHt = Math.round((paidValue * left) / span / 100) * 100;
-  }
-  creditHt = Math.min(creditHt, baseHt);
+  const billing: Billing = current.billing && current.billing !== 'mensuel' ? current.billing : 'annuel';
+  const offre: Offre = current.offre ?? 'metiers';
+  const end = current.paidUntil ?? now.toISOString();
+  const span = Date.parse(end) - Date.parse(addMonths(end, -BILLING_MONTHS[billing]));
+  const left = Math.max(0, Date.parse(end) - now.getTime());
+  const ratio = span > 0 ? Math.min(1, left / span) : 0;
+  const next = offerQuote({ offre, vehicles: input.vehicles, metiers: input.metiers, billing, tariff: current.tariff, now });
+  const prev = offerQuote({ offre, vehicles: current.vehicles, metiers: current.metiers, billing, tariff: current.tariff, now });
+  const round100 = (x: number) => Math.round(x / 100) * 100;
+  const baseHt = round100(next.totalHt * ratio);
+  const creditHt = Math.min(baseHt, round100(prev.totalHt * ratio));
   const amountHt = baseHt - creditHt;
-  const vat = Math.round((amountHt * vatRate) / 100);
-  const start = now.toISOString();
+  const lines = next.lines.map((l) => ({ ...l, totalHt: round100(l.totalHt * ratio) }));
   let error: string | null = null;
-  if (q.onQuote) error = 'Au-delà de 100 véhicules, l’abonnement se fait sur devis : écrivez-nous et un conseiller vous fait une offre.';
-  else if (!(input.vehicles >= 1)) error = 'Indiquez votre nombre de véhicules.';
-  else if (amountHt + vat < MIN_PAYMENT)
-    error = 'Votre abonnement en cours couvre déjà cette formule. Choisissez plus de véhicules ou une formule supérieure, ou renouvelez à l’échéance.';
+  if (!current.paidUntil || left <= 0) error = 'Aucune période payée en cours : choisissez une durée de 6 ou 12 mois.';
+  else if (!current.offre) error = 'Votre abonnement actuel suit l’ancienne grille : les changements se font à son renouvellement.';
+  else if (next.onQuote) error = 'Au-delà de 100 véhicules, l’abonnement se fait sur devis : écrivez-nous.';
+  else if (input.vehicles < current.vehicles || current.metiers.some((m) => !input.metiers.includes(m)))
+    error = 'Une baisse du nombre de véhicules ou l’arrêt d’un métier est pris en compte au renouvellement, sans remboursement.';
+  else if (amountHt + vatOf(amountHt, vatRate) < MIN_PAYMENT) error = 'Rien à payer : ajoutez des véhicules ou un métier.';
+  const vat = vatOf(amountHt, vatRate);
   return {
-    plan: input.plan,
-    billing: input.billing,
-    vehicles: q.billedVehicles,
-    baseHt,
-    creditHt,
-    amountHt,
-    vatRate,
-    vat,
-    amountTtc: amountHt + vat,
-    periodStart: start,
-    periodEnd: addPeriod(start, input.billing),
-    error,
+    item: 'ajout', offre, plan: planForOffre(offre), billing, vehicles: next.billedVehicles, metiers: next.metiers, lines,
+    perMonthHt: next.perMonthHt, baseHt, creditHt, amountHt, vatRate, vat, amountTtc: amountHt + vat,
+    periodStart: now.toISOString(), periodEnd: end, error,
   };
 }
+
+/** Montants d'un devis dans la devise du compte (GNF, MRU), TVA recalculée pour rester juste. */
+export function quoteInCurrency<T extends { baseHt: number; creditHt: number; amountHt: number; vatRate: number; vat: number; amountTtc: number }>(q: T, code: CurrencyCode): T {
+  if (CURRENCIES[code].saasRate === 1) return q;
+  const baseHt = saasPrice(q.baseHt, code);
+  const creditHt = q.creditHt > 0 ? Math.min(baseHt, saasPrice(q.creditHt, code)) : 0;
+  const amountHt = baseHt - creditHt;
+  const vat = vatOf(amountHt, q.vatRate);
+  return { ...q, baseHt, creditHt, amountHt, vat, amountTtc: amountHt + vat };
+}
+
+/** Tarif du client encore valable, pour l'affichage. */
+export function activeTariff(org: Partial<Pick<Organization, 'tarif'>>, now: Date): CustomTariff | null {
+  return tariffActive(org.tarif, now) ? org.tarif! : null;
+}
+
+export type { PayBilling };
+export { OFFER };
 
 export const subStateLabel: Record<SubState, [string, string]> = {
   essai: ['Essai gratuit', ''],
@@ -195,6 +286,19 @@ export const SAAS_ISSUER = {
   email: 'contact@yoonfleet.com',
 };
 
-export function planLabel(p: Plan): string {
-  return PLAN_INFO[p].label;
+/** Nom de l'offre du compte, pour l'affichage (jamais Essentiel, Pro ou Entreprise, sauf ancien abonnement en cours). */
+export function offerName(org: Pick<Organization, 'plan' | 'paidUntil' | 'trialEndsAt'> & Partial<Pick<Organization, 'offre' | 'fleetMode'>>): string {
+  if (org.offre === 'entreprise') return 'Flotte d’entreprise';
+  if (org.offre) return 'Yoon Fleet';
+  if (org.paidUntil) return `Ancienne formule ${LEGACY_PLAN_LABEL[org.plan]}`;
+  if (org.trialEndsAt) return 'Essai gratuit';
+  return org.fleetMode === 'interne' ? 'Flotte d’entreprise' : 'Yoon Fleet';
+}
+
+/** Désignation d'un paiement dans l'historique et sur la facture. */
+export function paymentLabel(p: Pick<SubscriptionPayment, 'item' | 'offre' | 'plan' | 'vehicles' | 'metiers' | 'billing'>): string {
+  if (p.item === 'vtc') return 'Module Chauffeurs VTC (ancienne offre)';
+  const what = p.offre === 'entreprise' ? 'Flotte d’entreprise' : p.offre ? 'Yoon Fleet' : `Yoon Fleet, ancienne formule ${LEGACY_PLAN_LABEL[p.plan]}`;
+  const mets = (p.metiers ?? []).map((m) => METIER_PAYE_LABEL[m]).join(', ');
+  return `${p.item === 'ajout' ? 'Ajout en cours de période · ' : ''}${what} · ${p.vehicles} véhicules${mets ? ` · ${mets}` : ''} · ${BILLING_LABEL[p.billing]}`;
 }

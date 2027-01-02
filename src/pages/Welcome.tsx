@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TRIAL_DAYS, VTC_MODULE } from '../domain/saas';
+import { TRIAL_DAYS } from '../domain/saas';
 import { clearNewSpace } from '../lib/newSpace';
 import { ACTIVITY_SENTENCE, AuthShell } from '../components/AuthShell';
 import { useData } from '../state/DataContext';
@@ -43,7 +43,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     <AuthShell title="Votre espace est prêt" sentence={org.activite ? ACTIVITY_SENTENCE[org.activite] : undefined}>
         <p style={{ margin: 0 }}>
           <strong>{org.name}</strong> : essai gratuit de {TRIAL_DAYS} jours{until ? `, jusqu’au ${until}` : ''}.
-          {org.activite === 'vtc' && ` ${VTC_MODULE.label} compris pendant l’essai.`}
+          {org.activite === 'vtc' && ' Le métier Chauffeurs VTC est compris pendant l’essai.'}
         </p>
         <form className="stack" onSubmit={addVehicle}>
           <h2 style={{ fontSize: 17, margin: 0 }}>Ajoutez votre premier véhicule</h2>

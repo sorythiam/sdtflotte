@@ -1,12 +1,15 @@
 // Fonction « billing » : abonnement Yoon Fleet en libre-service.
-//   checkout : calcule le montant (côté serveur, il fait foi), crée le paiement et la page PayDunya
-//   confirm  : revérifie un paiement auprès de PayDunya et active la formule s'il est payé
+//   checkout   : calcule le montant (côté serveur, il fait foi), crée le paiement et la page de paiement
+//                6 ou 12 mois (période), ou ajout en cours de période au prorata ; jamais un mois
+//   staff_link : lien de paiement préparé par l'équipe (console) pour un client : 6 ou 12 mois, devis entreprise, pilote
+//   confirm    : revérifie un paiement auprès du prestataire et active l'abonnement s'il est payé
 //   webhook  : notification (IPN) de PayDunya, revérifiée de la même façon
 // Rien n'est jamais validé sur la seule parole du navigateur ou de la notification :
 // c'est l'appel « confirm » de PayDunya, avec nos clés, qui fait foi.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { checkoutQuote, SAAS_VAT_RATE, VTC_MODULE, vtcQuote, type SubscriptionPayment } from '../../../src/domain/saas';
-import { PLAN_INFO } from '../../../src/domain/pricing';
+import { BILLING_FROM, changeQuote, checkoutQuote, SAAS_VAT_RATE, type CheckoutQuote, type SubscriptionPayment } from '../../../src/domain/saas';
+import { BILLING_LABEL, METIERS_PAYES, type Billing, type CustomTariff, type MetierPaye, type Offre } from '../../../src/domain/pricing';
+import { paymentConfirmationEmail } from '../../../src/domain/billingEmails';
 import type { Plan } from '../../../src/domain/types';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Response | Promise<Response>): void };
@@ -60,7 +63,8 @@ class HttpError extends Error {
 }
 
 const toApp = (r: Record<string, unknown>): SubscriptionPayment => ({
-  id: r.id as string, plan: r.plan as Plan, vehicles: r.vehicles as number, billing: r.billing as 'annuel' | 'mensuel',
+  id: r.id as string, plan: r.plan as Plan, vehicles: r.vehicles as number, billing: r.billing as Billing,
+  item: r.item as SubscriptionPayment['item'], offre: (r.offre as Offre) ?? null, metiers: (r.metiers as MetierPaye[]) ?? [], lines: (r.lines as SubscriptionPayment['lines']) ?? null,
   baseHt: r.base_ht as number, creditHt: r.credit_ht as number, amountHt: r.amount_ht as number, vatRate: Number(r.vat_rate),
   vat: r.vat as number, amountTtc: r.amount_ttc as number, provider: r.provider as string, status: r.status as SubscriptionPayment['status'],
   periodStart: (r.period_start as string) ?? null, periodEnd: (r.period_end as string) ?? null, invoiceNumber: (r.invoice_number as string) ?? null,
@@ -71,54 +75,135 @@ const publicRow = (r: Record<string, unknown>) => {
   return rest;
 };
 
-async function lastPaid(orgId: string) {
-  const { data } = await admin.from('subscription_payments').select('*').eq('org_id', orgId).eq('status', 'payee').eq('item', 'abonnement')
-    .order('paid_at', { ascending: false }).limit(1).maybeSingle();
-  return data ? toApp(data) : null;
+const asMetiers = (v: unknown): MetierPaye[] => (Array.isArray(v) ? METIERS_PAYES.filter((m) => v.includes(m)) : []);
+const asBilling = (v: unknown, staff: boolean): Billing | null =>
+  v === 'annuel' || v === 'semestriel' ? v : staff && v === 'pilote' ? 'pilote' : null;
+
+/** Tarif propre au client (posé par l'équipe), lu côté serveur. */
+async function tariffOf(orgId: string): Promise<CustomTariff | null> {
+  const { data } = await admin.from('org_tarifs').select('tarif').eq('org_id', orgId).maybeSingle();
+  return (data?.tarif as CustomTariff) ?? null;
 }
+
+type OrgRow = {
+  id: string; name: string; country: string; currency: string; plan: string; paid_until: string | null; billing_cycle: Billing | null;
+  offre: Offre | null; metiers_payes: string[] | null; vehicle_quota: number; contract: { legalName?: string; phone?: string } | null;
+};
+
+/** Montant qui fait foi : période de 6 ou 12 mois, ou ajout au prorata. */
+async function quoteFor(org: OrgRow, body: Record<string, unknown>, staff: boolean): Promise<CheckoutQuote> {
+  const billing = asBilling(body.billing, staff);
+  const vehicles = Math.floor(Number(body.vehicles));
+  const metiers = asMetiers(body.metiers);
+  const offre: Offre = body.offre === 'entreprise' ? 'entreprise' : 'metiers';
+  const tariff = await tariffOf(org.id);
+  const now = new Date();
+  if (body.kind === 'ajout') {
+    return changeQuote({ vehicles, metiers }, {
+      paidUntil: org.paid_until, billing: org.billing_cycle, offre: org.offre, vehicles: org.vehicle_quota, metiers: asMetiers(org.metiers_payes), tariff,
+    }, now, VAT_RATE);
+  }
+  if (!billing) throw new HttpError(400, 'Choisissez une durée de 6 ou 12 mois.');
+  const q = checkoutQuote({ offre, vehicles, metiers, billing }, { paidUntil: org.paid_until, tariff }, now, VAT_RATE, { staff });
+  // Pilote de la flotte d'entreprise déduit du contrat annuel signé ensuite (une seule fois).
+  if (staff && body.deductPilot === true && offre === 'entreprise' && billing === 'annuel') {
+    const { data: pilots } = await admin.from('subscription_payments').select('amount_ht, paid_at').eq('org_id', org.id).eq('status', 'payee').eq('billing', 'pilote').order('paid_at', { ascending: false }).limit(1);
+    const pilot = pilots?.[0];
+    if (pilot) {
+      const { count } = await admin.from('subscription_payments').select('id', { count: 'exact', head: true }).eq('org_id', org.id).eq('status', 'payee')
+        .eq('offre', 'entreprise').eq('billing', 'annuel').gt('paid_at', pilot.paid_at as string);
+      if (!count) {
+        const creditHt = Math.min(q.baseHt, pilot.amount_ht as number);
+        const amountHt = q.baseHt - creditHt;
+        const vat = Math.round((amountHt * q.vatRate) / 100);
+        return { ...q, creditHt, amountHt, vat, amountTtc: amountHt + vat };
+      }
+    }
+  }
+  return q;
+}
+
+/** Crée le paiement en attente et la page du prestataire. */
+async function createPayment(org: OrgRow, q: CheckoutQuote, createdBy: string, payerEmail: string) {
+  const { data: pay, error } = await admin.from('subscription_payments').insert({
+    org_id: org.id, item: q.item, plan: q.plan, offre: q.offre, metiers: q.metiers, lines: q.lines, vehicles: q.vehicles, billing: q.billing,
+    base_ht: q.baseHt, credit_ht: q.creditHt, amount_ht: q.amountHt, vat_rate: q.vatRate, vat: q.vat, amount_ttc: q.amountTtc,
+    provider: PROVIDER, status: 'en_attente', created_by: createdBy,
+  }).select('*').single();
+  if (error || !pay) throw new HttpError(500, 'Impossible de préparer le paiement.');
+  const what = q.offre === 'entreprise' ? 'Flotte d’entreprise' : 'Yoon Fleet';
+  const label = q.item === 'ajout'
+    ? `${what}, ajout jusqu’au ${q.periodEnd.slice(0, 10)}, ${q.vehicles} véhicules`
+    : `${what}, ${q.vehicles} véhicules, ${BILLING_LABEL[q.billing]}`;
+  const back = `${APP_URL}/abonnement/retour?paiement=${pay.id}`;
+  try {
+    const { ref, url } = PROVIDER === 'bictorys'
+      ? await bictorysCreate(pay.id as string, q.amountTtc, back, { name: org.contract?.legalName || org.name || '', email: payerEmail, phone: org.contract?.phone ?? '', country: org.country ?? 'SN' })
+      : await paydunyaCreate(pay.id as string, q.amountTtc, back, `${label} — ${org.name ?? ''}`, label, org.id);
+    await admin.from('subscription_payments').update({ provider_ref: ref }).eq('id', pay.id);
+    return { paymentId: pay.id as string, url };
+  } catch (e) {
+    await admin.from('subscription_payments').update({ status: 'echouee', raw: { error: String(e) } }).eq('id', pay.id);
+    throw new HttpError(502, 'Le service de paiement a refusé la demande. Réessayez dans un instant.');
+  }
+}
+
+const ORG_COLS = 'id, name, country, currency, plan, paid_until, billing_cycle, offre, metiers_payes, vehicle_quota, contract';
 
 async function checkout(req: Request, body: Record<string, unknown>) {
   const who = await caller(req);
   if (who.role !== 'admin') throw new HttpError(403, 'Seul l’administrateur du compte peut payer l’abonnement.');
   if (!providerReady()) throw new HttpError(503, 'Le paiement en ligne n’est pas encore activé. Envoyez une demande d’activation, nous vous recontactons.');
-  const item = body.item === 'vtc' ? 'vtc' : 'abonnement';
-  const billing = body.billing === 'mensuel' ? 'mensuel' : 'annuel';
-  const { data: org } = await admin.from('organizations').select('id, name, country, currency, plan, paid_until, vtc_until, contract').eq('id', who.orgId).single();
+  if (body.item === 'vtc') throw new HttpError(400, 'Le module VTC est maintenant un métier de l’abonnement : ajoutez-le depuis la page Abonnement.');
+  const { data: org } = await admin.from('organizations').select(ORG_COLS).eq('id', who.orgId).single();
+  if (!org) throw new HttpError(404, 'Entreprise introuvable.');
   // Grille en FCFA : les comptes en GNF ou MRU règlent l'abonnement avec leur conseiller.
-  if (org && org.currency && !['XOF', 'XAF'].includes(org.currency)) {
+  if (org.currency && !['XOF', 'XAF'].includes(org.currency)) {
     throw new HttpError(400, 'Dans votre pays, l’abonnement se règle avec votre conseiller Yoon Fleet. Envoyez une demande d’activation.');
   }
-  let plan = body.plan as Plan;
-  let q;
-  if (item === 'vtc') {
-    plan = (org?.plan as Plan) ?? 'essentiel';
-    q = vtcQuote(billing, org?.vtc_until ?? null, new Date(), VAT_RATE);
-  } else {
-    if (!PLAN_INFO[plan]) throw new HttpError(400, 'Formule inconnue.');
-    const vehicles = Math.floor(Number(body.vehicles));
-    q = checkoutQuote({ plan, vehicles, billing }, { paidUntil: org?.paid_until ?? null, last: await lastPaid(who.orgId) }, new Date(), VAT_RATE);
-    if (q.error) throw new HttpError(400, q.error);
-  }
+  const q = await quoteFor(org as OrgRow, body, false);
+  if (q.error) throw new HttpError(400, q.error);
+  return createPayment(org as OrgRow, q, who.email, who.email);
+}
 
-  const { data: pay, error } = await admin.from('subscription_payments').insert({
-    org_id: who.orgId, item, plan, vehicles: q.vehicles, billing, base_ht: q.baseHt, credit_ht: q.creditHt, amount_ht: q.amountHt,
-    vat_rate: q.vatRate, vat: q.vat, amount_ttc: q.amountTtc, provider: PROVIDER, status: 'en_attente', created_by: who.email,
-  }).select('*').single();
-  if (error || !pay) throw new HttpError(500, 'Impossible de préparer le paiement.');
+/** Lien de paiement préparé par l'équipe : le client l'ouvre, paie, et son compte s'active. */
+async function staffLink(req: Request, body: Record<string, unknown>) {
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await admin.auth.getUser(jwt);
+  if (!u.user) throw new HttpError(401, 'Session expirée, reconnectez-vous.');
+  const { data: staff } = await admin.from('platform_staff').select('user_id').eq('user_id', u.user.id).maybeSingle();
+  if (!staff) throw new HttpError(403, 'Réservé à l’équipe Yoon Fleet.');
+  if (!providerReady()) throw new HttpError(503, 'Le paiement en ligne n’est pas configuré.');
+  const { data: org } = await admin.from('organizations').select(ORG_COLS).eq('id', String(body.orgId ?? '')).maybeSingle();
+  if (!org) throw new HttpError(404, 'Entreprise introuvable.');
+  if (org.currency && !['XOF', 'XAF'].includes(org.currency)) throw new HttpError(400, 'Paiement en ligne en FCFA seulement : activez le compte à réception du paiement.');
+  const q = await quoteFor(org as OrgRow, { ...body, kind: 'periode' }, true);
+  if (q.error) throw new HttpError(400, q.error);
+  const { data: adminMember } = await admin.from('memberships').select('email').eq('org_id', org.id).eq('role', 'admin').limit(1).maybeSingle();
+  const out = await createPayment(org as OrgRow, q, u.user.email ?? 'equipe', (adminMember?.email as string) ?? '');
+  await admin.from('platform_journal').insert({ by_email: u.user.email, org_id: org.id, action: 'lien_paiement', details: { paymentId: out.paymentId, offre: q.offre, vehicules: q.vehicles, metiers: q.metiers, duree: q.billing, ttc: q.amountTtc } });
+  return { ...out, amountTtc: q.amountTtc, amountHt: q.amountHt };
+}
 
-  const label = item === 'vtc'
-    ? `Yoon Fleet ${VTC_MODULE.label}, ${billing === 'annuel' ? '1 an' : '1 mois'}`
-    : `Yoon Fleet ${PLAN_INFO[plan].label}, ${q.vehicles} véhicules, ${billing === 'annuel' ? '1 an' : '1 mois'}`;
-  const back = `${APP_URL}/abonnement/retour?paiement=${pay.id}`;
+/** Confirmation de paiement par e-mail, depuis sales@, aux administrateurs du compte. Jamais bloquant. */
+async function sendConfirmation(p: Record<string, unknown>) {
+  const key = env('RESEND_API_KEY');
+  if (!key) return;
   try {
-    const { ref, url } = PROVIDER === 'bictorys'
-      ? await bictorysCreate(pay.id as string, q.amountTtc, back, { name: (org?.contract as { legalName?: string } | null)?.legalName || org?.name || '', email: who.email, phone: (org?.contract as { phone?: string } | null)?.phone ?? '', country: org?.country ?? 'SN' })
-      : await paydunyaCreate(pay.id as string, q.amountTtc, back, `${label} — ${org?.name ?? ''}`, label, who.orgId);
-    await admin.from('subscription_payments').update({ provider_ref: ref }).eq('id', pay.id);
-    return { paymentId: pay.id, url };
+    const [{ data: org }, { data: admins }] = await Promise.all([
+      admin.from('organizations').select('name').eq('id', p.org_id as string).single(),
+      admin.from('memberships').select('email').eq('org_id', p.org_id as string).eq('role', 'admin'),
+    ]);
+    const to = (admins ?? []).map((m) => m.email as string).filter(Boolean);
+    if (!to.length) return;
+    const mail = paymentConfirmationEmail({ orgName: (org?.name as string) ?? '', payment: toApp(p), appUrl: APP_URL });
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env('BILLING_FROM') || BILLING_FROM, to, reply_to: 'sales@yoonfleet.com', subject: mail.subject, html: mail.html, text: mail.text }),
+    });
   } catch (e) {
-    await admin.from('subscription_payments').update({ status: 'echouee', raw: { error: String(e) } }).eq('id', pay.id);
-    throw new HttpError(502, 'Le service de paiement a refusé la demande. Réessayez dans un instant.');
+    console.error('confirmation non envoyée', e);
   }
 }
 
@@ -266,6 +351,7 @@ async function settle(payId: string, hint?: Outcome) {
     }
     const { data: done, error } = await admin.rpc('activate_subscription', { p_id: pay.id, p_raw: o.raw });
     if (error) throw new HttpError(500, 'Paiement reçu, mais l’activation a échoué. Contactez Yoon Fleet.');
+    if (done && (done as Record<string, unknown>).offre) await sendConfirmation(done as Record<string, unknown>);
     return done;
   }
   if (o.state === 'cancelled' || o.state === 'failed') {
@@ -353,6 +439,7 @@ Deno.serve(async (req) => {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     if (body.action === 'checkout') return json(await checkout(req, body), 200, origin);
     if (body.action === 'confirm') return json(await confirm(req, body), 200, origin);
+    if (body.action === 'staff_link') return json(await staffLink(req, body), 200, origin);
     return json({ error: 'Action inconnue' }, 400, origin);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;

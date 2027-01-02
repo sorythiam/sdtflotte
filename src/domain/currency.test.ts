@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cur, currencyForCountry, roundPrice, saasPrice, setCurrency, toCurrencyCode } from './currency';
 import { money } from './format';
-import { PLAN_INFO } from './pricing';
+import { OFFER } from './pricing';
 import { priceFor } from './tariff';
 import type { Rate, Season } from './types';
 
@@ -42,12 +42,13 @@ describe('devise de l’entreprise', () => {
   });
 
   it('convertit la grille Yoon Fleet en GNF et en MRU, à prix ronds', () => {
-    expect(saasPrice(PLAN_INFO.essentiel.perVehicleYear, 'XOF')).toBe(24000);
-    expect(saasPrice(PLAN_INFO.essentiel.perVehicleYear, 'XAF')).toBe(24000);
-    expect(saasPrice(PLAN_INFO.essentiel.perVehicleYear, 'GNF')).toBe(360000);
-    expect(saasPrice(PLAN_INFO.pro.perVehicleYear, 'GNF')).toBe(540000);
-    expect(saasPrice(PLAN_INFO.essentiel.perVehicleYear, 'MRU')).toBe(1700);
-    expect(saasPrice(PLAN_INFO.entreprise.perVehicleYear, 'MRU')).toBe(3350);
+    const year = OFFER.vehicleMonthHt * 12; // 42 000 FCFA par véhicule et par an
+    expect(saasPrice(year, 'XOF')).toBe(42000);
+    expect(saasPrice(year, 'XAF')).toBe(42000);
+    expect(saasPrice(year, 'GNF')).toBe(630000);
+    expect(saasPrice(OFFER.entrepriseVehicleMonthHt * 12, 'GNF')).toBe(810000);
+    expect(saasPrice(year, 'MRU')).toBe(2950);
+    expect(saasPrice(OFFER.entrepriseVehicleMonthHt * 12, 'MRU')).toBe(3800);
     expect(saasPrice(1, 'GNF')).toBe(5000);
   });
 

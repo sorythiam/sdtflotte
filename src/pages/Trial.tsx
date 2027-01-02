@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { COUNTRIES } from '../domain/countries';
 import { CURRENCIES, currencyForCountry } from '../domain/currency';
 import { internationalDigits, phoneLooksComplete, PHONE_RULES } from '../domain/booking';
-import { TRIAL_DAYS, VTC_MODULE } from '../domain/saas';
+import { TRIAL_DAYS } from '../domain/saas';
 import type { Activite } from '../domain/types';
 import { utmFrom } from '../domain/platform';
 import { markNewSpace } from '../lib/newSpace';
@@ -194,7 +194,7 @@ function StepActivity() {
         </fieldset>
         {d.activite === 'vtc' && (
           <p className="hint" style={{ margin: 0 }}>
-            {VTC_MODULE.label} compris pendant l’essai, puis {VTC_MODULE.monthlyHt.toLocaleString('fr-FR').replace(/\u202f/g, ' ')} FCFA HT par mois.
+            Le métier Chauffeurs VTC est compris pendant l’essai.
           </p>
         )}
         <label className="field">

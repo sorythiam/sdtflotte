@@ -13,9 +13,8 @@ import { useMetier } from '../state/useMetier';
 import { requestQueues } from '../domain/fleetInterne';
 import { Logo, Wordmark } from './ui';
 import { LockScreen, SubscriptionBanner } from './SubscriptionBanner';
-import { subscriptionStatus, vtcModuleActive } from '../domain/saas';
+import { offerName, subscriptionStatus, vtcModuleActive } from '../domain/saas';
 
-const planLabel = { essentiel: 'Essentiel', pro: 'Pro', entreprise: 'Entreprise' };
 /** Sections de la barre du bas sur téléphone ; les autres vont dans « Plus ». */
 
 export function Layout() {
@@ -129,7 +128,7 @@ export function Layout() {
   }, [store, session.userEmail]);
   const planLine = (
     <>
-      Formule {planLabel[org.plan]} · {data.vehicles.length}/{org.vehicleQuota} véhicules
+      {offerName(org)} · {data.vehicles.length}/{org.vehicleQuota} véhicules
       {trialDays !== null && trialDays >= 0 && <> · essai : {trialDays} jour{trialDays > 1 ? 's' : ''}</>}
     </>
   );

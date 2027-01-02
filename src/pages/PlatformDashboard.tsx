@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import { COUNTRIES } from '../domain/countries';
 import { pct, PERIOD_LABEL, platformStats, type Breakdown, type Period, type SignupRow } from '../domain/platform';
-import { priceFor } from '../domain/pricing';
-import type { Plan } from '../domain/types';
+import { offerQuote } from '../domain/pricing';
 
 const PERIODS: Period[] = [7, 30, 90, 365, 'tout'];
 const COUNTRY = new Map(COUNTRIES);
 const fcfa = (n: number) => `${new Intl.NumberFormat('fr-FR').format(n)} FCFA`;
 const KEY = 'yf.console.period';
 
-/** Revenu mensuel estimé d'un payant : tarif annuel de sa formule, pour son nombre de véhicules, ramené au mois. */
-const mrrOf = (r: SignupRow) => (PLANS.has(r.plan) ? priceFor(r.plan as Plan, r.vehicles, 'annuel').perMonth : 0);
+/** Revenu mensuel estimé d'un payant : prix annuel du véhicule pour son nombre de véhicules, ramené au mois (métiers non comptés). */
+const mrrOf = (r: SignupRow) => (PLANS.has(r.plan) ? offerQuote({ offre: r.plan === 'entreprise' ? 'entreprise' : 'metiers', vehicles: r.vehicles, billing: 'annuel' }).perMonthHt : 0);
 const PLANS = new Set(['essentiel', 'pro', 'entreprise']);
 
 function readPeriod(): Period {

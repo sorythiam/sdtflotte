@@ -13,9 +13,19 @@ export interface Organization {
   trialEndsAt: string | null; // ISO
   /** Fin de la période payée ; null tant qu'aucun paiement n'a été fait. */
   paidUntil?: string | null;
-  billingCycle?: 'annuel' | 'mensuel' | null;
-  /** Module Chauffeurs VTC payé jusqu'à cette date ; null = jamais acheté. */
+  billingCycle?: import('./pricing').Billing | null;
+  /** Métier Chauffeurs VTC payé jusqu'à cette date (même échéance que l'abonnement) ; null = jamais acheté. */
   vtcUntil?: string | null;
+  /** Métier Excursions et navettes payé jusqu'à cette date. */
+  tourismeUntil?: string | null;
+  /** Offre payée : « metiers » ou « entreprise » ; null = ancienne grille (avant janvier 2027) ou jamais payé. */
+  offre?: import('./pricing').Offre | null;
+  /** Métiers payés dans l'abonnement en cours, repris au renouvellement. */
+  metiersPayes?: string[];
+  /** Essai de 7 jours d'un nouveau métier après l'essai : fin de l'essai par métier. */
+  metierTrials?: Partial<Record<import('./pricing').MetierPaye, string>> | null;
+  /** Tarif propre au client, posé par l'équipe (console). */
+  tarif?: import('./pricing').CustomTariff | null;
   /** Coordonnées, logo et conditions générales du contrat. */
   contract?: Partial<import('./contract').ContractSettings> | null;
   /** Modalités de paiement, TVA et moyens d'encaissement. */
@@ -558,7 +568,11 @@ export interface SubscriptionRequest {
   id: string;
   plan: Plan;
   vehicles: number;
-  billing: 'annuel' | 'mensuel';
+  billing: 'annuel' | 'semestriel' | 'mensuel';
+  offre?: import('./pricing').Offre | null;
+  metiers?: string[];
+  /** activation (pays sans paiement en ligne) ou devis (flotte d'entreprise). */
+  kind?: 'activation' | 'devis';
   amount: number;
   contactPhone: string | null;
   status: 'nouvelle' | 'en_cours' | 'payee' | 'annulee';

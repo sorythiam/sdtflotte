@@ -4,8 +4,9 @@ import type { FeedbackInput, FeedbackRow } from '../domain/feedback';
 import type { BillingSettings } from '../domain/billing';
 import type { BookingRequest, BookingRequestInput, BookingStatus, PublicBookingInfo } from '../domain/booking';
 import type { ContractSettings } from '../domain/contract';
-import type { AuditEntry, Invitation, Member, Organization, Plan, Role, SubscriptionRequest, TableName, Tables, Activite } from '../domain/types';
-import type { BillingItem, SubscriptionPayment } from '../domain/saas';
+import type { AuditEntry, Invitation, Member, Organization, Role, SubscriptionRequest, TableName, Tables, Activite } from '../domain/types';
+import type { SubscriptionPayment } from '../domain/saas';
+import type { Billing, CustomTariff, MetierPaye, Offre, PayBilling } from '../domain/pricing';
 import type { DepositMethod, PortalClient, PortalInfo } from '../domain/portal';
 import type { FollowStatus, SignupRow } from '../domain/platform';
 
@@ -121,8 +122,16 @@ export interface Store {
   sendFeedback(f: FeedbackInput): Promise<void>;
   /** Équipe Yoon Fleet : tous les avis reçus. */
   listFeedback(): Promise<FeedbackRow[]>;
-  /** Équipe Yoon Fleet : abonnement réglé au conseiller (hors paiement en ligne). */
-  activateSubscription(orgId: string, a: { plan: string; vehicles: number; cycle: 'annuel' | 'mensuel'; until: string; note: string | null }): Promise<void>;
+  /** Équipe Yoon Fleet : abonnement réglé au conseiller (hors paiement en ligne), 6 ou 12 mois ou pilote. */
+  activateSubscription(orgId: string, a: SubscriptionActivation): Promise<void>;
+  /** Équipe Yoon Fleet : lien de paiement préparé pour un client (6 ou 12 mois, devis entreprise, pilote). */
+  staffPaymentLink(input: StaffLinkInput): Promise<{ paymentId: string; url: string; amountTtc: number; amountHt: number }>;
+  /** Compte équipe contact@yoonfleet.com : tarif propre à un client (null = grille normale). */
+  setOrgTarif(orgId: string, tarif: CustomTariff | null): Promise<void>;
+  /** Équipe Yoon Fleet : tarif propre à un client, s'il existe. */
+  getOrgTarif(orgId: string): Promise<CustomTariff | null>;
+  /** Administrateur d'un compte payant : essai de 7 jours d'un nouveau métier, une seule fois. */
+  startMetierTrial(m: MetierPaye): Promise<string>;
   clientDocumentUrls(paths: string[]): Promise<Record<string, string>>;
   deleteClientDocument(path: string): Promise<void>;
   // Réservation en ligne : pages publiques (sans connexion) et traitement des demandes
@@ -135,7 +144,7 @@ export interface Store {
   requestSubscription(req: Omit<SubscriptionRequest, 'id' | 'status' | 'createdAt'>): Promise<SubscriptionRequest>;
   // Abonnement en libre-service
   /** Crée le paiement et renvoie la page de paiement (Wave, Orange Money, carte). */
-  startCheckout(input: { plan: Plan; vehicles: number; billing: 'annuel' | 'mensuel'; item?: BillingItem }): Promise<{ paymentId: string; url: string }>;
+  startCheckout(input: CheckoutInput): Promise<{ paymentId: string; url: string }>;
   /** Vérifie un paiement auprès du prestataire et active la formule s'il est payé. */
   confirmPayment(paymentId: string): Promise<SubscriptionPayment>;
   listSubscriptionPayments(): Promise<SubscriptionPayment[]>;
@@ -164,3 +173,30 @@ export interface OrgPatch {
 }
 
 export class StoreError extends Error {}
+
+/** Paiement demandé par le client : une période de 6 ou 12 mois, ou un ajout au prorata. */
+export interface CheckoutInput {
+  kind: 'periode' | 'ajout';
+  offre?: Offre;
+  vehicles: number;
+  metiers: MetierPaye[];
+  billing?: PayBilling;
+}
+
+export interface SubscriptionActivation {
+  offre: Offre;
+  vehicles: number;
+  metiers: MetierPaye[];
+  cycle: Exclude<Billing, 'mensuel'>;
+  until: string;
+  note: string | null;
+}
+
+export interface StaffLinkInput {
+  orgId: string;
+  offre: Offre;
+  vehicles: number;
+  metiers: MetierPaye[];
+  billing: Exclude<Billing, 'mensuel'>;
+  deductPilot?: boolean;
+}

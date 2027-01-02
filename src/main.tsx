@@ -8,7 +8,7 @@ import { Trial, trialRedirectTarget } from './pages/Trial';
 import { hasNewSpace } from './lib/newSpace';
 import { Landing } from './pages/Landing';
 import { NewPassword } from './pages/NewPassword';
-import { VtcGate } from './components/VtcGate';
+import { MetierGate, VtcGate } from './components/VtcGate';
 import { DataProvider, useData } from './state/DataContext';
 // Polices hébergées avec l'application (pas d'appel à Google Fonts) : jeu latin seulement.
 import '@fontsource/inter/latin-400.css';
@@ -147,6 +147,7 @@ const Subscription = lazy(() => pages.Subscription().then((m) => ({ default: m.S
 const PaymentReturn = lazy(() => pages.Subscription().then((m) => ({ default: m.PaymentReturn })));
 const TestCheckout = lazy(() => pages.Subscription().then((m) => ({ default: m.TestCheckout })));
 const SaasInvoicePage = lazy(() => pages.Subscription().then((m) => ({ default: m.SaasInvoicePage })));
+const SubscriptionTerms = lazy(() => pages.Subscription().then((m) => ({ default: m.SubscriptionTerms })));
 const Quotes = lazy(() => pages.Quotes().then((m) => ({ default: m.Quotes })));
 const QuotePage = lazy(() => pages.QuotePage().then((m) => ({ default: m.QuotePage })));
 const GroupPage = lazy(() => pages.GroupPage().then((m) => ({ default: m.GroupPage })));
@@ -237,6 +238,7 @@ function App() {
         <Route path="abonnement/retour" element={<PaymentReturn />} />
         <Route path="abonnement/paiement-test" element={<TestCheckout />} />
         <Route path="abonnement/facture/:id" element={<SaasInvoicePage />} />
+        <Route path="abonnement/conditions" element={<SubscriptionTerms />} />
         <Route path="devis" element={<Quotes />} />
         <Route path="devis/:id" element={<QuotePage />} />
         <Route path="dossiers/:id" element={<GroupPage />} />
@@ -276,11 +278,11 @@ function App() {
         <Route path="carbone" element={<Carbon />} />
         <Route path="amendes" element={<Fines />} />
         <Route path="amendes/:id/preuve" element={<FineProof />} />
-        <Route path="planning/sorties" element={<DeparturePlanning />} />
-        <Route path="sorties" element={<Departures />} />
-        <Route path="sorties/releves" element={<HotelStatements />} />
-        <Route path="sorties/:id" element={<DeparturePage />} />
-        <Route path="sorties/:id/feuille" element={<DepartureSheet />} />
+        <Route path="planning/sorties" element={<MetierGate metier="tourisme"><DeparturePlanning /></MetierGate>} />
+        <Route path="sorties" element={<MetierGate metier="tourisme"><Departures /></MetierGate>} />
+        <Route path="sorties/releves" element={<MetierGate metier="tourisme"><HotelStatements /></MetierGate>} />
+        <Route path="sorties/:id" element={<MetierGate metier="tourisme"><DeparturePage /></MetierGate>} />
+        <Route path="sorties/:id/feuille" element={<MetierGate metier="tourisme"><DepartureSheet /></MetierGate>} />
         <Route path="factures" element={<Invoices />} />
         <Route path="factures/:id" element={<InvoicePage />} />
         <Route path="*" element={home} />

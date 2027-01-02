@@ -8,10 +8,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CURRENCIES, toCurrencyCode, type CurrencyCode } from '../domain/currency';
 import type { CurrencyStatus } from '../data/store';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { subscriptionStatus, subStateLabel } from '../domain/saas';
+import { offerName, subscriptionStatus, subStateLabel } from '../domain/saas';
 import { ErrorBox, roleLabel } from '../components/ui';
 import { dateLong } from '../domain/format';
-import { PLAN_INFO } from '../domain/pricing';
 import { COUNTRIES } from '../domain/countries';
 import { useData } from '../state/DataContext';
 
@@ -175,8 +174,8 @@ export function Settings() {
             <h2 id="abonnement">Abonnement</h2>
             <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
               <div>
-                <div className="kpi-label">Formule</div>
-                <div className="kpi-value" style={{ fontSize: 24, lineHeight: '32px' }}>{PLAN_INFO[org.plan].label}</div>
+                <div className="kpi-label">Offre</div>
+                <div className="kpi-value" style={{ fontSize: 24, lineHeight: '32px' }}>{offerName(org)}</div>
                 <div className="small muted">
                   {trialDays !== null ? `Essai gratuit, ${trialDays} jour(s) restant(s)` : subStateLabel[sub.state][0]}
                   {sub.until && org.paidUntil ? `, jusqu’au ${dateLong(sub.until)}` : ''}
@@ -207,7 +206,7 @@ export function Settings() {
             </div>
             {can('direction') && (
               <Link className={`btn${admin ? ' btn-primary' : ''}`} to="/abonnement" style={{ alignSelf: 'flex-start' }}>
-                {admin ? (org.paidUntil ? 'Renouveler ou changer de formule' : 'Choisir ma formule et payer en ligne') : 'Voir l’abonnement et les factures'}
+                {admin ? (org.paidUntil ? 'Renouveler ou modifier' : 'Choisir 6 ou 12 mois et payer en ligne') : 'Voir l’abonnement et les factures'}
               </Link>
             )}
           </section>

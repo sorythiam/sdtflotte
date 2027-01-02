@@ -7,7 +7,7 @@ import type { Organization, Role } from '../domain/types';
 export function SubscriptionBanner({ org, role, now }: { org: Organization; role: Role; now: Date }) {
   const s = subscriptionStatus(org, now);
   const admin = role === 'admin';
-  const cta = admin ? <Link className="btn btn-sm btn-primary" to="/abonnement">{s.state === 'essai' ? 'Choisir ma formule' : 'Renouveler'}</Link> : null;
+  const cta = admin ? <Link className="btn btn-sm btn-primary" to={s.state === 'essai' ? '/abonnement' : '/abonnement?renouveler=1'}>{s.state === 'essai' ? 'Choisir 6 ou 12 mois' : 'Renouveler'}</Link> : null;
   if (s.state === 'essai' && s.daysLeft !== null && s.daysLeft <= 7)
     return (
       <div className="notice no-print row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -18,7 +18,7 @@ export function SubscriptionBanner({ org, role, now }: { org: Organization; role
   if (s.state === 'a_renouveler')
     return (
       <div className="notice no-print row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <span>Votre abonnement se termine le {dateLong(s.until!)}. {admin ? 'Renouvelez maintenant : le temps restant est déduit.' : 'Prévenez l’administrateur du compte.'}</span>
+        <span>Votre abonnement se termine le {dateLong(s.until!)}. {admin ? 'Renouvelez maintenant : la nouvelle période commence à l’échéance, vous ne perdez aucun jour.' : 'Prévenez l’administrateur du compte.'}</span>
         {cta}
       </div>
     );

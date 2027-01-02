@@ -4,6 +4,9 @@ import { pluriel } from '../domain/format';
 import { METIER_LABEL, METIERS, metiersEnCours, type Metier } from '../domain/metiers';
 import { useData } from '../state/DataContext';
 import { useMetier } from '../state/useMetier';
+import { dateLong, money } from '../domain/format';
+import { offerQuote } from '../domain/pricing';
+import { activeTariff, metierActive } from '../domain/saas';
 
 const WHAT: Record<Metier, string> = {
   location: 'Réservations, clients, devis, demandes en ligne, tarifs et factures.',
@@ -11,7 +14,7 @@ const WHAT: Record<Metier, string> = {
   tourisme: 'Excursions, navettes et leur planning, avec les places vendues.',
 };
 
-/** « Mes activités » : quels métiers le menu affiche, et lequel est le principal. Aucun prix ici. */
+/** « Mes activités » : quels métiers le menu affiche, et lequel est le principal ; sur un compte payant, le prix de chaque métier. */
 export function Activites() {
   const { session, store, setSession, toast, data, now, can } = useData();
   const { visible, principal } = useMetier();
@@ -24,6 +27,19 @@ export function Activites() {
   const enabled: Metier[] = (org.activites ?? []).filter((a): a is Metier => METIERS.includes(a as Metier));
   const main: Metier = principal ?? (org.activite as Metier | null) ?? 'location';
   const busyMetiers = org.demoMetier ? [] : metiersEnCours(data, now);
+  // Compte payant : prix du métier à côté du bouton (pendant l'essai, tout est compris).
+  const paying = !!org.paidUntil && !!org.offre;
+  function priceOf(m: Metier): string | null {
+    if (!paying) return null;
+    if (m === 'location') return 'Comprise dans le prix du véhicule';
+    const until = m === 'vtc' ? org.vtcUntil : org.tourismeUntil;
+    if (until && Date.parse(until) > now.getTime()) return `Inclus dans votre abonnement jusqu’au ${dateLong(until)}`;
+    const trial = org.metierTrials?.[m];
+    if (trial && Date.parse(trial) > now.getTime()) return `Essai gratuit jusqu’au ${dateLong(trial)}`;
+    if (metierActive(org, m, now)) return 'Inclus';
+    const l = offerQuote({ vehicles: org.vehicleQuota, metiers: [m], billing: 'annuel', tariff: activeTariff(org, now), now }).lines.find((x) => x.metier === m)!;
+    return l.included ? 'Inclus' : `+ ${money(l.unitMonthHt)} HT par mois, au forfait`;
+  }
 
   function inProgress(m: Metier): string {
     if (m === 'location') {
@@ -79,6 +95,8 @@ export function Activites() {
               </div>
               {editable && (
                 <div className="act-actions">
+                  {priceOf(m) && <span className="act-price muted">{priceOf(m)}</span>}
+                  {paying && m !== 'location' && !metierActive(org, m, now) && can() && <Link className="btn btn-sm btn-ghost" to="/abonnement#modifier">Ajouter à l’abonnement</Link>}
                   <button type="button" className={`btn btn-sm${on ? '' : ' btn-dark'}`} disabled={busy} onClick={() => void toggle(m)}>
                     {on ? 'Retirer du menu' : 'Afficher dans le menu'}
                   </button>
