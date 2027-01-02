@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { login } from './helpers';
-const pages = ['/', '/reservations', '/vehicules', '/factures', '/clients', '/chauffeurs', '/devis', '/vtc', '/reservations/r-1', '/vtc/vtc-1', '/planning', '/rapports', '/depenses'];
+const pages = ['/', '/reservations', '/vehicules', '/factures', '/clients', '/chauffeurs', '/devis', '/vtc', '/reservations/r-1', '/vtc/vtc-1', '/planning', '/rapports', '/depenses', '/abonnement', '/abonnement/conditions', '/parametres/activites'];
 for (const w of [360, 768]) {
   test(`téléphone et tablette : aucune page ne déborde à ${w} px`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, isMobile: w < 700, hasTouch: w < 700 });

@@ -192,7 +192,9 @@ test('parcours d’essai : erreurs sous chaque champ, retour sans perte, indicat
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto('/essai?activite=vtc');
   await expect(page.getByRole('radio', { name: /Véhicules VTC/ })).toBeChecked();
-  await expect(page.getByText(/Module Chauffeurs VTC compris pendant l’essai, puis 25 000 FCFA HT par mois/)).toBeVisible();
+  await expect(page.getByText('Le métier Chauffeurs VTC est compris pendant l’essai.')).toBeVisible();
+  // Page publique : aucun prix.
+  await expect(page.getByText(/FCFA/)).toHaveCount(0);
   // Pays inconnu : jamais le Sénégal d'office.
   await expect(page.getByLabel('Pays')).toHaveValue('');
   await page.getByRole('button', { name: 'Continuer' }).click();
@@ -223,7 +225,7 @@ test('parcours d’essai : erreurs sous chaque champ, retour sans perte, indicat
   await page.getByRole('button', { name: 'Créer mon espace' }).click();
   // Démo, sans confirmation par e-mail : l'espace créé s'ouvre directement.
   await expect(page.getByRole('heading', { name: 'Votre espace est prêt' })).toBeVisible();
-  await expect(page.getByText(/Module Chauffeurs VTC compris pendant l’essai/)).toBeVisible();
+  await expect(page.getByText(/Le métier Chauffeurs VTC est compris pendant l’essai/)).toBeVisible();
   await page.getByLabel('Immatriculation').fill('ab-123-cd');
   await page.getByLabel('Marque').fill('Toyota');
   await page.getByLabel('Modèle').fill('Corolla');

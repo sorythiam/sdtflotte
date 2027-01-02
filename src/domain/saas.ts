@@ -291,7 +291,6 @@ export function offerName(org: Pick<Organization, 'plan' | 'paidUntil' | 'trialE
   if (org.offre === 'entreprise') return 'Flotte d’entreprise';
   if (org.offre) return 'Yoon Fleet';
   if (org.paidUntil) return `Ancienne formule ${LEGACY_PLAN_LABEL[org.plan]}`;
-  if (org.trialEndsAt) return 'Essai gratuit';
   return org.fleetMode === 'interne' ? 'Flotte d’entreprise' : 'Yoon Fleet';
 }
 
